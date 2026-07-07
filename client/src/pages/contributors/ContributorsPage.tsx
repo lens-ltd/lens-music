@@ -9,12 +9,16 @@ import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { useEffect } from "react";
 import DeleteContributor from "./DeleteContributor";
 import VerifyContributor from "./VerifyContributor";
+import RejectContributor from "./RejectContributor";
 
 const ContributorsPage = () => {
   // STATE
-  const { contributorsList, deleteContributorModal, verifyContributorModal } = useAppSelector(
-    (state) => state.contributor,
-  );
+  const {
+    contributorsList,
+    deleteContributorModal,
+    verifyContributorModal,
+    rejectContributorModal,
+  } = useAppSelector((state) => state.contributor);
 
   // FETCH CONTRIBUTORS
   const {
@@ -30,10 +34,21 @@ const ContributorsPage = () => {
 
   // FETCH CONTRIBUTORS
   useEffect(() => {
-    if (!deleteContributorModal && !verifyContributorModal) {
+    if (
+      !deleteContributorModal &&
+      !verifyContributorModal &&
+      !rejectContributorModal
+    ) {
       fetchContributors({ page, size });
     }
-  }, [fetchContributors, page, size, deleteContributorModal, verifyContributorModal]);
+  }, [
+    fetchContributors,
+    page,
+    size,
+    deleteContributorModal,
+    verifyContributorModal,
+    rejectContributorModal,
+  ]);
 
   // COLUMNS
   const { contributorColumns } = useContributorColumns();
@@ -61,6 +76,7 @@ const ContributorsPage = () => {
       </main>
       <DeleteContributor />
       <VerifyContributor />
+      <RejectContributor />
     </UserLayout>
   );
 };
