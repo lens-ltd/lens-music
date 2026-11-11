@@ -8,6 +8,7 @@ import {
 import { LuRotateCcw } from 'react-icons/lu';
 import Button from '@/components/inputs/Button';
 import { stores, reveal, prefersReducedMotion } from './landingShared';
+import { useI18n } from '@/i18n/i18n';
 
 type DeliveryState = 'queued' | 'sending' | 'live';
 
@@ -20,7 +21,6 @@ const deliveryStores = stores.slice(0, 5);
 const featuredRelease = {
   title: 'The Greatest',
   artist: 'Skid',
-  details: 'Album, 15 tracks',
   coverUrl: '/images/releases/skid-the-greatest.jpg',
 };
 const START_DELAY_MS = 900;
@@ -102,13 +102,13 @@ function Record({ rotate }: { rotate: MotionValue<number> }) {
   );
 }
 
-const stateLabel: Record<DeliveryState, string> = {
-  queued: 'Queued',
-  sending: 'Sending',
-  live: 'Live',
-};
-
 export default function HeroSection() {
+  const { t } = useI18n();
+  const stateLabel: Record<DeliveryState, string> = {
+    queued: t('landing.hero.queued'),
+    sending: t('landing.hero.sending'),
+    live: t('landing.hero.live'),
+  };
   const { reduced, started, done, replay, stateFor } =
     useDeliverySequence(deliveryStores.length);
   const rotate = useTurntable(started && !done && !reduced);
@@ -126,17 +126,15 @@ export default function HeroSection() {
             className="type-hero max-w-[14ch] text-balance text-(--ink)"
             {...reveal(0)}
           >
-            Your music on Spotify, Apple Music and 150+ stores.
+            {t('landing.hero.title')}
           </h1>
           <p className="mt-6 max-w-[46ch] type-lead text-(--muted)" {...reveal(1)}>
-            Distribution is free. Lens keeps 15% of what your music earns, and
-            only once it earns. You keep the rest and see exactly where it came
-            from.
+            {t('landing.hero.description')}
           </p>
 
           <div className="mt-10" {...reveal(2)}>
             <Button route="/auth/signup" primary size="lg">
-              Create free account
+              {t('nav.createAccount')}
             </Button>
           </div>
         </header>
@@ -144,7 +142,10 @@ export default function HeroSection() {
         <figure
           className="rounded-(--radius-card) bg-(--canvas) p-5 sm:p-6"
           {...reveal(3)}
-          aria-label={`${featuredRelease.title} by ${featuredRelease.artist}, being delivered to stores`}
+          aria-label={t('landing.hero.deliveryLabel', {
+            title: featuredRelease.title,
+            artist: featuredRelease.artist,
+          })}
         >
           <div className="relative h-[152px] w-[224px]">
             <motion.div
@@ -157,7 +158,7 @@ export default function HeroSection() {
             </motion.div>
             <img
               src={featuredRelease.coverUrl}
-              alt={`${featuredRelease.title} album cover`}
+              alt={t('landing.hero.coverAlt', { title: featuredRelease.title })}
               width={152}
               height={152}
               className="relative size-[152px] rounded-(--radius-control) object-cover"
@@ -168,7 +169,7 @@ export default function HeroSection() {
             <div className="min-w-0">
               <p className="type-card-title truncate">{featuredRelease.title}</p>
               <p className="text-sm text-(--ink)">{featuredRelease.artist}</p>
-              <p className="mt-1 type-meta">{featuredRelease.details}</p>
+              <p className="mt-1 type-meta">{t('landing.hero.albumDetails')}</p>
             </div>
           </div>
 
@@ -216,7 +217,7 @@ export default function HeroSection() {
 
           <figcaption className="mt-4 flex items-start justify-between gap-4 px-1">
             <span className="type-meta">
-              Released through Lens, with 145+ more stores in the same delivery.
+              {t('landing.hero.caption')}
             </span>
             {done && !reduced && (
               <motion.button
@@ -228,7 +229,7 @@ export default function HeroSection() {
                 transition={{ delay: 0.6, duration: 0.4 }}
               >
                 <LuRotateCcw className="size-3.5" aria-hidden="true" />
-                Replay delivery
+                {t('landing.hero.replay')}
               </motion.button>
             )}
           </figcaption>
@@ -236,7 +237,7 @@ export default function HeroSection() {
       </div>
 
       <div className="app-container mt-16 md:mt-24">
-        <h2 className="sr-only">Stores Lens delivers to</h2>
+        <h2 className="sr-only">{t('landing.hero.storesHeading')}</h2>
         <ul className="flex list-none flex-wrap items-center gap-x-10 gap-y-6 p-0" role="list">
           {stores.map(({ name, icon: StoreMark }) => (
             <li key={name} className="flex items-center gap-2 text-(--ink)">

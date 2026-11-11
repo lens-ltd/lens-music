@@ -20,8 +20,10 @@ import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import { useCallback, useEffect, useState } from 'react';
 
 import { LuPlus } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const UserInvitationsPage = () => {
+  const { t } = useI18n();
   // STATE
   const dispatch = useAppDispatch();
   const { userInvitationsList } = useAppSelector((state) => state.userInvitation);
@@ -100,27 +102,31 @@ const UserInvitationsPage = () => {
       <main className="w-full flex flex-col gap-4">
         <nav className="w-full flex items-center gap-3 justify-between">
           <div>
-            <Heading>User invitations</Heading>
+            <Heading>{t('pages.invitations.title')}</Heading>
             <p className="type-meta mt-1">
-              Track invitation status and manage pending access requests.
+              {t('pages.invitations.description')}
             </p>
           </div>
           <Button icon={LuPlus} primary route="/users/invitations/create">
-            Create invitation
+            {t('pages.invitations.create')}
           </Button>
         </nav>
 
         <section className="w-full flex flex-col gap-3">
           <div className="w-full max-w-[220px]">
             <Select
-              label="Status"
+              label={t('pages.invitations.status')}
               options={INVITATION_STATUS_OPTIONS.map((option) => ({
-                label: option.label,
+                label: (() => {
+                  const key = `status.${option.value.toLowerCase()}`;
+                  const translated = t(key);
+                  return translated === key ? option.label : translated;
+                })(),
                 value: option.value,
               }))}
               value={statusFilter}
               onChange={setStatusFilter}
-              placeholder="Filter by status"
+              placeholder={t('pages.invitations.filterStatus')}
             />
           </div>
 
@@ -134,7 +140,7 @@ const UserInvitationsPage = () => {
             setPage={setPage}
             setSize={setSize}
             isLoading={isFetching}
-            noDataMessage="No invitations match this filter."
+            noDataMessage={t('pages.invitations.empty')}
           />
         </section>
         <RevokeUserInvitation

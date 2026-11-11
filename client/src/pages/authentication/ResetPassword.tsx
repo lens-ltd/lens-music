@@ -12,9 +12,11 @@ import {
 } from "@/state/api/apiMutationSlice";
 
 import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const ResetPassword = () => {
   const { token } = useParams();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -39,21 +41,21 @@ const ResetPassword = () => {
     if (validationState.isError) {
       toast.error(
         (validationState.error as ErrorResponse)?.data?.message ||
-          "This password reset link is invalid or has expired.",
+          t('auth.reset.invalid'),
       );
     }
-  }, [validationState.error, validationState.isError]);
+  }, [validationState.error, validationState.isError, t]);
 
   useEffect(() => {
     if (confirmationState.isSuccess) {
-      toast.success("Password updated successfully. Please sign in.");
+      toast.success(t('auth.reset.success'));
       navigate("/auth/login");
     }
 
     if (confirmationState.isError) {
       toast.error(
         (confirmationState.error as ErrorResponse)?.data?.message ||
-          "Unable to reset your password.",
+          t('auth.reset.failure'),
       );
     }
   }, [
@@ -61,6 +63,7 @@ const ResetPassword = () => {
     confirmationState.isError,
     confirmationState.isSuccess,
     navigate,
+    t,
   ]);
 
   const unavailable =
@@ -69,10 +72,10 @@ const ResetPassword = () => {
   return (
     <AuthLayout widthClassName="max-w-[440px]">
           <h1 className="type-page-title text-2xl">
-            Choose a new password
+            {t('auth.reset.title')}
           </h1>
           <p className="mt-2 text-[13px] leading-5 text-(--muted)">
-            Create a new password for your Lens Music account.
+            {t('auth.reset.description')}
           </p>
 
           {validationState.isLoading ? (
@@ -81,7 +84,7 @@ const ResetPassword = () => {
             </div>
           ) : unavailable ? (
             <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 text-[13px] text-(--danger)">
-              This password reset link is invalid or has expired.
+              {t('auth.reset.invalid')}
             </div>
           ) : (
             <form
@@ -95,17 +98,17 @@ const ResetPassword = () => {
                 control={control}
                 name="password"
                 rules={{
-                  required: "Password is required",
+                  required: t('auth.passwordRequired'),
                   minLength: {
                     value: 8,
-                    message: "Password must be at least 8 characters",
+                    message: t('auth.passwordMin'),
                   },
                 }}
                 render={({ field }) => (
                   <Input
-                    label="New password"
+                    label={t('auth.reset.newPassword')}
                     required
-                    placeholder="Enter a new password"
+                    placeholder={t('auth.reset.newPlaceholder')}
                     type={showPassword ? "text" : "password"}
                     suffixIcon={showPassword ? LuEyeOff : LuEye}
                     suffixIconHandler={(event) => {
@@ -122,19 +125,19 @@ const ResetPassword = () => {
                 control={control}
                 name="confirmPassword"
                 rules={{
-                  required: "Please confirm your password",
+                  required: t('auth.passwordConfirmRequired'),
                   minLength: {
                     value: 8,
-                    message: "Password must be at least 8 characters",
+                    message: t('auth.passwordMin'),
                   },
                   validate: (value) =>
-                    value === watch("password") || "Passwords do not match",
+                    value === watch("password") || t('auth.passwordMismatch'),
                 }}
                 render={({ field }) => (
                   <Input
-                    label="Confirm new password"
+                    label={t('auth.reset.confirm')}
                     required
-                    placeholder="Re-enter your new password"
+                    placeholder={t('auth.reset.confirmPlaceholder')}
                     type={showPassword ? "text" : "password"}
                     suffixIcon={showPassword ? LuEyeOff : LuEye}
                     suffixIconHandler={(event) => {
@@ -153,7 +156,7 @@ const ResetPassword = () => {
                 isLoading={confirmationState.isLoading}
                 className="w-full py-3 text-[13px] font-normal"
               >
-                Save new password
+                {t('auth.reset.save')}
               </Button>
             </form>
           )}
@@ -163,7 +166,7 @@ const ResetPassword = () => {
               to="/auth/login"
               className="link-sweep type-body-sm text-(--signal)"
             >
-              Return to sign in
+              {t('auth.forgot.return')}
             </Link>
           </p>
     </AuthLayout>

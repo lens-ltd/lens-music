@@ -10,6 +10,8 @@ import moment from 'moment';
 import Select from './Select';
 
 import { LuCalendar } from 'react-icons/lu';
+import { enUS, fr } from 'date-fns/locale';
+import { useI18n } from '@/i18n/i18n';
 
 type DatePickerProps = {
   value: Date | string | undefined;
@@ -26,10 +28,13 @@ const DatePicker = ({
   value = undefined,
   selectionType,
   fromDate = undefined,
-  placeholder = 'Select date',
+  placeholder,
   toDate = undefined,
   disabled = false,
 }: DatePickerProps) => {
+  const { language, locale, t } = useI18n();
+  const resolvedPlaceholder = placeholder ?? t('common.selectDate');
+  const dateLocale = language === 'fr' ? fr : enUS;
   // Normalize value to Date object (handles string values from react-hook-form)
   const normalizedValue = useMemo(() => {
     if (!value) return undefined;
@@ -142,13 +147,15 @@ const DatePicker = ({
       if (hasValidDates) {
         months.push({
           value: String(i + 1).padStart(2, '0'),
-          label: moment().month(i).format('MMM'),
+          label: new Intl.DateTimeFormat(locale, { month: 'short' }).format(
+            new Date(2024, i, 1),
+          ),
         });
       }
     }
 
     return months;
-  }, [year, fromDate, toDate]);
+  }, [year, fromDate, toDate, locale]);
 
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
@@ -164,14 +171,14 @@ const DatePicker = ({
           <LuCalendar className="size-4 shrink-0 text-(--muted)" aria-hidden="true" />
           {normalizedValue ? (
             selectionType === 'recurringDate' ? (
-              moment(normalizedValue).format('MMMM DD')
+              new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(normalizedValue)
             ) : !['date', 'month', 'year'].includes(String(selectionType)) ? (
-              moment(normalizedValue).format('MMMM Do, YYYY')
+              new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(normalizedValue)
             ) : (
-              moment(normalizedValue).format('MMMM DD')
+              new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(normalizedValue)
             )
           ) : (
-            <span className="text-(--placeholder)">{placeholder}</span>
+            <span className="text-(--placeholder)">{resolvedPlaceholder}</span>
           )}
         </button>
       </PopoverTrigger>
@@ -183,7 +190,7 @@ const DatePicker = ({
           >
             {selectionType !== 'recurringDate' && (
               <Select
-                placeholder="Year"
+                placeholder={t('common.year')}
                 onChange={(e) => {
                   setYear(e);
                   // Update defaultMonth to the selected year, preserving month if valid
@@ -204,7 +211,9 @@ const DatePicker = ({
                       if (hasValidDates) {
                         monthsForNewYear.push({
                           value: String(i + 1).padStart(2, '0'),
-                          label: moment().month(i).format('MMM'),
+                          label: new Intl.DateTimeFormat(locale, { month: 'short' }).format(
+                            new Date(2024, i, 1),
+                          ),
                         });
                       }
                     }
@@ -233,7 +242,7 @@ const DatePicker = ({
               />
             )}
             <Select
-              placeholder="Month"
+              placeholder={t('common.month')}
               onChange={(e) => {
                 setDefaultMonth(moment(`${year}-${e}`, 'YYYY-MM-DD').toDate());
               }}
@@ -242,6 +251,7 @@ const DatePicker = ({
             />
           </ul>
           <Calendar
+            locale={dateLocale}
             fromDate={fromDate}
             toDate={toDate}
             mode="single"

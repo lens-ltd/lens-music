@@ -7,8 +7,10 @@ import Input from '@/components/inputs/Input';
 import Button from '@/components/inputs/Button';
 import { validateInputs } from '@/utils/validations.helper';
 import { useRequestPasswordResetMutation } from '@/state/api/apiMutationSlice';
+import { useI18n } from '@/i18n/i18n';
 
 const ForgotPassword = () => {
+  const { t } = useI18n();
   const {
     control,
     handleSubmit,
@@ -20,25 +22,25 @@ const ForgotPassword = () => {
 
   useEffect(() => {
     if (requestState.isSuccess) {
-      toast.success(requestState.data?.message || 'If an account exists, a reset link has been sent.');
+      toast.success(requestState.data?.message || t('auth.forgot.success'));
       reset();
     }
 
     if (requestState.isError) {
       toast.error(
         (requestState.error as ErrorResponse)?.data?.message ||
-          'Unable to request a password reset right now.',
+          t('auth.forgot.failure'),
       );
     }
-  }, [requestState.data?.message, requestState.error, requestState.isError, requestState.isSuccess, reset]);
+  }, [requestState.data?.message, requestState.error, requestState.isError, requestState.isSuccess, reset, t]);
 
   return (
     <AuthLayout widthClassName="max-w-[440px]">
           <h1 className="type-page-title text-2xl" >
-            Reset your password
+            {t('auth.forgot.title')}
           </h1>
           <p className="mt-2 text-[13px] leading-5 text-(--muted)">
-            Enter your email address and we&apos;ll send you a secure password reset link if an account exists.
+            {t('auth.forgot.description')}
           </p>
 
           <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit((data) => requestReset(data))}>
@@ -46,26 +48,26 @@ const ForgotPassword = () => {
               control={control}
               name="email"
               rules={{
-                required: 'Email is required',
-                validate: (value) => validateInputs(value, 'email') || 'Invalid email',
+                required: t('auth.emailRequired'),
+                validate: (value) => validateInputs(value, 'email') || t('auth.emailInvalid'),
               }}
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
-                  <Input label="Email" required placeholder="you@example.com" {...field} />
+                  <Input label={t('auth.email')} required placeholder={t('auth.emailPlaceholder')} {...field} />
                   {errors.email && <p className="text-(--danger) text-[13px] font-normal">{String(errors.email.message)}</p>}
                 </div>
               )}
             />
 
             <Button primary submit isLoading={requestState.isLoading} className="w-full py-3 text-[13px] font-normal">
-              Send reset link
+              {t('auth.forgot.send')}
             </Button>
           </form>
 
           <p className="mt-5 text-center text-[13px] text-(--muted) font-normal">
-            Remembered your password?{' '}
+            {t('auth.forgot.remembered')}{' '}
             <Link to="/auth/login" className="link-sweep type-body-sm text-(--signal)">
-              Return to sign in
+              {t('auth.forgot.return')}
             </Link>
           </p>
     </AuthLayout>

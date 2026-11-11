@@ -13,9 +13,11 @@ import { ErrorResponse, Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/state/hooks';
 
 import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const Login = () => {
   const { token, user } = useAppSelector((state) => state.auth);
+  const { t } = useI18n();
 
   const {
     handleSubmit,
@@ -36,16 +38,16 @@ const Login = () => {
     if (isError) {
       const errorResponse =
         (error as ErrorResponse)?.data?.message ||
-        'An error occurred while logging in. Please try again later.';
+        t('auth.login.failure');
       toast.error(errorResponse);
     }
 
     if (isSuccess) {
-      toast.success('Login successful. Redirecting...');
+      toast.success(t('auth.login.success'));
       dispatch(setSession(data?.data));
       navigate('/dashboard', { replace: true });
     }
-  }, [data, dispatch, error, isError, isSuccess, navigate]);
+  }, [data, dispatch, error, isError, isSuccess, navigate, t]);
 
   if (token && user?.id) {
     return <Navigate to="/dashboard" replace />;
@@ -54,10 +56,10 @@ const Login = () => {
   return (
     <AuthLayout widthClassName="max-w-[440px]">
           <h1 className="type-page-title text-2xl">
-            Sign in to Lens Music
+            {t('auth.login.title')}
           </h1>
           <p className="mt-2 text-[13px] leading-5 text-(--muted)">
-            Use your email and password to access your catalog, analytics, and payout activity.
+            {t('auth.login.description')}
           </p>
 
           <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
@@ -65,12 +67,12 @@ const Login = () => {
               control={control}
               name="email"
               rules={{
-                required: 'Email is required',
-                validate: (value) => validateInputs(value, 'email') || 'Invalid email',
+                required: t('auth.emailRequired'),
+                validate: (value) => validateInputs(value, 'email') || t('auth.emailInvalid'),
               }}
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
-                  <Input label="Email" required placeholder="you@example.com" {...field} />
+                  <Input label={t('auth.email')} required placeholder={t('auth.emailPlaceholder')} {...field} />
                   {errors?.email && (
                     <p className="type-meta text-(--danger)">{String(errors?.email?.message)}</p>
                   )}
@@ -80,15 +82,15 @@ const Login = () => {
 
             <Controller
               name="password"
-              rules={{ required: 'Password is required' }}
+              rules={{ required: t('auth.passwordRequired') }}
               control={control}
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
                   <Input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="Enter your password"
-                    label="Password"
+                    placeholder={t('auth.passwordPlaceholder')}
+                    label={t('auth.password')}
                     suffixIcon={showPassword ? LuEyeOff : LuEye}
                     suffixIconHandler={(event) => {
                       event.preventDefault();
@@ -108,7 +110,7 @@ const Login = () => {
                 to="/auth/forgot-password"
                 className="link-sweep type-body-sm text-(--signal)"
               >
-                Forgot password?
+                {t('auth.login.forgot')}
               </Link>
             </div>
 
@@ -119,19 +121,19 @@ const Login = () => {
               isLoading={isLoading}
               disabled={isLoading}
             >
-              Sign in
+              {t('nav.signIn')}
             </Button>
           </form>
 
           <div className="mt-5 text-center">
             <p className="type-meta">
-              Don&apos;t have an account?
+              {t('auth.login.noAccount')}
             </p>
             <Link
               to="/auth/signup"
               className="mt-2 inline-flex type-body-sm text-(--signal) link-sweep"
             >
-              Create account
+              {t('nav.createAccount')}
             </Link>
           </div>
     </AuthLayout>

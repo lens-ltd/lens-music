@@ -8,8 +8,10 @@ import { useStoreColumns } from "@/hooks/stores/columns.stores";
 import { useFetchStores } from "@/hooks/stores/store.hooks";
 import { useAppSelector } from "@/state/hooks";
 import { Store } from "@/types/models/store.types";
+import { useI18n } from '@/i18n/i18n';
 
 const StoresPage = () => {
+  const { t } = useI18n();
   const { user } = useAppSelector((state) => state.auth);
   const { fetchStores, data, isFetching } = useFetchStores();
   const { storeColumns } = useStoreColumns();
@@ -35,10 +37,9 @@ const StoresPage = () => {
       <main className="w-full flex flex-col gap-4">
         <nav className="w-full flex items-center gap-3 justify-between">
           <div>
-            <Heading>Stores</Heading>
+            <Heading>{t('nav.stores')}</Heading>
             <p className="type-meta mt-1">
-              Review distribution stores and open a store to configure DDEX
-              delivery metadata.
+              {t('pages.stores.description')}
             </p>
           </div>
         </nav>
@@ -52,7 +53,7 @@ const StoresPage = () => {
           size={Math.max(stores.length, 10)}
           totalCount={stores.length}
           totalPages={1}
-          noDataMessage="No stores found."
+          noDataMessage={t('pages.stores.empty')}
         />
       </main>
     </UserLayout>

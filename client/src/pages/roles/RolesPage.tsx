@@ -9,8 +9,10 @@ import { useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect } from "react";
 
 import { LuPlus } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const RolesPage = () => {
+  const { t } = useI18n();
   // STATE
   const { rolesList } = useAppSelector((state) => state.role);
 
@@ -41,13 +43,13 @@ const RolesPage = () => {
       <main className="w-full flex flex-col gap-4">
         <nav className="w-full flex items-center gap-3 justify-between">
           <div>
-            <Heading>Roles</Heading>
+            <Heading>{t('nav.roles')}</Heading>
             <p className="type-meta mt-1">
-              Manage user roles and their associated permissions.
+              {t('pages.roles.description')}
             </p>
           </div>
           <Button icon={LuPlus} primary route="/roles/create">
-            Create role
+            {t('pages.roles.create')}
           </Button>
         </nav>
 
@@ -61,7 +63,7 @@ const RolesPage = () => {
           totalPages={totalPages}
           setPage={setPage}
           setSize={setSize}
-          noDataMessage="No roles found."
+          noDataMessage={t('pages.roles.empty')}
         />
         <DeleteRole onDeleted={refreshRoles} />
       </main>

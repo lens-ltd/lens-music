@@ -16,9 +16,11 @@ import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import PhoneField from "@/components/inputs/PhoneField";
 import { phoneRules } from "@/utils/phone.helper";
+import { useI18n } from '@/i18n/i18n';
 
 const CompleteInvitation = () => {
   const { token } = useParams();
+  const { t } = useI18n();
   const { token: authToken, user: authUser } = useAppSelector((state) => state.auth);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -65,12 +67,12 @@ const CompleteInvitation = () => {
         password: formData.password,
       }).unwrap();
       dispatch(setSession(response.data));
-      toast.success('Account setup complete.');
+      toast.success(t('auth.invitation.completeSuccess'));
       navigate('/dashboard', { replace: true });
     } catch (error) {
       toast.error(
         (error as ErrorResponse)?.data?.message ||
-          'Unable to complete your registration.',
+          t('auth.invitation.completeFailure'),
       );
     }
   };
@@ -78,22 +80,22 @@ const CompleteInvitation = () => {
   return (
     <AuthLayout widthClassName="max-w-[560px]">
           <h1 className="type-page-title text-2xl">
-            Complete your registration
+            {t('auth.invitation.completeTitle')}
           </h1>
           <p className="mt-2 text-[13px] leading-5 text-(--muted)">
-            Finish setting up your Lens Music account and create your password.
+            {t('auth.invitation.completeDescription')}
           </p>
 
           {validationState.isLoading ? (
             <div className="mt-8 flex justify-center"><Loader /></div>
           ) : invitationUnavailable ? (
             <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 text-[13px] text-(--danger)">
-              This invitation is invalid or has expired. Please ask your admin to send a new invite.
+              {t('auth.invitation.invalid')}
             </div>
           ) : (
             <>
               <div className="mt-6 card-quiet p-4">
-                <p className="type-meta">Invited email</p>
+                <p className="type-meta">{t('auth.invitation.invitedEmail')}</p>
                 <p className="mt-2 text-[14px] text-(--ink) font-normal">{validationState.data?.data?.email}</p>
               </div>
 
@@ -101,9 +103,9 @@ const CompleteInvitation = () => {
                 <Controller
                   control={control}
                   name="name"
-                  rules={{ required: 'Name is required' }}
+                  rules={{ required: t('auth.nameRequired') }}
                   render={({ field }) => (
-                    <Input label="Full name" required placeholder="Your full name" {...field} errorMessage={errors.name?.message} />
+                    <Input label={t('auth.fullName')} required placeholder={t('auth.namePlaceholder')} {...field} errorMessage={errors.name?.message} />
                   )}
                 />
 
@@ -112,7 +114,7 @@ const CompleteInvitation = () => {
                   name="phoneNumber"
                   rules={phoneRules}
                   render={({ field }) => (
-                    <PhoneField label="Phone number" placeholder="Optional" {...field} errorMessage={errors.phoneNumber?.message} />
+                    <PhoneField label={t('auth.phone')} placeholder={t('auth.optional')} {...field} errorMessage={errors.phoneNumber?.message} />
                   )}
                 />
 
@@ -120,14 +122,14 @@ const CompleteInvitation = () => {
                   control={control}
                   name="password"
                   rules={{
-                    required: 'Password is required',
-                    minLength: { value: 8, message: 'Password must be at least 8 characters' },
+                    required: t('auth.passwordRequired'),
+                    minLength: { value: 8, message: t('auth.passwordMin') },
                   }}
                   render={({ field }) => (
                     <Input
-                      label="Password"
+                      label={t('auth.password')}
                       required
-                      placeholder="Create a password"
+                      placeholder={t('auth.passwordCreate')}
                       type={showPassword ? 'text' : 'password'}
                       suffixIcon={showPassword ? LuEyeOff : LuEye}
                       suffixIconHandler={(event) => {
@@ -144,15 +146,15 @@ const CompleteInvitation = () => {
                   control={control}
                   name="confirmPassword"
                   rules={{
-                    required: 'Please confirm your password',
-                    minLength: { value: 8, message: 'Password must be at least 8 characters' },
-                    validate: (value) => value === watch('password') || 'Passwords do not match',
+                    required: t('auth.passwordConfirmRequired'),
+                    minLength: { value: 8, message: t('auth.passwordMin') },
+                    validate: (value) => value === watch('password') || t('auth.passwordMismatch'),
                   }}
                   render={({ field }) => (
                     <Input
-                      label="Confirm password"
+                      label={t('auth.passwordConfirm')}
                       required
-                      placeholder="Re-enter your password"
+                      placeholder={t('auth.passwordConfirmPlaceholder')}
                       type={showPassword ? 'text' : 'password'}
                       suffixIcon={showPassword ? LuEyeOff : LuEye}
                       suffixIconHandler={(event) => {
@@ -166,7 +168,7 @@ const CompleteInvitation = () => {
                 />
 
                 <Button primary submit disabled={completionState.isLoading} isLoading={completionState.isLoading} className="w-full py-3 text-[13px] font-normal">
-                  Complete registration
+                  {t('auth.invitation.complete')}
                 </Button>
               </form>
             </>

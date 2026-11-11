@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -10,12 +10,19 @@ import {
 } from 'framer-motion';
 import { LuCheck } from 'react-icons/lu';
 import { landingSectionClassName, reveal, sampleChartData, stores } from './landingShared';
+import { useI18n } from '@/i18n/i18n';
 
 const glide = [0.22, 1, 0.36, 1] as const;
 
 /** What the release form asks for, ticked off one by one. */
 function UploadDetail() {
-  const parts = ['Audio', 'Cover art', 'Credits', 'Release details'];
+  const { t } = useI18n();
+  const parts = [
+    t('landing.how.audio'),
+    t('landing.how.cover'),
+    t('landing.how.credits'),
+    t('landing.how.releaseDetails'),
+  ];
   return (
     <ul className="flex list-none flex-wrap gap-2 p-0" role="list">
       {parts.map((part, i) => (
@@ -83,23 +90,7 @@ function TrackDetail() {
   );
 }
 
-const steps: { title: string; text: string; detail: ReactNode }[] = [
-  {
-    title: 'Upload your release',
-    text: 'Add audio, cover art, credits and release details in one guided form.',
-    detail: <UploadDetail />,
-  },
-  {
-    title: 'Lens delivers it',
-    text: 'Your release goes out to 150+ streaming and download stores at once.',
-    detail: <DeliverDetail />,
-  },
-  {
-    title: 'Track what it earns',
-    text: 'See earnings by store, country and month, and follow every payout.',
-    detail: <TrackDetail />,
-  },
-];
+const STEP_COUNT = 3;
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(
@@ -137,11 +128,17 @@ function RailSegment({ fill }: { fill: MotionValue<number> | number }) {
 }
 
 function ScrollRailSegment({ progress, index }: { progress: MotionValue<number>; index: number }) {
-  const fill = useTransform(progress, [index / steps.length, (index + 1) / steps.length], [0, 1]);
+  const fill = useTransform(progress, [index / STEP_COUNT, (index + 1) / STEP_COUNT], [0, 1]);
   return <RailSegment fill={fill} />;
 }
 
 export default function HowItWorksSection() {
+  const { t } = useI18n();
+  const steps = [
+    { title: t('landing.how.uploadTitle'), text: t('landing.how.uploadText'), detail: <UploadDetail /> },
+    { title: t('landing.how.deliverTitle'), text: t('landing.how.deliverText'), detail: <DeliverDetail /> },
+    { title: t('landing.how.trackTitle'), text: t('landing.how.trackText'), detail: <TrackDetail /> },
+  ];
   const reduced = useReducedMotion();
   const isDesktop = useMediaQuery('(min-width: 64rem)');
   // On desktop the section pins and scrolling walks through the steps one at a time.
@@ -200,7 +197,7 @@ export default function HowItWorksSection() {
           {/* On desktop this column matches the photo's height; the open step takes the spare room. */}
           <div className="flex flex-col lg:py-2">
             <h2 id="how-it-works-heading" className="type-h2 max-w-[20ch]" {...reveal(0)}>
-              From upload to payout in three steps.
+              {t('landing.how.title')}
             </h2>
 
             <ol className="mt-10 flex flex-1 list-none flex-col p-0" role="list">

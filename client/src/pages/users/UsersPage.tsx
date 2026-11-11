@@ -9,8 +9,10 @@ import { useAppSelector } from "@/state/hooks";
 import { useEffect } from "react";
 
 import { LuMail } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const UsersPage = () => {
+  const { t } = useI18n();
   // STATE
   const { usersList, assignUserRoleModal } = useAppSelector(
     (state) => state.user,
@@ -41,13 +43,13 @@ const UsersPage = () => {
       <main className="w-full flex flex-col gap-4">
         <nav className="w-full flex items-center gap-3 justify-between">
           <div>
-            <Heading>Users</Heading>
+            <Heading>{t('nav.users')}</Heading>
             <p className="type-meta mt-1">
-              Review dashboard users and their account status.
+              {t('pages.users.description')}
             </p>
           </div>
           <Button primary icon={LuMail} route="/users/invitations/create">
-            Invite user
+            {t('pages.users.invite')}
           </Button>
         </nav>
 
@@ -61,7 +63,7 @@ const UsersPage = () => {
           totalPages={totalPages}
           setPage={setPage}
           setSize={setSize}
-          noDataMessage="No users found."
+          noDataMessage={t('pages.users.empty')}
         />
       </main>
       <AssignUserRole />

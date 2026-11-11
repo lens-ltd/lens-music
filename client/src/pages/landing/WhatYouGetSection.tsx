@@ -3,16 +3,17 @@ import { useInView } from 'framer-motion';
 import { LuCheck } from 'react-icons/lu';
 import DashboardChart from '@/components/graphs/DashboardChart';
 import { landingSectionClassName, reveal, sampleChartData } from './landingShared';
-
-const included = [
-  'Earnings by store, country and month',
-  'Payouts you can follow from pending to paid',
-  'ISRC and UPC codes handled during release',
-  'Several artists managed from one account',
-  'Release status for your whole catalog',
-];
+import { useI18n } from '@/i18n/i18n';
 
 export default function WhatYouGetSection() {
+  const { t } = useI18n();
+  const included = [
+    t('landing.value.earnings'),
+    t('landing.value.payouts'),
+    t('landing.value.codes'),
+    t('landing.value.artists'),
+    t('landing.value.status'),
+  ];
   // Mount the chart on arrival so its line draws while someone is looking.
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInView = useInView(chartRef, { once: true, margin: '0px 0px -20% 0px' });
@@ -26,11 +27,10 @@ export default function WhatYouGetSection() {
       <div className="app-container grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
         <div>
           <h2 id="what-you-get-heading" className="type-h2 max-w-[18ch]" {...reveal(0)}>
-            Know where every payment comes from.
+            {t('landing.value.title')}
           </h2>
           <p className="mt-4 max-w-[46ch] type-body-lg text-(--muted)">
-            Store reports arrive in different formats and currencies. Lens turns
-            them into one statement you can read in a minute.
+            {t('landing.value.description')}
           </p>
 
           <ul className="mt-10 flex list-none flex-col gap-4 p-0" role="list">
@@ -45,15 +45,15 @@ export default function WhatYouGetSection() {
 
         <figure
           className="rounded-(--radius-card) bg-(--paper) p-6 sm:p-8"
-          aria-label="Example payout statement"
+          aria-label={t('landing.value.statementLabel')}
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="type-meta">Example statement, February</p>
+              <p className="type-meta">{t('landing.value.statement')}</p>
               <p className="mt-2 type-price tabular">$2,055</p>
             </div>
             <span className="inline-flex h-6 items-center rounded-(--radius-pill) bg-(--success-soft) px-2.5 text-xs font-medium text-(--success)">
-              Paid
+              {t('landing.value.paid')}
             </span>
           </div>
 
@@ -65,11 +65,11 @@ export default function WhatYouGetSection() {
 
           <dl className="mt-6 grid grid-cols-2 gap-4">
             <div>
-              <dt className="type-meta">Top store</dt>
+              <dt className="type-meta">{t('landing.value.topStore')}</dt>
               <dd className="mt-1 text-sm font-medium">Spotify</dd>
             </div>
             <div>
-              <dt className="type-meta">Since January</dt>
+              <dt className="type-meta">{t('landing.value.sinceJanuary')}</dt>
               <dd className="mt-1 text-sm font-medium text-(--signal) tabular">+11.7%</dd>
             </div>
           </dl>

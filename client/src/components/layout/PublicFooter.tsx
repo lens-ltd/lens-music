@@ -1,46 +1,47 @@
 import { FC } from 'react';
 import { Link } from 'react-router-dom';
 import LensLogo from '/logo-mark.png';
+import LanguageSelector from '@/components/inputs/LanguageSelector';
+import { useI18n } from '@/i18n/i18n';
 
 const linkClassName = 'link-sweep text-sm text-(--muted) hover:text-(--ink)';
 
-const productLinks = [
-  { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Pricing', href: '/#pricing' },
-  { label: 'FAQ', href: '/#faq' },
-];
+const PublicFooter: FC = () => {
+  const { t } = useI18n();
+  const productLinks = [
+    { label: t('nav.howItWorks'), href: '/#how-it-works' },
+    { label: t('nav.pricing'), href: '/#pricing' },
+    { label: t('nav.faq'), href: '/#faq' },
+  ];
+  const accountLinks = [
+    { label: t('nav.createAccount'), to: '/auth/signup' },
+    { label: t('nav.signIn'), to: '/auth/login' },
+  ];
+  const legalLinks = [
+    { label: t('footer.privacy'), to: '/privacy-policy' },
+    { label: t('footer.terms'), to: '/terms-of-service' },
+    { label: t('footer.artistAgreement'), to: '/artist-agreement' },
+  ];
 
-const accountLinks = [
-  { label: 'Create free account', to: '/auth/signup' },
-  { label: 'Sign in', to: '/auth/login' },
-];
-
-const legalLinks = [
-  { label: 'Privacy policy', to: '/privacy-policy' },
-  { label: 'Terms of service', to: '/terms-of-service' },
-  { label: 'Artist agreement', to: '/artist-agreement' },
-];
-
-const PublicFooter: FC = () => (
+  return (
   <footer id="contact" className="bg-(--paper)" role="contentinfo">
     <div className="app-container grid grid-cols-2 gap-10 py-16 md:grid-cols-4" data-reveal>
       <div className="col-span-2 md:col-span-1">
         <Link
           to="/"
-          aria-label="Lens Music home"
+          aria-label={t('nav.home')}
           className="block w-fit rounded-(--radius-control)"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
           <img src={LensLogo} alt="Lens Music" className="h-5 w-auto" />
         </Link>
         <p className="mt-4 max-w-[28ch] type-meta">
-          Distribution and earnings reporting for independent artists and
-          labels, built in Rwanda.
+          {t('footer.description')}
         </p>
       </div>
 
-      <nav aria-label="Product">
-        <p className="equipment-label">Product</p>
+      <nav aria-label={t('footer.product')}>
+        <p className="equipment-label">{t('footer.product')}</p>
         <ul className="mt-4 flex list-none flex-col gap-3 p-0" role="list">
           {productLinks.map(({ label, href }) => (
             <li key={label}>
@@ -52,8 +53,8 @@ const PublicFooter: FC = () => (
         </ul>
       </nav>
 
-      <nav aria-label="Account">
-        <p className="equipment-label">Account</p>
+      <nav aria-label={t('footer.account')}>
+        <p className="equipment-label">{t('footer.account')}</p>
         <ul className="mt-4 flex list-none flex-col gap-3 p-0" role="list">
           {accountLinks.map(({ label, to }) => (
             <li key={label}>
@@ -65,8 +66,8 @@ const PublicFooter: FC = () => (
         </ul>
       </nav>
 
-      <nav aria-label="Legal">
-        <p className="equipment-label">Legal</p>
+      <nav aria-label={t('footer.legal')}>
+        <p className="equipment-label">{t('footer.legal')}</p>
         <ul className="mt-4 flex list-none flex-col gap-3 p-0" role="list">
           {legalLinks.map(({ label, to }) => (
             <li key={label}>
@@ -79,10 +80,12 @@ const PublicFooter: FC = () => (
       </nav>
     </div>
 
-    <div className="app-container pb-10">
+    <div className="app-container flex flex-wrap items-center justify-between gap-4 pb-10">
       <p className="type-meta">© {new Date().getFullYear()} Lens Music</p>
+      <LanguageSelector />
     </div>
   </footer>
-);
+  );
+};
 
 export default PublicFooter;

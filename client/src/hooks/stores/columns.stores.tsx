@@ -5,23 +5,25 @@ import { Store } from "@/types/models/store.types";
 import {
   capitalizeString,
   formatDate,
-  getStatusBackgroundColor,
 } from "@/utils/strings.helper";
 import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
 import { LuEllipsis, LuInfo } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
+import StatusBadge from '@/components/feedbacks/StatusBadge';
 
 export const useStoreColumns = () => {
+  const { t } = useI18n();
   const storeColumns = useMemo<ColumnDef<Store>[]>(
     () => [
       {
-        header: "Name",
+        header: t('table.name'),
         accessorKey: "name",
         cell: ({ row }) => row.original.name || "—",
       },
       {
-        header: "Slug",
+        header: t('table.slug'),
         accessorKey: "slug",
         cell: ({ row }) => (
           <span className="text-xs text-(--muted)">
@@ -35,12 +37,12 @@ export const useStoreColumns = () => {
         cell: ({ row }) => capitalizeString(row.original?.ddexPartyId) || "—",
       },
       {
-        header: "Protocol",
+        header: t('table.protocol'),
         accessorKey: "deliveryProtocol",
         cell: ({ row }) => capitalizeString(row.original?.deliveryProtocol) || "—",
       },
       {
-        header: "Endpoint",
+        header: t('table.endpoint'),
         accessorKey: "deliveryEndpoint",
         cell: ({ row }) => (
           <span className="block max-w-[180px] truncate" title={row.original?.deliveryEndpoint}>
@@ -49,24 +51,22 @@ export const useStoreColumns = () => {
         ),
       },
       {
-        header: "Status",
+        header: t('table.status'),
         accessorKey: "isActive",
         cell: ({ row }) => {
           const status = row.original.isActive ? "ACTIVE" : "INACTIVE";
           return (
-            <span className={getStatusBackgroundColor(status)}>
-              {capitalizeString(status)}
-            </span>
+            <StatusBadge status={status} />
           );
         },
       },
       {
-        header: "Sort",
+        header: t('table.sort'),
         accessorKey: "sortOrder",
         cell: ({ row }) => row.original.sortOrder ?? "—",
       },
       {
-        header: "Last updated",
+        header: t('table.lastUpdated'),
         accessorKey: "updatedAt",
         cell: ({ row }) =>
           row.original.updatedAt
@@ -74,12 +74,12 @@ export const useStoreColumns = () => {
             : "—",
       },
       {
-        header: "Actions",
+        header: t('table.actions'),
         accessorKey: "actions",
         cell: ({ row }) => (
           <CustomPopover
             trigger={
-              <button type="button" className={ellipsisHClassName} aria-label="More actions"><LuEllipsis className="size-4" aria-hidden="true" /></button>
+              <button type="button" className={ellipsisHClassName} aria-label={t('action.more')}><LuEllipsis className="size-4" aria-hidden="true" /></button>
             }
           >
             <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
@@ -87,14 +87,14 @@ export const useStoreColumns = () => {
                 icon={LuInfo}
                 to={`/stores/${row.original.id}`}
               >
-                View details
+                {t('action.viewDetails')}
               </TableActionButton>
             </menu>
           </CustomPopover>
         ),
       },
     ],
-    [],
+    [t],
   );
 
   return { storeColumns };

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 
 import { LuChevronDown, LuChevronsLeft, LuMenu } from 'react-icons/lu';
 import { Icon } from '@/components/ui/icon';
+import { useI18n } from '@/i18n/i18n';
 
 const matchesPath = (pathname: string, targetPath: string) =>
   pathname === targetPath || pathname.startsWith(`${targetPath}/`);
@@ -19,8 +20,21 @@ const navStateClass = (isActive: boolean) =>
     ? 'bg-white/15 font-normal text-white'
     : 'text-white/85 hover:bg-white/10 hover:text-white';
 
+const navKey = (title: string) =>
+  `nav.${({
+    Dashboard: 'dashboard',
+    Releases: 'releases',
+    Review: 'review',
+    Contributors: 'contributors',
+    Stores: 'stores',
+    Users: 'users',
+    Invitations: 'invitations',
+    Roles: 'roles',
+  } as Record<string, string>)[title] ?? title}`;
+
 const Sidebar = () => {
   const { pathname } = useLocation();
+  const { t } = useI18n();
   const dispatch: AppDispatch = useDispatch();
   const { isOpen: sidebarOpen } = useSelector(
     (state: RootState) => state.sidebar,
@@ -113,7 +127,7 @@ const Sidebar = () => {
         sidebarOpen ? 'w-(--nav-open)' : 'w-(--nav-collapsed)',
       )}
       aria-expanded={sidebarOpen}
-      aria-label="Application"
+      aria-label={t('nav.application')}
     >
       <header
         className={cn(
@@ -130,7 +144,7 @@ const Sidebar = () => {
             dispatch(setSidebarOpen(!sidebarOpen));
           }}
           className="flex size-(--control-sm) cursor-pointer items-center justify-center rounded-(--radius-control) text-white transition-colors duration-(--dur-state) hover:bg-white/10 focus-visible:outline-white"
-          aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-label={sidebarOpen ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
           aria-expanded={sidebarOpen}
         >
           <Icon
@@ -167,7 +181,7 @@ const Sidebar = () => {
                       toggleCategory(nav.title);
                     }}
                     aria-expanded={sidebarOpen ? isSubcategoriesOpen : false}
-                    title={nav.title}
+                    title={t(navKey(nav.title))}
                   >
                     <Icon
                       icon={nav.icon}
@@ -179,7 +193,7 @@ const Sidebar = () => {
                         animate={textControls}
                         className="whitespace-nowrap"
                       >
-                        {nav.title}
+                        {t(navKey(nav.title))}
                       </motion.span>
                     )}
                     {sidebarOpen && (
@@ -195,7 +209,7 @@ const Sidebar = () => {
                   <Link
                     to={nav.path}
                     className={itemClass(isActive)}
-                    title={nav.title}
+                    title={t(navKey(nav.title))}
                     aria-current={selected ? 'page' : undefined}
                     onClick={() => {
                       if (!sidebarOpen) {
@@ -213,7 +227,7 @@ const Sidebar = () => {
                         animate={textControls}
                         className="whitespace-nowrap"
                       >
-                        {nav.title}
+                        {t(navKey(nav.title))}
                       </motion.span>
                     )}
                   </Link>
@@ -251,7 +265,7 @@ const Sidebar = () => {
                                   animate={textControls}
                                   className="whitespace-nowrap"
                                 >
-                                  {subCategory.title}
+                                  {t(navKey(subCategory.title))}
                                 </motion.span>
                               </Link>
                             </li>

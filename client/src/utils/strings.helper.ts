@@ -70,9 +70,9 @@ export function capitalizeCamelCase(string: string) {
  * @param number - The number to format
  * @returns The formatted number
  */
-export const formatNumbers = (number?: number | string) => {
+export const formatNumbers = (number?: number | string, locale?: string) => {
   if (number === undefined || number === null || number === '') return '';
-  return new Intl.NumberFormat().format(Number(number));
+  return new Intl.NumberFormat(locale).format(Number(number));
 };
 
 /**
@@ -92,10 +92,11 @@ export const removeArrayDuplicates = (array: object[]) => {
  */
 export const formatCurrency = (
   amount: number | string | undefined,
-  currency: string = 'RWF'
+  currency: string = 'RWF',
+  locale: string = 'en-RW',
 ) => {
   if (amount === undefined || amount === null || amount === '') return '';
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
   }).format(Number(amount));

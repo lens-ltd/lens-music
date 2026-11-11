@@ -1,7 +1,9 @@
 import Button from '@/components/inputs/Button';
 import { reveal } from './landingShared';
+import { useI18n } from '@/i18n/i18n';
 
 export default function CTASection() {
+  const { t } = useI18n();
   return (
     <section
       className="relative isolate overflow-hidden bg-(--signal) py-24 text-white md:py-32"
@@ -21,10 +23,10 @@ export default function CTASection() {
       >
         <div>
           <h2 id="cta-heading" className="type-h2 max-w-[18ch]">
-            Release your next track for free.
+            {t('landing.cta.title')}
           </h2>
           <p className="mt-3 type-body-lg text-white">
-            Create an account and start your first release.
+            {t('landing.cta.description')}
           </p>
         </div>
         <Button
@@ -33,7 +35,7 @@ export default function CTASection() {
           size="lg"
           className="bg-white text-(--signal) hover:bg-white/90"
         >
-          Create free account
+          {t('nav.createAccount')}
         </Button>
       </div>
     </section>

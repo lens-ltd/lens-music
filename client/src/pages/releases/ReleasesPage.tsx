@@ -14,8 +14,10 @@ import { useFetchReleases } from '@/hooks/releases/release.hooks';
 import DeleteRelease from './DeleteRelease';
 
 import { LuPlus } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const ReleasesPage = () => {
+  const { t } = useI18n();
   // STATE VARIABLES
   const dispatch: AppDispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -59,9 +61,9 @@ const ReleasesPage = () => {
       <div className="w-full flex flex-col gap-4">
         <nav className="w-full flex items-center gap-3 justify-between">
           <div>
-            <Heading>Releases</Heading>
+            <Heading>{t('nav.releases')}</Heading>
             <p className="type-meta mt-1">
-              Draft, review, and deliver your catalog to stores.
+              {t('pages.releases.description')}
             </p>
           </div>
           <Button
@@ -73,13 +75,13 @@ const ReleasesPage = () => {
             }}
             icon={LuPlus}
           >
-            Create release
+            {t('pages.releases.create')}
           </Button>
         </nav>
         {hasFilters ? (
           <aside className="flex flex-col gap-3 rounded-md bg-(--surface) px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="type-meta">
-              Showing a filtered catalog
+              {t('pages.releases.filtered')}
               {filters.status ? ` · ${filters.status.toLowerCase()}` : ''}
               {filters.digitalReleaseDateFrom && filters.digitalReleaseDateTo
                 ? ` · ${filters.digitalReleaseDateFrom} to ${filters.digitalReleaseDateTo}`
@@ -92,7 +94,7 @@ const ReleasesPage = () => {
                 setSearchParams({});
               }}
             >
-              Clear filters
+              {t('pages.releases.clearFilters')}
             </Button>
           </aside>
         ) : null}

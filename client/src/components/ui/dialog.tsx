@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { DialogContainerContext } from "./dialog-context"
 
 import { LuX } from 'react-icons/lu';
+import { useOptionalI18n } from '@/i18n/i18n';
 
 const Dialog = DialogPrimitive.Root
 
@@ -42,6 +43,7 @@ const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, onPointerDownOutside, onFocusOutside, onInteractOutside, ...props }, ref) => {
+  const i18n = useOptionalI18n();
   const [container, setContainer] = React.useState<HTMLDivElement | null>(null)
   const setRefs = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -92,7 +94,7 @@ const DialogContent = React.forwardRef<
       </DialogContainerContext.Provider>
       <DialogPrimitive.Close className="absolute right-4 top-4 grid size-(--control-sm) cursor-pointer place-items-center rounded-(--radius-control) text-(--muted) transition-colors hover:bg-(--surface) hover:text-(--ink) disabled:pointer-events-none">
         <LuX className="size-4" aria-hidden="true" />
-        <span className="sr-only">Close</span>
+        <span className="sr-only">{i18n?.t('common.close') ?? 'Close'}</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
     </div>

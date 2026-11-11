@@ -10,6 +10,7 @@ import { useAppSelector } from "@/state/hooks";
 import { validateInputs } from "@/utils/validations.helper";
 import PhoneField from "@/components/inputs/PhoneField";
 import { phoneRules } from "@/utils/phone.helper";
+import { useI18n } from '@/i18n/i18n';
 
 type RequestInvitationForm = {
   name: string;
@@ -19,6 +20,7 @@ type RequestInvitationForm = {
 
 const RequestInvitation = () => {
   const { token: authToken, user: authUser } = useAppSelector((state) => state.auth);
+  const { t } = useI18n();
   const {
     control,
     handleSubmit,
@@ -38,7 +40,7 @@ const RequestInvitation = () => {
     if (requestState.isSuccess) {
       toast.success(
         requestState.data?.message ||
-          "If your request can be approved, you will receive an invitation email shortly.",
+          t('auth.invitation.requestSuccess'),
       );
       reset();
     }
@@ -46,7 +48,7 @@ const RequestInvitation = () => {
     if (requestState.isError) {
       toast.error(
         (requestState.error as ErrorResponse)?.data?.message ||
-          "Unable to submit your invitation request.",
+          t('auth.invitation.requestFailure'),
       );
     }
   }, [
@@ -55,6 +57,7 @@ const RequestInvitation = () => {
     requestState.isError,
     requestState.isSuccess,
     reset,
+    t,
   ]);
 
   if (authToken && authUser?.id) {
@@ -72,11 +75,10 @@ const RequestInvitation = () => {
   return (
     <AuthLayout widthClassName="max-w-[440px]">
           <h1 className="type-page-title text-2xl">
-            Request an invitation
+            {t('auth.invitation.requestTitle')}
           </h1>
           <p className="mt-2 text-[13px] leading-5 text-(--muted)">
-            Share your details and an admin can review your request before
-            sending you a Lens Music invitation email.
+            {t('auth.invitation.requestDescription')}
           </p>
 
           <form
@@ -86,12 +88,12 @@ const RequestInvitation = () => {
             <Controller
               control={control}
               name="name"
-              rules={{ required: "Name is required" }}
+              rules={{ required: t('auth.nameRequired') }}
               render={({ field }) => (
                 <Input
-                  label="Full name"
+                  label={t('auth.fullName')}
                   required
-                  placeholder="Your full name"
+                  placeholder={t('auth.namePlaceholder')}
                   {...field}
                   errorMessage={errors.name?.message}
                 />
@@ -102,15 +104,15 @@ const RequestInvitation = () => {
               control={control}
               name="email"
               rules={{
-                required: "Email is required",
+                required: t('auth.emailRequired'),
                 validate: (value) =>
-                  validateInputs(value, "email") || "Invalid email",
+                  validateInputs(value, "email") || t('auth.emailInvalid'),
               }}
               render={({ field }) => (
                 <Input
-                  label="Email"
+                  label={t('auth.email')}
                   required
-                  placeholder="you@example.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   {...field}
                   errorMessage={errors.email?.message}
                 />
@@ -122,7 +124,7 @@ const RequestInvitation = () => {
               name="phoneNumber"
               rules={phoneRules}
               render={({ field }) => (
-                <PhoneField label="Phone number" placeholder="Optional" {...field} errorMessage={errors.phoneNumber?.message} />
+                <PhoneField label={t('auth.phone')} placeholder={t('auth.optional')} {...field} errorMessage={errors.phoneNumber?.message} />
               )}
             />
 
@@ -132,17 +134,17 @@ const RequestInvitation = () => {
               isLoading={requestState.isLoading}
               className="w-full py-3 text-[13px] shadow-none mt-1"
             >
-              Submit request
+              {t('auth.invitation.submit')}
             </Button>
           </form>
 
           <p className="mt-5 text-center text-(--muted) font-normal">
-            Already have an invitation?{" "}
+            {t('auth.invitation.already')}{" "}
             <Link
               to="/auth/login"
               className="link-sweep type-body-sm text-(--signal)"
             >
-              Sign in
+              {t('nav.signIn')}
             </Link>
           </p>
     </AuthLayout>

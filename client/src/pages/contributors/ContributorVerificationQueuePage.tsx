@@ -8,6 +8,7 @@ import { ContributorVerificationStatus } from "@/types/models/contributor.types"
 import { useEffect } from "react";
 import VerifyContributor from "./VerifyContributor";
 import RejectContributor from "./RejectContributor";
+import { useI18n } from '@/i18n/i18n';
 
 const VERIFICATION_QUEUE_STATUSES = [
   ContributorVerificationStatus.PENDING,
@@ -15,6 +16,7 @@ const VERIFICATION_QUEUE_STATUSES = [
 ].join(",");
 
 const ContributorVerificationQueuePage = () => {
+  const { t } = useI18n();
   const { contributorsList, verifyContributorModal, rejectContributorModal } =
     useAppSelector((state) => state.contributor);
 
@@ -51,10 +53,9 @@ const ContributorVerificationQueuePage = () => {
     <UserLayout>
       <main className="w-full flex flex-col gap-4">
         <nav className="w-full flex flex-col gap-1">
-          <Heading>Contributor verification</Heading>
+          <Heading>{t('pages.contributors.verification')}</Heading>
           <p className="type-meta">
-            Contributors awaiting verification. Verify eligible profiles or
-            reject them with an optional note.
+            {t('pages.contributors.verificationDescription')}
           </p>
         </nav>
         <Table

@@ -4,9 +4,11 @@ import PublicNavbar from '@/components/layout/PublicNavbar';
 import Button from '@/components/inputs/Button';
 import Navbar from '@/containers/Navbar';
 import { useAppSelector } from '@/state/hooks';
+import { useI18n } from '@/i18n/i18n';
 
 export default function NotFoundPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { token } = useAppSelector((state) => state.auth);
 
   return (
@@ -14,16 +16,15 @@ export default function NotFoundPage() {
       {token ? <Navbar /> : <PublicNavbar scrolled variant="landing" />}
 
       <section className="app-container flex min-h-svh flex-col justify-center pt-[calc(64px+3rem)] pb-16" data-reveal>
-        <p className="type-meta">Error 404</p>
-        <h1 className="mt-3 type-hero max-w-[16ch]">This page doesn't exist.</h1>
+        <p className="type-meta">{t('common.error404')}</p>
+        <h1 className="mt-3 type-hero max-w-[16ch]">{t('common.notFoundTitle')}</h1>
         <p className="mt-6 max-w-[46ch] type-body text-(--muted)">
-          The link may be broken or the page may have moved. Go back, or start
-          again from the home page.
+          {t('common.notFoundDescription')}
         </p>
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <Button primary route="/">
-            Go to home
+            {t('common.goHome')}
           </Button>
           <Button
             route="#"
@@ -32,14 +33,14 @@ export default function NotFoundPage() {
               navigate(-1);
             }}
           >
-            Go back
+            {t('common.goBack')}
           </Button>
         </div>
 
         <p className="mt-10 type-meta">
-          Have a question?{' '}
+          {t('common.haveQuestion')}{' '}
           <Link to="/#faq" className="link-sweep text-(--signal)">
-            Read the FAQ
+            {t('common.readFaq')}
           </Link>
         </p>
       </section>

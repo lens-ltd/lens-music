@@ -286,6 +286,9 @@ const useTrackAudioUpload = () => {
         throw error;
       }
     },
+    // These request helpers are scoped to the hook and read only module constants;
+    // retaining one upload callback prevents an in-flight upload from being replaced.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 

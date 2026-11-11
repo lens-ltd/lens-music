@@ -9,33 +9,35 @@ import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
 import { LuEllipsis, LuInfo, LuSquarePen, LuTrash2 } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 export const useRoleColumns = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
 
   const roleColumns = useMemo<ColumnDef<Role>[]>(
     () => [
       {
-        header: "Name",
+        header: t('table.name'),
         accessorKey: "name",
         cell: ({ row }) => capitalizeString(row.original.name) || "—",
       },
       {
-        header: "Description",
+        header: t('table.description'),
         accessorKey: "description",
         cell: ({ row }) => row.original.description || "—",
       },
       {
-        header: "Permissions",
+        header: t('table.permissions'),
         accessorKey: "permissions",
         cell: ({ row }) => {
           const permissions = row.original.permissions || [];
           const count = permissions.length;
-          return count > 0 ? `${count} permission${count !== 1 ? 's' : ''}` : "—";
+          return count > 0 ? t(count === 1 ? 'table.permission' : 'table.permissionPlural', { count }) : "—";
         },
       },
       {
-        header: "Created",
+        header: t('table.created'),
         accessorKey: "createdAt",
         cell: ({ row }) =>
           row.original.createdAt
@@ -43,7 +45,7 @@ export const useRoleColumns = () => {
             : "—",
       },
       {
-        header: "Last updated",
+        header: t('table.lastUpdated'),
         accessorKey: "updatedAt",
         cell: ({ row }) =>
           row.original.updatedAt
@@ -51,13 +53,13 @@ export const useRoleColumns = () => {
             : "—",
       },
       {
-        header: "Actions",
+        header: t('table.actions'),
         accessorKey: "actions",
         cell: ({ row }) => {
           return (
             <CustomPopover
               trigger={
-                <button type="button" className={ellipsisHClassName} aria-label="More actions"><LuEllipsis className="size-4" aria-hidden="true" /></button>
+                <button type="button" className={ellipsisHClassName} aria-label={t('action.more')}><LuEllipsis className="size-4" aria-hidden="true" /></button>
               }
             >
               <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
@@ -65,13 +67,13 @@ export const useRoleColumns = () => {
                   icon={LuInfo}
                   to={`/roles/${row?.original?.id}`}
                 >
-                  View details
+                  {t('action.viewDetails')}
                 </TableActionButton>
                 <TableActionButton
                   icon={LuSquarePen}
                   to={`/roles/${row?.original?.id}/edit`}
                 >
-                  Edit role
+                  {t('action.editRole')}
                 </TableActionButton>
                 <TableActionButton
                   icon={LuTrash2}
@@ -84,7 +86,7 @@ export const useRoleColumns = () => {
                     }
                   }}
                 >
-                  Delete
+                  {t('action.delete')}
                 </TableActionButton>
               </menu>
             </CustomPopover>
@@ -92,7 +94,7 @@ export const useRoleColumns = () => {
         },
       },
     ],
-    [dispatch],
+    [dispatch, t],
   );
 
   return { roleColumns };

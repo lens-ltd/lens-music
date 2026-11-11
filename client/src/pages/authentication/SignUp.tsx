@@ -13,9 +13,11 @@ import { validateInputs } from '@/utils/validations.helper';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import PhoneField from "@/components/inputs/PhoneField";
 import { phoneRules } from "@/utils/phone.helper";
+import { useI18n } from '@/i18n/i18n';
 
 const SignUp = () => {
   const { token: authToken, user: authUser } = useAppSelector((state) => state.auth);
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
@@ -55,12 +57,12 @@ const SignUp = () => {
         password: formData.password,
       }).unwrap();
       dispatch(setSession(response.data));
-      toast.success('Account created successfully.');
+      toast.success(t('auth.signup.success'));
       navigate('/dashboard', { replace: true });
     } catch (error) {
       toast.error(
         (error as ErrorResponse)?.data?.message ||
-          'Unable to create your account.',
+          t('auth.signup.failure'),
       );
     }
   };
@@ -68,19 +70,19 @@ const SignUp = () => {
   return (
     <AuthLayout widthClassName="max-w-[560px]">
           <h1 className="type-page-title text-2xl">
-            Create your Lens Music account
+            {t('auth.signup.title')}
           </h1>
           <p className="mt-2 text-[13px] leading-5 text-(--muted)">
-            Set up your account to distribute releases, manage contributors, and track your catalog.
+            {t('auth.signup.description')}
           </p>
 
           <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
             <Controller
               control={control}
               name="name"
-              rules={{ required: 'Name is required' }}
+              rules={{ required: t('auth.nameRequired') }}
               render={({ field }) => (
-                <Input label="Full name" required placeholder="Your full name" {...field} errorMessage={errors.name?.message} />
+                <Input label={t('auth.fullName')} required placeholder={t('auth.namePlaceholder')} {...field} errorMessage={errors.name?.message} />
               )}
             />
 
@@ -88,11 +90,11 @@ const SignUp = () => {
               control={control}
               name="email"
               rules={{
-                required: 'Email is required',
-                validate: (value) => validateInputs(value, 'email') || 'Enter a valid email address',
+                required: t('auth.emailRequired'),
+                validate: (value) => validateInputs(value, 'email') || t('auth.emailInvalid'),
               }}
               render={({ field }) => (
-                <Input label="Email" required placeholder="you@example.com" type="email" {...field} errorMessage={errors.email?.message} />
+                <Input label={t('auth.email')} required placeholder={t('auth.emailPlaceholder')} type="email" {...field} errorMessage={errors.email?.message} />
               )}
             />
 
@@ -101,7 +103,7 @@ const SignUp = () => {
               name="phoneNumber"
               rules={phoneRules}
               render={({ field }) => (
-                <PhoneField label="Phone number" placeholder="Optional" {...field} errorMessage={errors.phoneNumber?.message} />
+                <PhoneField label={t('auth.phone')} placeholder={t('auth.optional')} {...field} errorMessage={errors.phoneNumber?.message} />
               )}
             />
 
@@ -109,14 +111,14 @@ const SignUp = () => {
               control={control}
               name="password"
               rules={{
-                required: 'Password is required',
-                minLength: { value: 8, message: 'Password must be at least 8 characters' },
+                required: t('auth.passwordRequired'),
+                minLength: { value: 8, message: t('auth.passwordMin') },
               }}
               render={({ field }) => (
                 <Input
-                  label="Password"
+                  label={t('auth.password')}
                   required
-                  placeholder="Create a password"
+                  placeholder={t('auth.passwordCreate')}
                   type={showPassword ? 'text' : 'password'}
                   suffixIcon={showPassword ? LuEyeOff : LuEye}
                   suffixIconHandler={(event) => {
@@ -133,15 +135,15 @@ const SignUp = () => {
               control={control}
               name="confirmPassword"
               rules={{
-                required: 'Please confirm your password',
-                minLength: { value: 8, message: 'Password must be at least 8 characters' },
-                validate: (value) => value === watch('password') || 'Passwords do not match',
+                required: t('auth.passwordConfirmRequired'),
+                minLength: { value: 8, message: t('auth.passwordMin') },
+                validate: (value) => value === watch('password') || t('auth.passwordMismatch'),
               }}
               render={({ field }) => (
                 <Input
-                  label="Confirm password"
+                  label={t('auth.passwordConfirm')}
                   required
-                  placeholder="Re-enter your password"
+                  placeholder={t('auth.passwordConfirmPlaceholder')}
                   type={showPassword ? 'text' : 'password'}
                   suffixIcon={showPassword ? LuEyeOff : LuEye}
                   suffixIconHandler={(event) => {
@@ -155,19 +157,19 @@ const SignUp = () => {
             />
 
             <Button primary submit disabled={registerState.isLoading} isLoading={registerState.isLoading} className="w-full py-3 text-[13px] font-normal">
-              Create account
+              {t('nav.createAccount')}
             </Button>
           </form>
 
           <div className="mt-5 text-center">
             <p className="text-xs text-(--muted) font-normal">
-              Already have an account?
+              {t('auth.signup.already')}
             </p>
             <Link
               to="/auth/login"
               className="mt-2 inline-flex text-[13px] text-(--signal) hover:underline font-normal"
             >
-              Sign in
+              {t('nav.signIn')}
             </Link>
           </div>
     </AuthLayout>

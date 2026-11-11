@@ -17,6 +17,7 @@ import { FieldError, FieldErrorsImpl, FieldValues, Merge } from 'react-hook-form
 import { InputErrorMessage } from '../feedbacks/ErrorLabels';
 
 import { LuCheck, LuChevronsUpDown, LuSearch } from 'react-icons/lu';
+import { useOptionalI18n } from '@/i18n/i18n';
 
 type Option = {
     label: string;
@@ -78,11 +79,19 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
             ariaLabel,
             triggerLabel,
             contentClassName,
-            searchPlaceholder = 'Search options',
-            emptyText = 'No matches. Try a different search.',
+            searchPlaceholder,
+            emptyText,
         },
         ref
     ) => {
+        const i18n = useOptionalI18n();
+        const t = i18n?.t ?? ((key: string) => ({
+            'common.searchOptions': 'Search options',
+            'common.noMatches': 'No matches. Try a different search.',
+            'common.selectOption': 'Select option…',
+        }[key] ?? key));
+        const resolvedSearchPlaceholder = searchPlaceholder ?? t('common.searchOptions');
+        const resolvedEmptyText = emptyText ?? t('common.noMatches');
         const [open, setOpen] = useState(false);
         // Controlled search with manual filtering so results never depend on
         // implicit cmdk store behavior.
@@ -165,7 +174,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                                 >
                                     {value
                                         ? (triggerLabel ?? selectedLabel)
-                                        : (placeholder || 'Select option...')}
+                                        : (placeholder || t('common.selectOption'))}
                                 </span>
                                 <LuChevronsUpDown className="size-4 shrink-0 text-(--muted)" aria-hidden="true" />
                             </button>
@@ -199,8 +208,8 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                                 <input
                                     value={search}
                                     onChange={(event) => updateSearch(event.target.value)}
-                                    placeholder={searchPlaceholder}
-                                    aria-label={searchPlaceholder}
+                                    placeholder={resolvedSearchPlaceholder}
+                                    aria-label={resolvedSearchPlaceholder}
                                     className={cn(
                                         'flex h-(--control-md) w-full bg-transparent text-sm outline-none placeholder:text-(--placeholder) disabled:cursor-not-allowed disabled:opacity-50',
                                         inputClassName,
@@ -214,7 +223,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                                         optionsClassName,
                                     )}
                                 >
-                                    {emptyText}
+                                    {resolvedEmptyText}
                                 </CommandEmpty>
                                 <CommandGroup className="w-full">
                                     {visibleOptions.map((option) => (

@@ -11,8 +11,10 @@ import VerifyContributor from "./VerifyContributor";
 import RejectContributor from "./RejectContributor";
 
 import { LuPlus } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const ContributorsPage = () => {
+  const { t } = useI18n();
   // STATE
   const {
     contributorsList,
@@ -59,13 +61,13 @@ const ContributorsPage = () => {
       <main className="w-full flex flex-col gap-4">
         <nav className="w-full flex items-center gap-3 justify-between">
           <div>
-            <Heading>Contributors</Heading>
+            <Heading>{t('nav.contributors')}</Heading>
             <p className="type-meta mt-1">
-              People credited on your catalog, and their verification status.
+              {t('pages.contributors.description')}
             </p>
           </div>
           <Button icon={LuPlus} primary route="/contributors/create">
-            Create contributor
+            {t('pages.contributors.create')}
           </Button>
         </nav>
         <Table

@@ -8,50 +8,47 @@ import {
 } from "@/state/features/userSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { User } from "@/types/models/user.types";
-import {
-  capitalizeString,
-  formatDate,
-  getStatusBackgroundColor,
-} from "@/utils/strings.helper";
+import { formatDate } from "@/utils/strings.helper";
 import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
 import { LuEllipsis, LuInfo, LuShield } from 'react-icons/lu';
 import { formatPhone } from "@/utils/phone.helper";
+import { useI18n } from '@/i18n/i18n';
+import StatusBadge from '@/components/feedbacks/StatusBadge';
 
 export const useUserColumns = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { user } = useAppSelector((state) => state.auth);
   const canAssignRole = user?.permissions?.includes(PERMISSIONS.UPDATE_USER);
 
   const userColumns = useMemo<ColumnDef<User>[]>(
     () => [
       {
-        header: "Name",
+        header: t('table.name'),
         accessorKey: "name",
         cell: ({ row }) => row.original.name || "—",
       },
       {
-        header: "Email",
+        header: t('table.email'),
         accessorKey: "email",
         cell: ({ row }) => row.original.email || "—",
       },
       {
-        header: "Phone Number",
+        header: t('table.phone'),
         accessorKey: "phoneNumber",
         cell: ({ row }) => formatPhone(row.original.phoneNumber) || "—",
       },
       {
-        header: "Status",
+        header: t('table.status'),
         accessorKey: "status",
         cell: ({ row }) => (
-          <span className={getStatusBackgroundColor(row.original?.status)}>
-            {capitalizeString(row.original?.status)}
-          </span>
+          <StatusBadge status={row.original.status} />
         ),
       },
       {
-        header: "Last updated",
+        header: t('table.lastUpdated'),
         accessorKey: "updatedAt",
         cell: ({ row }) =>
           row.original.updatedAt
@@ -59,13 +56,13 @@ export const useUserColumns = () => {
             : "—",
       },
       {
-        header: "Actions",
+        header: t('table.actions'),
         accessorKey: "actions",
         cell: ({ row }) => {
           return (
             <CustomPopover
               trigger={
-                <button type="button" className={ellipsisHClassName} aria-label="More actions"><LuEllipsis className="size-4" aria-hidden="true" /></button>
+                <button type="button" className={ellipsisHClassName} aria-label={t('action.more')}><LuEllipsis className="size-4" aria-hidden="true" /></button>
               }
             >
               <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
@@ -73,7 +70,7 @@ export const useUserColumns = () => {
                   icon={LuInfo}
                   to={`/users/${row?.original?.id}`}
                 >
-                  View details
+                  {t('action.viewDetails')}
                 </TableActionButton>
                 {canAssignRole && (
                   <TableActionButton
@@ -84,7 +81,7 @@ export const useUserColumns = () => {
                       dispatch(setAssignUserRoleModal(true));
                     }}
                   >
-                    Assign role
+                    {t('action.assignRole')}
                   </TableActionButton>
                 )}
               </menu>
@@ -93,7 +90,7 @@ export const useUserColumns = () => {
         },
       },
     ],
-    [dispatch, canAssignRole],
+    [dispatch, canAssignRole, t],
   );
 
   return { userColumns };

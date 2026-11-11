@@ -5,6 +5,8 @@ import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import LensLogo from '/logo-mark.png';
 
 import { LuChevronDown, LuLogOut, LuSettings, LuUser } from 'react-icons/lu';
+import LanguageSelector from '@/components/inputs/LanguageSelector';
+import { useI18n } from '@/i18n/i18n';
 
 export interface NavbarProps {
   className?: string;
@@ -13,6 +15,7 @@ export interface NavbarProps {
 
 const Navbar = ({ className, public: isPublic }: NavbarProps) => {
   const { user } = useAppSelector((state) => state.auth);
+  const { t } = useI18n();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -52,13 +55,14 @@ const Navbar = ({ className, public: isPublic }: NavbarProps) => {
         className={`flex h-full items-center justify-between ${
           isPublic ? 'mx-auto max-w-6xl px-6' : 'w-full px-4 sm:px-6 lg:px-8'
         } ${className ?? ''}`}
-        aria-label="Main navigation"
+        aria-label={t('nav.main')}
       >
         <Link to="/dashboard" className="rounded-(--radius-control)">
           <img src={LensLogo} alt="Lens Music" className="h-5 w-auto" />
         </Link>
 
         <section className="flex items-center gap-3 sm:gap-4">
+          <LanguageSelector compact />
           <div ref={dropdownRef} className="relative">
             <button
               type="button"
@@ -84,7 +88,7 @@ const Navbar = ({ className, public: isPublic }: NavbarProps) => {
 
               <span className="hidden md:flex flex-col items-start justify-center pr-1">
                 <span className="max-w-[140px] truncate type-label text-(--ink)">
-                  {user?.name || 'User'}
+                    {user?.name || t('common.user')}
                 </span>
                 <span className="type-meta">
                   {user?.email || ''}
@@ -109,6 +113,7 @@ export default Navbar;
 export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const { t } = useI18n();
 
   return (
     <ul
@@ -126,7 +131,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
           className="flex h-9 items-center gap-2 rounded-(--radius-control) px-2 text-sm text-(--ink) transition-colors hover:bg-(--surface)"
         >
           <LuUser className="size-4 text-(--muted)" aria-hidden="true" />
-          Profile
+          {t('nav.profile')}
         </Link>
       </li>
       <li role="none">
@@ -136,7 +141,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
           className="flex h-9 items-center gap-2 rounded-(--radius-control) px-2 text-sm text-(--ink) transition-colors hover:bg-(--surface)"
         >
           <LuSettings className="size-4 text-(--muted)" aria-hidden="true" />
-          Settings
+          {t('nav.settings')}
         </Link>
       </li>
       <li role="none">
@@ -150,7 +155,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
           }}
         >
           <LuLogOut className="size-4 text-(--muted)" aria-hidden="true" />
-          Sign out
+          {t('nav.signOut')}
         </button>
       </li>
     </ul>

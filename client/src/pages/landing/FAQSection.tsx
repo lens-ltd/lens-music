@@ -1,35 +1,18 @@
 import { LuPlus } from 'react-icons/lu';
 import { landingSectionClassName, reveal } from './landingShared';
-
-const faqs = [
-  [
-    'Does it cost anything to release music?',
-    'No. There is no upload fee and no yearly fee. Lens takes a 15% share of the earnings your releases generate through the platform.',
-  ],
-  [
-    'Which stores will my music reach?',
-    'More than 150 stores and streaming services, including Spotify, Apple Music, YouTube Music, Tidal, Deezer and Audiomack.',
-  ],
-  [
-    'How do I see what I earn?',
-    'Your dashboard shows earnings by store, country and month, with each payout from pending to paid.',
-  ],
-  [
-    'Can a label manage several artists?',
-    'Yes. One account can hold releases for several artists, each with their own catalog and contributors.',
-  ],
-  [
-    'Do I need ISRC or UPC codes before I start?',
-    'No. Codes are handled as part of the release process.',
-  ],
-] as const;
+import { useI18n } from '@/i18n/i18n';
 
 export default function FAQSection() {
+  const { t } = useI18n();
+  const faqs = ['cost', 'stores', 'earnings', 'label', 'codes'].map((key) => [
+    t(`landing.faq.${key}.q`),
+    t(`landing.faq.${key}.a`),
+  ]);
   return (
     <section id="faq" className={`${landingSectionClassName} bg-(--canvas)`} aria-labelledby="faq-heading">
       <div className="app-container grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
         <h2 id="faq-heading" className="type-h2" {...reveal(0)}>
-          Questions
+          {t('landing.faq.title')}
         </h2>
 
         <div className="divide-y divide-(--line-soft)">

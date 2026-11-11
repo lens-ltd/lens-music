@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom';
 import { LuArrowLeft } from 'react-icons/lu';
 import PublicFooter from '@/components/layout/PublicFooter';
 import PublicNavbar from '@/components/layout/PublicNavbar';
+import { useI18n } from '@/i18n/i18n';
+import FrenchLegalDocument from './FrenchLegalDocument';
 
 export default function TermsOfService() {
+  const { language } = useI18n();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -13,6 +16,8 @@ export default function TermsOfService() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  if (language === 'fr') return <FrenchLegalDocument kind="terms" scrolled={scrolled} />;
 
   return (
     <main

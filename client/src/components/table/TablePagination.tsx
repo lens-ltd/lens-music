@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { formatNumbers } from "@/utils/strings.helper";
 
 import { LuChevronLeft, LuChevronRight, LuChevronsLeft, LuChevronsRight } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>;
@@ -26,6 +27,7 @@ export function DataTablePagination<TData>({
   setPage,
   setSize,
 }: DataTablePaginationProps<TData>) {
+  const { t, locale } = useI18n();
 
   const pageSizeOptions = useMemo(() => {
     const options = [{
@@ -44,29 +46,29 @@ export function DataTablePagination<TData>({
 
     if (totalCount > 50) {
       options.push({
-        label: 'All',
+        label: t('pagination.all'),
         value: totalCount,
       });
     }
 
     return options;
-  }, [totalCount]);
+  }, [t, totalCount]);
 
   return (
     <footer className="flex flex-col gap-3 border-t border-(--line-soft) px-4 py-3 text-[13px] text-(--muted) sm:flex-row sm:items-center sm:justify-between">
       <span>
         {totalCount > 0 ? (
-          <>{formatNumbers(totalCount)} {totalCount === 1 ? 'record' : 'records'}</>
+          <>{t(totalCount === 1 ? 'pagination.record' : 'pagination.records', { count: formatNumbers(totalCount, locale) })}</>
         ) : (
-          <>0 records</>
+          <>{t('pagination.records', { count: 0 })}</>
         )}
         {table.getFilteredSelectedRowModel().rows.length > 0 && (
-          <> · {table.getFilteredSelectedRowModel().rows.length} selected</>
+          <> · {t('pagination.selected', { count: table.getFilteredSelectedRowModel().rows.length })}</>
         )}
       </span>
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-2">
-          <span>Rows</span>
+          <span>{t('pagination.rows')}</span>
           <Select
             value={`${size}`}
             onValueChange={(value) => {
@@ -76,7 +78,7 @@ export function DataTablePagination<TData>({
               }
             }}
           >
-            <SelectTrigger className="h-(--control-sm) min-h-(--control-sm) w-[72px] px-2" aria-label="Rows per page">
+            <SelectTrigger className="h-(--control-sm) min-h-(--control-sm) w-[72px] px-2" aria-label={t('pagination.rowsPerPage')}>
               <SelectValue placeholder={size} />
             </SelectTrigger>
             <SelectContent side="top">
@@ -97,7 +99,7 @@ export function DataTablePagination<TData>({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Go to first page"
+          aria-label={t('pagination.first')}
           onClick={() => {
             table.setPageIndex(0);
             if (setPage) setPage(0);
@@ -109,7 +111,7 @@ export function DataTablePagination<TData>({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Go to previous page"
+          aria-label={t('pagination.previous')}
           onClick={() => {
             table.previousPage();
             if (setPage) setPage((page - 1) as unknown as number);
@@ -121,7 +123,7 @@ export function DataTablePagination<TData>({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Go to next page"
+          aria-label={t('pagination.next')}
           onClick={() => {
             table.nextPage();
             if (setPage) setPage((page + 1) as unknown as number);
@@ -133,7 +135,7 @@ export function DataTablePagination<TData>({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Go to last page"
+          aria-label={t('pagination.last')}
           onClick={() => {
             table.setPageIndex((totalPages - 1) || 0);
             if (setPage) setPage((totalPages - 1) || 0 as unknown as number);
