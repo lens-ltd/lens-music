@@ -986,6 +986,7 @@ Runs alongside phases 2 to 5; none of it blocks delivery except RBAC-5 for the n
 - Do not store partner credentials in the database or in the repository.
 - A migration accompanies every entity change; no reliance on `synchronize`.
 - Commits and pull requests follow the repository’s existing style.
+- No agent attribution: never add a `Co-Authored-By` trailer or any other mark of agent authorship for Claude, Codex, Muse, Cursor, Grok or any other agent. See `AGENTS.md`.
 
 ## Open decisions
 
