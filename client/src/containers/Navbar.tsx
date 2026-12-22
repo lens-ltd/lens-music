@@ -4,7 +4,7 @@ import { clearSession } from '@/state/features/authSlice';
 import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import LensLogo from '/logo-mark.png';
 
-import { LuChevronDown, LuLogOut, LuSettings, LuUser } from 'react-icons/lu';
+import { LuChevronDown, LuLogOut, LuUser } from 'react-icons/lu';
 import LanguageSelector from '@/components/inputs/LanguageSelector';
 import { useI18n } from '@/i18n/i18n';
 
@@ -132,16 +132,6 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
         >
           <LuUser className="size-4 text-(--muted)" aria-hidden="true" />
           {t('nav.profile')}
-        </Link>
-      </li>
-      <li role="none">
-        <Link
-          to="/settings"
-          role="menuitem"
-          className="flex h-9 items-center gap-2 rounded-(--radius-control) px-2 text-sm text-(--ink) transition-colors hover:bg-(--surface)"
-        >
-          <LuSettings className="size-4 text-(--muted)" aria-hidden="true" />
-          {t('nav.settings')}
         </Link>
       </li>
       <li role="none">
