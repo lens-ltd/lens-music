@@ -550,15 +550,6 @@ export class ReleaseService {
 
     if (!release.releaseStores || release.releaseStores.length === 0) {
       errors.push('At least one store is required');
-    } else {
-      for (const rs of release.releaseStores) {
-        const storeName = rs.store?.name ?? 'Unknown store';
-        if (!rs.store?.ddexPartyId?.trim()) {
-          errors.push(
-            `Store "${storeName}" is missing a DDEX Party ID (required for delivery)`,
-          );
-        }
-      }
     }
 
     if (release.grid && !isValidGRid(release.grid)) {

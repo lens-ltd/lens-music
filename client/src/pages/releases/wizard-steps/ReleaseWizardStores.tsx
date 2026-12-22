@@ -101,14 +101,6 @@ const ReleaseWizardStores = ({
     () => storesResponse?.data ?? [],
     [storesResponse],
   );
-  const selectedStores = useMemo(
-    () => stores.filter((store) => selectedStoreIds.includes(store.id)),
-    [selectedStoreIds, stores],
-  );
-  const storesMissingDdex = useMemo(
-    () => selectedStores.filter((store) => !store.ddexPartyId?.trim()),
-    [selectedStores],
-  );
   const allSelected = useMemo(
     () => stores.length > 0 && selectedStoreIds.length === stores.length,
     [selectedStoreIds.length, stores.length],
@@ -224,14 +216,6 @@ const ReleaseWizardStores = ({
         <span className="text-[13px] text-(--muted)">
           {selectedStoreIds.length} of {stores.length} selected
         </span>
-        {storesMissingDdex.length > 0 ? (
-          <p className="text-xs text-(--ink)">
-            {storesMissingDdex.length} selected store
-            {storesMissingDdex.length > 1 ? "s are" : " is"} missing a DDEX
-            Party ID. An admin must configure this under `/stores` before
-            validation will pass.
-          </p>
-        ) : null}
       </section>
 
       <section className="grid grid-cols-1 gap-3 rounded-(--radius-control) bg-(--surface) p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -271,15 +255,6 @@ const ReleaseWizardStores = ({
                 />
                 <span className="text-xs leading-5 text-(--ink)">
                   {store.name}
-                </span>
-                <span
-                  className={`ml-auto rounded-full px-2 py-0.5 text-xs ${
-                    store.ddexPartyId?.trim()
-                      ? "bg-(--success-soft) text-(--success)"
-                      : "bg-(--surface) text-(--ink)"
-                  }`}
-                >
-                  {store.ddexPartyId?.trim() ? "DDEX ready" : "Missing DDEX ID"}
                 </span>
               </label>
             );

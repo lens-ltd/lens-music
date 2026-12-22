@@ -130,15 +130,8 @@ export class DdexErnGeneratorService {
 
     const xml = doc.end({ prettyPrint: true });
 
-    // Update ReleaseStore with message tracking info
-    await this.releaseStoreRepo.update(
-      { releaseId, storeId },
-      {
-        ddexMessageId: ctx.messageId,
-        ddexMessageSentAt: new Date(),
-      },
-    );
-
+    // Generating a message is not sending it. Only the delivery module records
+    // a message id or a sent time on ReleaseStore (FIX-5).
     return { xml, messageId: ctx.messageId };
   }
 
@@ -179,12 +172,13 @@ export class DdexErnGeneratorService {
     }
 
     // Load release-store record
-    let releaseStore = await this.releaseStoreRepo.findOne({
+    const releaseStore = await this.releaseStoreRepo.findOne({
       where: { releaseId, storeId },
     });
     if (!releaseStore) {
-      releaseStore = this.releaseStoreRepo.create({ releaseId, storeId });
-      releaseStore = await this.releaseStoreRepo.save(releaseStore);
+      throw new BadRequestException(
+        `Store "${store.name}" is not selected for this release`,
+      );
     }
 
     // Load tracks with audio files
@@ -278,9 +272,13 @@ export class DdexErnGeneratorService {
 
     // Computed fields — derive sender identity with fallback chain
     const senderDpid =
-      this.configService.get<string>('DDEX_SENDER_DPID') ||
-      primaryLabel?.label?.ddexPartyId ||
-      'UNKNOWN';
+      this.configService.get<string>('DDEX_SENDER_DPID')?.trim() ||
+      primaryLabel?.label?.ddexPartyId?.trim();
+    if (!senderDpid) {
+      throw new BadRequestException(
+        'No DDEX sender party id is configured (DDEX_SENDER_DPID), so a message cannot be generated',
+      );
+    }
 
     const primaryArtist = releaseContributors.find(
       rc => rc.role === ContributorRole.PRIMARY_ARTIST && rc.contributor,
@@ -295,7 +293,8 @@ export class DdexErnGeneratorService {
     const recipientDpid = store.ddexPartyId!;
     const recipientName = store.name;
     const messageId = `${senderDpid}:${Date.now()}:${uuidv4().slice(0, 8)}`;
-    const updateIndicator = releaseStore.ddexMessageId
+    // Set by the delivery module once a message has really been sent.
+    const updateIndicator = releaseStore.ddexMessageSentAt
       ? ('UpdateMessage' as const)
       : ('OriginalMessage' as const);
 
