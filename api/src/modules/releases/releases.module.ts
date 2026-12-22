@@ -12,6 +12,11 @@ import { UploadsModule } from '../uploads/uploads.module';
 import { Deal } from '../../entities/deal.entity';
 import { TrackRightsController } from '../../entities/track-rights-controller.entity';
 import { EmailModule } from '../email/email.module';
+import { DealsModule } from '../deals/deals.module';
+import { IdentifiersModule } from '../identifiers/identifiers.module';
+import { ReleaseDefaultsService } from './release-defaults.service';
+import { ReleaseReadinessService } from './release-readiness.service';
+import { ReleaseSaveService } from './release-save.service';
 
 @Module({
   imports: [
@@ -26,8 +31,17 @@ import { EmailModule } from '../email/email.module';
     ]),
     UploadsModule,
     EmailModule,
+    DealsModule,
+    IdentifiersModule,
   ],
   controllers: [ReleasesController],
-  providers: [ReleaseService, ReleaseQueryService],
+  providers: [
+    ReleaseService,
+    ReleaseQueryService,
+    ReleaseDefaultsService,
+    ReleaseReadinessService,
+    ReleaseSaveService,
+  ],
+  exports: [ReleaseDefaultsService, ReleaseReadinessService],
 })
 export class ReleasesModule {}
