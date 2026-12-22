@@ -53,9 +53,7 @@ export class StoresService {
       throw new NotFoundException('Store not found');
     }
 
-    if (dto.ddexPartyId !== undefined) store.ddexPartyId = dto.ddexPartyId?.trim() || undefined;
-    if (dto.deliveryProtocol !== undefined) store.deliveryProtocol = dto.deliveryProtocol;
-    if (dto.deliveryEndpoint !== undefined) store.deliveryEndpoint = dto.deliveryEndpoint?.trim() || undefined;
+    if (dto.isActive !== undefined) store.isActive = dto.isActive;
 
     return this.storeRepository.save(store);
   }

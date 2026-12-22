@@ -1,8 +1,13 @@
+/** Where a release stands at one store. Only a delivery changes it. */
 export enum ReleaseDeliveryStatus {
   PENDING = 'PENDING',
+  QUEUED = 'QUEUED',
   IN_PROGRESS = 'IN_PROGRESS',
   DELIVERED = 'DELIVERED',
+  LIVE = 'LIVE',
   FAILED = 'FAILED',
+  TAKEDOWN_REQUESTED = 'TAKEDOWN_REQUESTED',
+  TAKEN_DOWN = 'TAKEN_DOWN',
 }
 
 export const DEFAULT_DSP_STORES = [

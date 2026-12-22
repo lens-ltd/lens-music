@@ -15,6 +15,7 @@ import { ReleaseContributor } from '../../entities/release-contributor.entity';
 import { TrackContributor } from '../../entities/track-contributor.entity';
 import { ReleaseLabel } from '../../entities/release-label.entity';
 import { Deal } from '../../entities/deal.entity';
+import { StoreRoute } from '../../entities/store-route.entity';
 import { Store } from '../../entities/store.entity';
 import { ReleaseStore } from '../../entities/release-store.entity';
 import { TrackRightsController } from '../../entities/track-rights-controller.entity';
@@ -165,9 +166,16 @@ export class DdexErnGeneratorService {
       throw new NotFoundException(`Store ${storeId} not found`);
     }
 
-    if (!store.ddexPartyId) {
+    // The recipient is the partner that carries the store, not the store.
+    const route = await this.storeRepo.manager.getRepository(StoreRoute).findOne({
+      where: { storeId, isActive: true },
+      relations: { partner: true },
+      order: { priority: 'DESC' },
+    });
+    const recipientPartyId = route?.partner?.recipientDpid;
+    if (!recipientPartyId) {
       throw new BadRequestException(
-        `Store "${store.name}" does not have a DDEX Party ID configured`,
+        `Store "${store.name}" is not routed to a partner with a DDEX Party ID`,
       );
     }
 
@@ -290,7 +298,7 @@ export class DdexErnGeneratorService {
       release.pLine?.owner ||
       release.cLine?.owner ||
       release.title;
-    const recipientDpid = store.ddexPartyId!;
+    const recipientDpid = recipientPartyId;
     const recipientName = store.name;
     const messageId = `${senderDpid}:${Date.now()}:${uuidv4().slice(0, 8)}`;
     // Set by the delivery module once a message has really been sent.

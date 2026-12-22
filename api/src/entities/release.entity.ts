@@ -234,6 +234,10 @@ export class Release extends AbstractEntity {
   @Column({ name: "cover_art_checksum_sha256", type: "char", length: 64, nullable: true })
   coverArtChecksumSha256?: string;
 
+  // COVER ART CHECKSUM MD5 (several stores ask for it in the delivery manifest)
+  @Column({ name: 'cover_art_checksum_md5', type: 'char', length: 32, nullable: true })
+  coverArtChecksumMd5?: string;
+
   // COVER ART FILE SIZE (BYTES)
   @Column({ name: "cover_art_file_size_bytes", type: "bigint", nullable: true })
   coverArtFileSizeBytes?: number;
