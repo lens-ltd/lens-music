@@ -125,6 +125,41 @@ async function addContributorRole(client, table, ownerColumn, ownerId, contribut
   );
 }
 
+// An imported release was delivered outside Lens. It gets what every delivered
+// release has (a row per store and a delivery), under the inactive "import"
+// partner. Which stores it reached is not recorded: every active store is
+// assumed, and the delivery's event says so. Same rows as the
+// BackfillImportedDeliveries migration writes for releases imported earlier.
+async function recordImportedDelivery(client, releaseId, deliveredDate) {
+  await client.query(
+    `INSERT INTO delivery_partners (slug,name,kind,is_sandbox,is_active)
+     VALUES ('import','Imported (delivered outside Lens)','MANUAL',false,false)
+     ON CONFLICT (slug) DO NOTHING`,
+  );
+  const delivery = await client.query(
+    `INSERT INTO deliveries
+       (release_id,partner_id,type,status,attempt,idempotency_key,store_ids,queued_at,sent_at,acknowledged_at,created_by_id)
+     SELECT $1, p.id, 'INSERT', 'ACKNOWLEDGED', 1, md5($1::text) || md5('import'),
+            COALESCE((SELECT array_agg(s.id ORDER BY s.sort_order) FROM stores s WHERE s.is_active), '{}'),
+            $2::timestamptz, $2::timestamptz, $2::timestamptz, $3
+     FROM delivery_partners p WHERE p.slug = 'import'
+     RETURNING id`,
+    [releaseId, deliveredDate, OWNER_ID],
+  );
+  const deliveryId = delivery.rows[0].id;
+  await client.query(
+    `INSERT INTO release_stores (release_id,store_id,delivery_status,delivery_id,created_by_id)
+     SELECT $1, s.id, 'DELIVERED', $2, $3 FROM stores s WHERE s.is_active
+     ON CONFLICT (release_id, store_id) DO NOTHING`,
+    [releaseId, deliveryId, OWNER_ID],
+  );
+  await client.query(
+    `INSERT INTO delivery_events (delivery_id,source,kind,message,occurred_at)
+     VALUES ($1,'IMPORT','IMPORTED','Delivered outside Lens before delivery records were kept. The stores are assumed: every active store.',$2::timestamptz)`,
+    [deliveryId, deliveredDate],
+  );
+}
+
 async function main() {
   const ssl = String(process.env.DB_SSL || '').toLowerCase() === 'true' ? { rejectUnauthorized: false } : false;
   const client = new Client({
@@ -240,6 +275,7 @@ async function main() {
           [trackId,audio.secureUrl,audio.publicId,audio.bytes,audio.checksum,audio.sampleRate,audio.bitDepth,audio.channels,audio.durationMs,audio.createdAt,OWNER_ID,dbTimestamp(audio.createdAt)],
         );
       }
+      await recordImportedDelivery(client, releaseId, release.releaseDate);
       imported.push({ releaseId, title: release.title, upc: release.upc, tracks: release.tracks.length });
     }
 
