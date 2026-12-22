@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { setDeleteReleaseModal, setSelectedRelease } from "@/state/features/releaseSlice";
 import { useAppDispatch } from "@/state/hooks";
 import { Release, isReleaseDeletable, isReleaseEditable } from "@/types/models/release.types";
@@ -11,6 +12,7 @@ import { ellipsisHClassName } from "@/constants/input.constants";
 import { LuEllipsis, LuInfo, LuSquarePen, LuTrash2 } from 'react-icons/lu';
 import { useI18n } from '@/i18n/i18n';
 import StatusBadge from '@/components/feedbacks/StatusBadge';
+import CoverThumb from '@/components/layout/CoverThumb';
 
 export const useReleaseColumns = () => {
   const dispatch = useAppDispatch();
@@ -19,22 +21,31 @@ export const useReleaseColumns = () => {
   const releaseColumns = useMemo<ColumnDef<Release>[]>(
     () => [
       {
-        header: t('table.number'),
-        accessorKey: 'no',
-        cell: ({ row }) => row.index + 1,
-      },
-      {
-        header: t('table.catalogNumber'),
-        accessorKey: 'catalogNumber',
-      },
-      {
-        header: t('table.title'),
+        header: t('table.release'),
         accessorKey: 'title',
+        cell: ({ row }) => (
+          <span className="flex min-w-40 items-center gap-3">
+            <CoverThumb url={row.original.coverArtUrl} />
+            <span className="min-w-0">
+              <Link
+                to={`/releases/${row.original.id}`}
+                className="block truncate text-(--ink) underline-offset-4 hover:underline"
+              >
+                {row.original.title}
+              </Link>
+              {row.original.version && (
+                <span className="block truncate type-meta">
+                  {row.original.version}
+                </span>
+              )}
+            </span>
+          </span>
+        ),
       },
       {
-        header: t('table.status'),
-        accessorKey: 'status',
-        cell: ({ row }) => <StatusBadge status={row.original.status} />,
+        header: t('table.mainArtist'),
+        accessorKey: 'mainArtist',
+        cell: ({ row }) => row.original.mainArtist || '—',
       },
       {
         header: t('table.type'),
@@ -42,18 +53,24 @@ export const useReleaseColumns = () => {
         cell: ({ row }) => capitalizeString(row?.original?.type),
       },
       {
-        header: t('table.parentalAdvisory'),
-        accessorKey: 'parentalAdvisory',
-        cell: ({ row }) => capitalizeString(row?.original?.parentalAdvisory),
-      },
-      {
-        header: t('table.lastUpdated'),
-        accessorKey: 'updatedAt',
+        header: t('table.releaseDate'),
+        accessorKey: 'digitalReleaseDate',
         cell: ({ row }) =>
-          formatDate(row?.original?.updatedAt, 'DD/MM/YYYY HH:mm'),
+          row.original.digitalReleaseDate ? (
+            <span className="whitespace-nowrap">
+              {formatDate(row.original.digitalReleaseDate, 'D MMM YYYY')}
+            </span>
+          ) : (
+            <span className="text-(--muted)">{t('table.notSet')}</span>
+          ),
       },
       {
-        header: t('table.actions'),
+        header: t('table.status'),
+        accessorKey: 'status',
+        cell: ({ row }) => <StatusBadge status={row.original.status} />,
+      },
+      {
+        header: () => <span className="sr-only">{t('table.actions')}</span>,
         accessorKey: 'actions',
         // The menu offers only what the release's status allows (LIFE-4).
         cell: ({ row }: { row: Row<Release> }) => {

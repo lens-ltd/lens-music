@@ -185,7 +185,9 @@ export default function Table<TData, TValue>({
                       : rowClassName
                   }`}
                   onClick={(e) => {
-                    e.preventDefault();
+                    // A link or button inside the row keeps its own behaviour.
+                    if ((e.target as HTMLElement).closest('a, button')) return;
+                    rowClickHandler?.(row.original);
                   }}
                 >
                   {row.getVisibleCells().map((cell) => {

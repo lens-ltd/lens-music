@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import UserLayout from '@/containers/UserLayout';
+import CoverThumb from '@/components/layout/CoverThumb';
 import PageHeader from '@/components/layout/PageHeader';
 import SectionCard from '@/components/layout/SectionCard';
 import { StatTile, StatTileRow } from '@/components/layout/StatTile';
@@ -32,7 +33,7 @@ import {
   formatNumbers,
 } from '@/utils/strings.helper';
 
-import { LuDisc3, LuPlus } from 'react-icons/lu';
+import { LuPlus } from 'react-icons/lu';
 
 const DATE_FORMAT = 'D MMM YYYY';
 
@@ -340,23 +341,6 @@ const RecentReleases = ({ releases }: { releases: DashboardRelease[] }) => {
     </section>
   );
 };
-
-export const CoverThumb = ({ url }: { url?: string | null }) =>
-  url ? (
-    <img
-      src={url}
-      alt=""
-      loading="lazy"
-      className="size-8 shrink-0 rounded-md object-cover"
-    />
-  ) : (
-    <span
-      aria-hidden="true"
-      className="grid size-8 shrink-0 place-items-center rounded-md bg-(--surface) text-(--muted)"
-    >
-      <LuDisc3 className="size-4" />
-    </span>
-  );
 
 const FIRST_RUN_STEPS = ['music', 'details', 'review'] as const;
 

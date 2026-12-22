@@ -166,7 +166,13 @@ const Navbar = ({
               const isLast = index === trail.length - 1;
               return (
                 <Fragment key={`${item.label}-${index}`}>
-                  <li aria-hidden="true" className="flex shrink-0 text-(--line-strong)">
+                  <li
+                    aria-hidden="true"
+                    className={cn(
+                      'flex shrink-0 text-(--line-strong)',
+                      !isLast && 'max-sm:hidden',
+                    )}
+                  >
                     <LuChevronRight className="size-3.5" />
                   </li>
                   <li
