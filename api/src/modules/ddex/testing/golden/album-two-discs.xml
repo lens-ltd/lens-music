@@ -1,0 +1,796 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ern:NewReleaseMessage xmlns:ern="http://ddex.net/xml/ern/43" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://ddex.net/xml/ern/43 http://ddex.net/xml/ern/43/release-notification.xsd" ReleaseProfileVersionId="Audio" AvsVersionId="12" LanguageAndScriptCode="en">
+  <MessageHeader>
+    <MessageThreadId>release-0001:PADPIDA2026122202R</MessageThreadId>
+    <MessageId>LENS-delivery-0001-1</MessageId>
+    <MessageSender>
+      <PartyId>PADPIDA2026122201T</PartyId>
+      <PartyName>
+        <FullName>Lens Music Test Sender</FullName>
+      </PartyName>
+    </MessageSender>
+    <MessageRecipient>
+      <PartyId>PADPIDA2026122202R</PartyId>
+      <PartyName>
+        <FullName>Test Recipient</FullName>
+      </PartyName>
+    </MessageRecipient>
+    <MessageCreatedDateTime>2026-12-22T18:45:00Z</MessageCreatedDateTime>
+    <MessageControlType>TestMessage</MessageControlType>
+  </MessageHeader>
+  <PartyList>
+    <Party>
+      <PartyReference>P1</PartyReference>
+      <PartyName>
+        <FullName>Kigali Records</FullName>
+      </PartyName>
+    </Party>
+    <Party>
+      <PartyReference>P2</PartyReference>
+      <PartyName>
+        <FullName>Aline U</FullName>
+      </PartyName>
+      <PartyId>
+        <ISNI>0000000121032683</ISNI>
+      </PartyId>
+    </Party>
+    <Party>
+      <PartyReference>P3</PartyReference>
+      <PartyName>
+        <FullName>Jean Bosco Habimana</FullName>
+      </PartyName>
+      <PartyId>
+        <IpiNameNumber>00123456789</IpiNameNumber>
+      </PartyId>
+    </Party>
+    <Party>
+      <PartyReference>P4</PartyReference>
+      <PartyName>
+        <FullName>Nyamirambo Beats</FullName>
+      </PartyName>
+    </Party>
+  </PartyList>
+  <ResourceList>
+    <SoundRecording>
+      <ResourceReference>A1</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600001</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T1</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_01_001.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>7ad0369cf258be147ad0369cf258be14</HashSumValue>
+              </HashSum>
+              <FileSize>31752044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Hill 1</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Hill 1</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <SoundRecording>
+      <ResourceReference>A2</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600002</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T2</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_01_002.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>e147ad0369cf258be147ad0369cf258b</HashSumValue>
+              </HashSum>
+              <FileSize>33075044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Hill 2</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Hill 2</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M8S</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <SoundRecording>
+      <ResourceReference>A3</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600003</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T3</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_01_003.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>58be147ad0369cf258be147ad0369cf2</HashSumValue>
+              </HashSum>
+              <FileSize>34398044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Hill 3</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Hill 3</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M15S</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <SoundRecording>
+      <ResourceReference>A4</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600004</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T4</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_01_004.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>cf258be147ad0369cf258be147ad0369</HashSumValue>
+              </HashSum>
+              <FileSize>35721044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Hill 4</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Hill 4</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M23S</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <SoundRecording>
+      <ResourceReference>A5</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600005</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T5</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_02_001.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>369cf258be147ad0369cf258be147ad0</HashSumValue>
+              </HashSum>
+              <FileSize>37044044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Valley 1</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Valley 1</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M30S</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <SoundRecording>
+      <ResourceReference>A6</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600006</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T6</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_02_002.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>ad0369cf258be147ad0369cf258be147</HashSumValue>
+              </HashSum>
+              <FileSize>38367044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Valley 2</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Valley 2</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M38S</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <SoundRecording>
+      <ResourceReference>A7</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600007</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T7</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_02_003.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>147ad0369cf258be147ad0369cf258be</HashSumValue>
+              </HashSum>
+              <FileSize>39690044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Valley 3</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Valley 3</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M45S</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <SoundRecording>
+      <ResourceReference>A8</ResourceReference>
+      <Type>MusicalWorkSoundRecording</Type>
+      <SoundRecordingEdition>
+        <ResourceId>
+          <ISRC>RWA012600008</ISRC>
+        </ResourceId>
+        <PLine>
+          <Year>2027</Year>
+          <PLineText>(P) 2027 Kigali Records</PLineText>
+        </PLine>
+        <TechnicalDetails>
+          <TechnicalResourceDetailsReference>T8</TechnicalResourceDetailsReference>
+          <DeliveryFile>
+            <Type>AudioFile</Type>
+            <ContainerFormat>WAV</ContainerFormat>
+            <AudioCodecType>PCM</AudioCodecType>
+            <NumberOfChannels>2</NumberOfChannels>
+            <SamplingRate UnitOfMeasure="kHz">44.1</SamplingRate>
+            <BitsPerSample>16</BitsPerSample>
+            <File>
+              <URI>resources/0731234567898_02_004.wav</URI>
+              <HashSum>
+                <Algorithm>MD5</Algorithm>
+                <DataType>HexBinary</DataType>
+                <HashSumValue>8be147ad0369cf258be147ad0369cf25</HashSumValue>
+              </HashSum>
+              <FileSize>41013044</FileSize>
+            </File>
+          </DeliveryFile>
+        </TechnicalDetails>
+      </SoundRecordingEdition>
+      <DisplayTitleText>Valley 4</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Valley 4</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <Contributor SequenceNumber="1">
+        <ContributorPartyReference>P3</ContributorPartyReference>
+        <Role>Composer</Role>
+        <Role>Lyricist</Role>
+      </Contributor>
+      <Contributor SequenceNumber="2">
+        <ContributorPartyReference>P4</ContributorPartyReference>
+        <Role>StudioProducer</Role>
+      </Contributor>
+      <ResourceRightsController>
+        <RightsControllerPartyReference>P2</RightsControllerPartyReference>
+        <RightsControlType>RightsController</RightsControlType>
+        <RightSharePercentage>100</RightSharePercentage>
+      </ResourceRightsController>
+      <Duration>PT3M53S</Duration>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <LanguageOfPerformance>rw</LanguageOfPerformance>
+    </SoundRecording>
+    <Image>
+      <ResourceReference>A9</ResourceReference>
+      <Type>FrontCoverImage</Type>
+      <ResourceId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_cover</ProprietaryId>
+      </ResourceId>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <TechnicalDetails>
+        <TechnicalResourceDetailsReference>T9</TechnicalResourceDetailsReference>
+        <ImageCodecType>JPEG</ImageCodecType>
+        <ImageHeight UnitOfMeasure="Pixel">3000</ImageHeight>
+        <ImageWidth UnitOfMeasure="Pixel">3000</ImageWidth>
+        <File>
+          <URI>resources/0731234567898.jpg</URI>
+          <HashSum>
+            <Algorithm>MD5</Algorithm>
+            <DataType>HexBinary</DataType>
+            <HashSumValue>58be147ad0369cf258be147ad0369cf2</HashSumValue>
+          </HashSum>
+          <FileSize>2413567</FileSize>
+        </File>
+      </TechnicalDetails>
+    </Image>
+  </ResourceList>
+  <ReleaseList>
+    <Release>
+      <ReleaseReference>R0</ReleaseReference>
+      <ReleaseType>Album</ReleaseType>
+      <ReleaseId>
+        <ICPN>0731234567898</ICPN>
+        <CatalogNumber Namespace="DPID:PADPIDA2026122201T">LM-0731234567898</CatalogNumber>
+      </ReleaseId>
+      <DisplayTitleText>Imisozi Igihumbi</DisplayTitleText>
+      <DisplayTitle>
+        <TitleText>Imisozi Igihumbi</TitleText>
+      </DisplayTitle>
+      <DisplayArtistName>Aline U</DisplayArtistName>
+      <DisplayArtist SequenceNumber="1">
+        <ArtistPartyReference>P2</ArtistPartyReference>
+        <DisplayArtistRole>MainArtist</DisplayArtistRole>
+      </DisplayArtist>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <PLine>
+        <Year>2027</Year>
+        <PLineText>(P) 2027 Kigali Records</PLineText>
+      </PLine>
+      <CLine>
+        <Year>2027</Year>
+        <CLineText>(C) 2027 Kigali Records</CLineText>
+      </CLine>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+      <OriginalReleaseDate>2027-01-15</OriginalReleaseDate>
+      <ParentalWarningType>NotExplicit</ParentalWarningType>
+      <ResourceGroup>
+        <ResourceGroup ResourceGroupType="Component">
+          <SequenceNumber>1</SequenceNumber>
+          <ResourceGroupContentItem>
+            <SequenceNumber>1</SequenceNumber>
+            <ReleaseResourceReference>A1</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+          <ResourceGroupContentItem>
+            <SequenceNumber>2</SequenceNumber>
+            <ReleaseResourceReference>A2</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+          <ResourceGroupContentItem>
+            <SequenceNumber>3</SequenceNumber>
+            <ReleaseResourceReference>A3</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+          <ResourceGroupContentItem>
+            <SequenceNumber>4</SequenceNumber>
+            <ReleaseResourceReference>A4</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+        </ResourceGroup>
+        <ResourceGroup ResourceGroupType="Component">
+          <SequenceNumber>2</SequenceNumber>
+          <ResourceGroupContentItem>
+            <SequenceNumber>1</SequenceNumber>
+            <ReleaseResourceReference>A5</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+          <ResourceGroupContentItem>
+            <SequenceNumber>2</SequenceNumber>
+            <ReleaseResourceReference>A6</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+          <ResourceGroupContentItem>
+            <SequenceNumber>3</SequenceNumber>
+            <ReleaseResourceReference>A7</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+          <ResourceGroupContentItem>
+            <SequenceNumber>4</SequenceNumber>
+            <ReleaseResourceReference>A8</ReleaseResourceReference>
+          </ResourceGroupContentItem>
+        </ResourceGroup>
+        <LinkedReleaseResourceReference LinkDescription="CoverArt">A9</LinkedReleaseResourceReference>
+      </ResourceGroup>
+    </Release>
+    <TrackRelease>
+      <ReleaseReference>R1</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600001</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A1</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+    <TrackRelease>
+      <ReleaseReference>R2</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600002</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A2</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+    <TrackRelease>
+      <ReleaseReference>R3</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600003</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A3</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+    <TrackRelease>
+      <ReleaseReference>R4</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600004</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A4</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+    <TrackRelease>
+      <ReleaseReference>R5</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600005</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A5</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+    <TrackRelease>
+      <ReleaseReference>R6</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600006</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A6</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+    <TrackRelease>
+      <ReleaseReference>R7</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600007</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A7</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+    <TrackRelease>
+      <ReleaseReference>R8</ReleaseReference>
+      <ReleaseId>
+        <ProprietaryId Namespace="DPID:PADPIDA2026122201T">0731234567898_RWA012600008</ProprietaryId>
+      </ReleaseId>
+      <ReleaseResourceReference>A8</ReleaseResourceReference>
+      <ReleaseLabelReference>P1</ReleaseLabelReference>
+      <Genre>
+        <GenreText>Afrobeats</GenreText>
+        <SubGenre>RnB</SubGenre>
+      </Genre>
+    </TrackRelease>
+  </ReleaseList>
+  <DealList>
+    <ReleaseDeal>
+      <DealReleaseReference>R0</DealReleaseReference>
+      <Deal>
+        <DealTerms>
+          <TerritoryCode>Worldwide</TerritoryCode>
+          <ValidityPeriod>
+            <StartDate>2027-01-15</StartDate>
+          </ValidityPeriod>
+          <CommercialModelType>AdvertisementSupportedModel</CommercialModelType>
+          <UseType>OnDemandStream</UseType>
+        </DealTerms>
+      </Deal>
+      <Deal>
+        <DealTerms>
+          <TerritoryCode>Worldwide</TerritoryCode>
+          <ValidityPeriod>
+            <StartDate>2027-01-15</StartDate>
+          </ValidityPeriod>
+          <CommercialModelType>PayAsYouGoModel</CommercialModelType>
+          <UseType>PermanentDownload</UseType>
+        </DealTerms>
+      </Deal>
+      <Deal>
+        <DealTerms>
+          <TerritoryCode>Worldwide</TerritoryCode>
+          <ValidityPeriod>
+            <StartDate>2027-01-15</StartDate>
+          </ValidityPeriod>
+          <CommercialModelType>SubscriptionModel</CommercialModelType>
+          <UseType>OnDemandStream</UseType>
+        </DealTerms>
+      </Deal>
+    </ReleaseDeal>
+    <ReleaseDeal>
+      <DealReleaseReference>R1</DealReleaseReference>
+      <DealReleaseReference>R2</DealReleaseReference>
+      <DealReleaseReference>R3</DealReleaseReference>
+      <DealReleaseReference>R4</DealReleaseReference>
+      <DealReleaseReference>R5</DealReleaseReference>
+      <DealReleaseReference>R6</DealReleaseReference>
+      <DealReleaseReference>R7</DealReleaseReference>
+      <DealReleaseReference>R8</DealReleaseReference>
+      <Deal>
+        <DealTerms>
+          <TerritoryCode>Worldwide</TerritoryCode>
+          <ValidityPeriod>
+            <StartDate>2027-01-15</StartDate>
+          </ValidityPeriod>
+          <CommercialModelType>AdvertisementSupportedModel</CommercialModelType>
+          <UseType>OnDemandStream</UseType>
+        </DealTerms>
+      </Deal>
+      <Deal>
+        <DealTerms>
+          <TerritoryCode>Worldwide</TerritoryCode>
+          <ValidityPeriod>
+            <StartDate>2027-01-15</StartDate>
+          </ValidityPeriod>
+          <CommercialModelType>PayAsYouGoModel</CommercialModelType>
+          <UseType>PermanentDownload</UseType>
+        </DealTerms>
+      </Deal>
+      <Deal>
+        <DealTerms>
+          <TerritoryCode>Worldwide</TerritoryCode>
+          <ValidityPeriod>
+            <StartDate>2027-01-15</StartDate>
+          </ValidityPeriod>
+          <CommercialModelType>SubscriptionModel</CommercialModelType>
+          <UseType>OnDemandStream</UseType>
+        </DealTerms>
+      </Deal>
+    </ReleaseDeal>
+  </DealList>
+</ern:NewReleaseMessage>

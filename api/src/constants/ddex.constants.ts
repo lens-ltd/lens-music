@@ -51,37 +51,38 @@ export enum DeliveryProtocol {
   API = 'API',
 }
 
-// --- ContributorRole → DDEX PartyRole Mapping ---
+// --- ContributorRole → ERN 4 ContributorRole (allowed-value-sets) ---
+// MainArtist and FeaturedArtist are display artist roles, not contributor roles.
 
 export const CONTRIBUTOR_ROLE_TO_DDEX_MAP: Record<ContributorRole, string> = {
   [ContributorRole.PRIMARY_ARTIST]: 'MainArtist',
   [ContributorRole.FEATURED_ARTIST]: 'FeaturedArtist',
   [ContributorRole.VOCALIST]: 'Vocalist',
   [ContributorRole.BACKING_VOCALS]: 'BackgroundVocalist',
-  [ContributorRole.INSTRUMENTALIST]: 'Instrumentalist',
-  [ContributorRole.SONGWRITER]: 'Songwriter',
+  [ContributorRole.INSTRUMENTALIST]: 'Musician',
+  [ContributorRole.SONGWRITER]: 'ComposerLyricist',
   [ContributorRole.COMPOSER]: 'Composer',
   [ContributorRole.LYRICIST]: 'Lyricist',
-  [ContributorRole.PRODUCER]: 'Producer',
-  [ContributorRole.CO_PRODUCER]: 'Producer',
+  [ContributorRole.PRODUCER]: 'StudioProducer',
+  [ContributorRole.CO_PRODUCER]: 'CoProducer',
   [ContributorRole.EXECUTIVE_PRODUCER]: 'ExecutiveProducer',
   [ContributorRole.MIXING_ENGINEER]: 'MixingEngineer',
   [ContributorRole.MASTERING_ENGINEER]: 'MasteringEngineer',
-  [ContributorRole.RECORDING_ENGINEER]: 'StudioPersonnel',
+  [ContributorRole.RECORDING_ENGINEER]: 'RecordingEngineer',
   [ContributorRole.ARRANGER]: 'Arranger',
   [ContributorRole.PUBLISHER]: 'MusicPublisher',
-  [ContributorRole.COPYRIGHT_OWNER]: 'RightsController',
+  [ContributorRole.COPYRIGHT_OWNER]: 'CopyrightHolder',
   [ContributorRole.REMIXER]: 'Remixer',
   [ContributorRole.DJ]: 'DJ',
   [ContributorRole.CONDUCTOR]: 'Conductor',
-  [ContributorRole.CHOIR_MASTER]: 'ChoirMaster',
+  [ContributorRole.CHOIR_MASTER]: 'ChorusMaster',
   [ContributorRole.NARRATOR]: 'Narrator',
 };
 
 // --- AudioFileType → DDEX AudioCodecType Mapping ---
 
 export const AUDIO_FILE_TYPE_TO_DDEX_CODEC: Record<string, string> = {
-  ORIGINAL: 'PCM',
+  ORIGINAL: 'Unknown',
   WAV: 'PCM',
   FLAC: 'FLAC',
   MP3_320: 'MP3',
@@ -89,3 +90,14 @@ export const AUDIO_FILE_TYPE_TO_DDEX_CODEC: Record<string, string> = {
   AAC: 'AAC',
   OGG: 'Vorbis',
 };
+
+// --- AudioFileType → DDEX ContainerFormat (only where the list has one) ---
+
+export const AUDIO_FILE_TYPE_TO_DDEX_CONTAINER: Record<string, string | undefined> = {
+  WAV: 'WAV',
+  AAC: 'MP4',
+  OGG: 'Ogg',
+};
+
+/** A DDEX party id, as the ERN schema checks it. */
+export const DPID_PATTERN = /^PADPIDA[a-zA-Z0-9]+$/;

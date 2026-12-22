@@ -41,7 +41,9 @@ export const envValidationSchema = Joi.object({
 
   // The Lens DDEX party id. Optional until a DDEX recipient is onboarded
   // (DDEX-8); without it, generating a message fails with a clear error.
-  DDEX_SENDER_DPID: Joi.string().optional().allow(''),
+  DDEX_SENDER_DPID: Joi.string().pattern(/^PADPIDA[a-zA-Z0-9]+$/).optional().allow(''),
+  // The legal name Lens sends messages under.
+  DDEX_SENDER_NAME: Joi.string().optional().allow(''),
 
   // The Lens ISRC registrant (ID-2). Without both, tracks keep the ISRC the
   // artist typed or none, and a release without codes is held before delivery.

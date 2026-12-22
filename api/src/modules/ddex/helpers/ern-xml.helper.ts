@@ -38,7 +38,7 @@ export function formatDdexDateTime(date: Date): string {
 
 export const PARENTAL_ADVISORY_TO_DDEX: Record<ReleaseParentalAdvisory, string> = {
   [ReleaseParentalAdvisory.EXPLICIT]: 'Explicit',
-  [ReleaseParentalAdvisory.CLEAN]: 'Edited',
+  [ReleaseParentalAdvisory.CLEAN]: 'ExplicitContentEdited',
   [ReleaseParentalAdvisory.NOT_EXPLICIT]: 'NotExplicit',
 };
 
@@ -60,6 +60,24 @@ export const USE_TYPE_TO_DDEX: Record<UseType, string> = {
 export const SOUND_RECORDING_TYPE_TO_DDEX: Record<SoundRecordingType, string> = {
   [SoundRecordingType.MUSICAL_WORK_SOUND_RECORDING]: 'MusicalWorkSoundRecording',
   [SoundRecordingType.SPOKEN_WORD_SOUND_RECORDING]: 'SpokenWordSoundRecording',
-  [SoundRecordingType.SOUND_EFFECT]: 'SoundEffect',
-  [SoundRecordingType.RINGTONE]: 'Ringtone',
+  [SoundRecordingType.SOUND_EFFECT]: 'NonMusicalWorkSoundRecording',
+  [SoundRecordingType.RINGTONE]: 'MusicalWorkSoundRecording',
 };
+
+/** Midnight UTC of a calendar date, as an xs:dateTime. */
+export function dateToDdexDateTime(date: string): string {
+  return `${date.slice(0, 10)}T00:00:00Z`;
+}
+
+/** The day before a calendar date. */
+export function dayBefore(date: string): string {
+  const day = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
+/** "A, B & C" */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+}
