@@ -8,12 +8,14 @@ import {
   setSelectedUser,
 } from "@/state/features/userSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useI18n } from "@/i18n/i18n";
 import { capitalizeString } from "@/utils/strings.helper";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 const AssignUserRole = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { assignUserRoleModal, selectedUser } = useAppSelector(
     (state) => state.user,
   );
@@ -50,21 +52,21 @@ const AssignUserRole = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      toast.success(data?.message || "Role assigned successfully");
+      toast.success(data?.message || t("pages.users.assign.success"));
       reset();
       closeModal();
     }
-  }, [isSuccess, data, reset, closeModal]);
+  }, [isSuccess, data, reset, closeModal, t]);
 
   useEffect(() => {
     if (isError) {
       const message =
         (error as { data?: { message?: string } })?.data?.message ||
-        "Failed to assign role";
+        t("pages.users.assign.error");
       toast.error(message);
       reset();
     }
-  }, [isError, error, reset]);
+  }, [isError, error, reset, t]);
 
   const roleOptions = useMemo(
     () =>
@@ -79,39 +81,44 @@ const AssignUserRole = () => {
     <Modal
       isOpen={assignUserRoleModal}
       onClose={closeModal}
-      heading="Assign role"
+      heading={t("action.assignRole")}
     >
       <article className="w-full flex flex-col gap-4">
         <p className="type-body text-(--muted)">
-          Select a role to assign to{" "}
-          <strong>
-            {selectedUser?.name || selectedUser?.email || "this user"}
-          </strong>
-          . Their permissions update immediately.
+          {t("pages.users.assign.body", {
+            name:
+              selectedUser?.name ||
+              selectedUser?.email ||
+              t("pages.users.assign.thisUser"),
+          })}
         </p>
         <Combobox
-          label="Role"
+          label={t("pages.users.role")}
           required
-          placeholder="Select role..."
+          placeholder={t("pages.users.assign.placeholder")}
           options={roleOptions}
           value={selectedRoleId}
           onChange={setSelectedRoleId}
           isLoading={rolesLoading}
         />
-        <Button
-          primary
-          submit
-          className="self-end"
-          isLoading={isLoading}
-          disabled={!selectedRoleId || !selectedUser?.id}
-          onClick={(e) => {
-            e.preventDefault();
-            if (!selectedUser?.id || !selectedRoleId) return;
-            assignUserRole({ id: selectedUser.id, roleId: selectedRoleId });
-          }}
-        >
-          Assign role
-        </Button>
+        <div className="flex justify-end gap-3">
+          <Button type="button" onClick={closeModal}>
+            {t("pages.users.cancel")}
+          </Button>
+          <Button
+            primary
+            submit
+            isLoading={isLoading}
+            disabled={!selectedRoleId || !selectedUser?.id}
+            onClick={(e) => {
+              e.preventDefault();
+              if (!selectedUser?.id || !selectedRoleId) return;
+              assignUserRole({ id: selectedUser.id, roleId: selectedRoleId });
+            }}
+          >
+            {t("action.assignRole")}
+          </Button>
+        </div>
       </article>
     </Modal>
   );

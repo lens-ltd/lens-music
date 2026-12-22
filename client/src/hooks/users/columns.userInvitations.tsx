@@ -1,11 +1,17 @@
-import CustomTooltip from '@/components/inputs/CustomTooltip';
-import { capitalizeString, formatDate, getStatusBackgroundColor } from '@/utils/strings.helper';
+import CustomPopover from '@/components/inputs/CustomPopover';
+import TableActionButton from '@/components/inputs/TableActionButton';
+import StatusBadge from '@/components/feedbacks/StatusBadge';
+import { ellipsisHClassName } from '@/constants/input.constants';
+import { useI18n } from '@/i18n/i18n';
+import { formatDate } from '@/utils/strings.helper';
 import { UserInvitation } from '@/types/models/invitation.types';
 import { ColumnDef } from '@tanstack/react-table';
 import { useMemo } from 'react';
 
-import { LuBan, LuCircleCheck, LuRotateCw } from 'react-icons/lu';
+import { LuBan, LuCircleCheck, LuEllipsis, LuRotateCw } from 'react-icons/lu';
 import { formatPhone } from '@/utils/phone.helper';
+
+const DATE_FORMAT = 'D MMM YYYY';
 
 export const useUserInvitationColumns = ({
   onApprove,
@@ -24,110 +30,123 @@ export const useUserInvitationColumns = ({
   isRevoking: boolean;
   isRetrying: boolean;
 }) => {
+  const { t } = useI18n();
+
   const userInvitationColumns = useMemo<ColumnDef<UserInvitation>[]>(
     () => [
       {
-        header: 'No',
-        accessorKey: 'no',
-        cell: ({ row }) => row.index + 1,
-      },
-      {
-        header: 'Name',
+        header: t('table.name'),
         accessorKey: 'name',
         cell: ({ row }) => row.original.name || '—',
       },
       {
-        header: 'Email',
+        header: t('table.email'),
         accessorKey: 'email',
       },
       {
-        header: 'Phone',
+        header: t('table.phone'),
         accessorKey: 'phoneNumber',
         cell: ({ row }) => formatPhone(row.original.phoneNumber) || '—',
       },
       {
-        header: 'Status',
+        header: t('table.status'),
         accessorKey: 'status',
-        cell: ({ row }) => <span className={getStatusBackgroundColor(row?.original?.status)}>{capitalizeString(row?.original?.status)}</span>,
+        cell: ({ row }) => <StatusBadge status={row.original.status} />,
       },
       {
-        header: 'Expires on',
+        header: t('table.expiresOn'),
         accessorKey: 'expiresAt',
         cell: ({ row }) =>
           row.original.expiresAt
-            ? formatDate(row.original.expiresAt, 'DD/MM/YYYY HH:mm')
+            ? formatDate(row.original.expiresAt, DATE_FORMAT)
             : '—',
       },
       {
-        header: 'Completed on',
+        header: t('table.completedOn'),
         accessorKey: 'completedAt',
         cell: ({ row }) =>
-          row?.original?.completedAt ? formatDate(String(row.original.completedAt), 'DD/MM/YYYY HH:mm') : '—',
+          row.original.completedAt
+            ? formatDate(String(row.original.completedAt), DATE_FORMAT)
+            : '—',
       },
       {
-        header: 'Created on',
+        header: t('table.createdOn'),
         accessorKey: 'createdAt',
-        cell: ({ row }) => formatDate(row?.original?.createdAt, 'DD/MM/YYYY HH:mm'),
+        cell: ({ row }) => formatDate(row.original.createdAt, DATE_FORMAT) || '—',
       },
       {
-        header: 'Actions',
+        header: t('table.actions'),
         accessorKey: 'actions',
         cell: ({ row }) => {
           const invitation = row.original;
+          const { status } = invitation;
+
+          // Completed and revoked invitations have nothing left to do.
+          if (!['REQUESTED', 'PENDING', 'FAILED'].includes(status)) {
+            return null;
+          }
 
           return (
-            <menu className="w-full flex items-center gap-2">
-              {invitation.status === 'REQUESTED' && (
-                <CustomTooltip label="Approve request">
-                  <button
-                    type="button"
-                    className="p-2 rounded-full cursor-pointer bg-(--success) text-white transition-all duration-200 hover:scale-[1.01] disabled:opacity-50"
-                    disabled={isApproving}
-                    onClick={() => onApprove(invitation.id)}
+            <CustomPopover
+              trigger={
+                <button
+                  type="button"
+                  className={ellipsisHClassName}
+                  aria-label={t('action.more')}
+                >
+                  <LuEllipsis className="size-4" aria-hidden="true" />
+                </button>
+              }
+            >
+              <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
+                {status === 'REQUESTED' && (
+                  <TableActionButton
+                    icon={LuCircleCheck}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (!isApproving) onApprove(invitation.id);
+                    }}
                   >
-                    <LuCircleCheck className="type-body" />
-                  </button>
-                </CustomTooltip>
-              )}
-              {invitation.status === 'PENDING' && (
-                <CustomTooltip label="Revoke invitation">
-                  <button
-                    type="button"
-                    className="p-2 rounded-full cursor-pointer bg-(--danger) text-white transition-all duration-200 hover:scale-[1.01] disabled:opacity-50"
-                    disabled={isRevoking}
-                    onClick={() => onDecline(invitation.id)}
+                    {t('pages.invitations.action.approve')}
+                  </TableActionButton>
+                )}
+                {status === 'REQUESTED' && (
+                  <TableActionButton
+                    icon={LuBan}
+                    iconClassName="size-4 text-(--danger)"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (!isRevoking) onDecline(invitation.id);
+                    }}
                   >
-                    <LuBan className="type-body" />
-                  </button>
-                </CustomTooltip>
-              )}
-              {invitation.status === 'REQUESTED' && (
-                <CustomTooltip label="Decline request">
-                  <button
-                    type="button"
-                    className="p-2 rounded-full cursor-pointer bg-(--danger) text-white transition-all duration-200 hover:scale-[1.01] disabled:opacity-50"
-                    disabled={isRevoking}
-                    onClick={() => onRevoke(invitation.id)}
+                    {t('pages.invitations.action.decline')}
+                  </TableActionButton>
+                )}
+                {status === 'PENDING' && (
+                  <TableActionButton
+                    icon={LuBan}
+                    iconClassName="size-4 text-(--danger)"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (!isRevoking) onRevoke(invitation.id);
+                    }}
                   >
-                    <LuBan className="type-body" />
-                  </button>
-                </CustomTooltip>
-              )}
-              {invitation.status === 'FAILED' && (
-                <CustomTooltip label="Resend invitation">
-                  <button
-                    type="button"
-                    className="p-2 rounded-full cursor-pointer bg-(--signal) text-white transition-all duration-200 hover:scale-[1.01] disabled:opacity-50"
-                    disabled={isRetrying}
-                    onClick={() => onRetry(invitation.email)}
+                    {t('pages.invitations.action.revoke')}
+                  </TableActionButton>
+                )}
+                {status === 'FAILED' && (
+                  <TableActionButton
+                    icon={LuRotateCw}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (!isRetrying) onRetry(invitation.email);
+                    }}
                   >
-                    <LuRotateCw
-                     
-                      className="type-body" />
-                  </button>
-                </CustomTooltip>
-              )}
-            </menu>
+                    {t('pages.invitations.action.resend')}
+                  </TableActionButton>
+                )}
+              </menu>
+            </CustomPopover>
           );
         },
       },
@@ -140,6 +159,7 @@ export const useUserInvitationColumns = ({
       onDecline,
       onRetry,
       onRevoke,
+      t,
     ],
   );
 

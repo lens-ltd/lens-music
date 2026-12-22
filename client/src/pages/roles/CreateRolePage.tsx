@@ -1,17 +1,16 @@
-import Button from "@/components/inputs/Button";
-import Input from "@/components/inputs/Input";
-import TextArea from "@/components/inputs/TextArea";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
-import { Heading } from "@/components/text/Headings";
+import PageHeader from "@/components/layout/PageHeader";
 import UserLayout from "@/containers/UserLayout";
 import { useCreateRole } from "@/hooks/roles/roleMutations.hooks";
+import { useI18n } from "@/i18n/i18n";
+import RoleForm from "@/pages/roles/RoleForm";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const CreateRolePage = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { createRole, isCreating } = useCreateRole();
-  
+
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -19,7 +18,7 @@ const CreateRolePage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.name.trim()) {
       return;
     }
@@ -35,61 +34,26 @@ const CreateRolePage = () => {
   };
 
   return (
-    <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <header className="w-full flex flex-col gap-1">
-          <Heading>Create role</Heading>
-          <p className="type-body text-(--muted) font-normal">
-            Define a new role with specific permissions for dashboard users.
-          </p>
-        </header>
-
-        <section className="w-full">
-          <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <label className="text-xs text-(--muted)">
-                  Role name *
-                </label>
-                <Input
-                  placeholder="e.g. Content Manager"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <label className="text-xs text-(--muted)">
-                  Description
-                </label>
-                <TextArea
-                  rows={4}
-                  placeholder="Describe the purpose and responsibilities of this role"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                />
-              </div>
-
-            </form>
-          </div>
-        </section>
-
-        <PageFooter
-          back={<BackButton route="/roles">Back to roles</BackButton>}
-          actions={
-            <Button
-              type="submit"
-              primary
-              isLoading={isCreating}
-              disabled={isCreating || !formData.name.trim()}
-              onClick={handleSubmit}
-            >
-              Create role
-            </Button>
-          }
-        />
-      </main>
+    <UserLayout
+      breadcrumb={[
+        { label: t("nav.roles"), to: "/roles" },
+        { label: t("pages.roles.create") },
+      ]}
+    >
+      <PageHeader
+        title={t("pages.roles.create")}
+        description={t("pages.roles.createDescription")}
+      />
+      <RoleForm
+        values={formData}
+        onChange={setFormData}
+        onSubmit={handleSubmit}
+        permissions={[]}
+        permissionsNote={t("pages.roles.permissions.createNote")}
+        submitLabel={t("pages.roles.create")}
+        cancelRoute="/roles"
+        isSubmitting={isCreating}
+      />
     </UserLayout>
   );
 };

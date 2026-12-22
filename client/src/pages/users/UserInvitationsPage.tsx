@@ -109,17 +109,18 @@ const UserInvitationsPage = () => {
         }
       />
       <div className="flex w-full flex-col gap-4">
-
-        <section className="w-full flex flex-col gap-3">
-          <div className="w-full max-w-[220px]">
+        <div className="flex flex-wrap items-end gap-3">
+          {/* Select has no unmarked label, so the group names the filter. */}
+          <div
+            role="group"
+            aria-label={t('pages.invitations.filterStatus')}
+            className="w-full sm:w-56"
+          >
             <Select
-              label={t('pages.invitations.status')}
               options={INVITATION_STATUS_OPTIONS.map((option) => ({
-                label: (() => {
-                  const key = `status.${option.value.toLowerCase()}`;
-                  const translated = t(key);
-                  return translated === key ? option.label : translated;
-                })(),
+                label: option.value
+                  ? t(`status.${option.value.toLowerCase()}`)
+                  : t('pages.invitations.allStatuses'),
                 value: option.value,
               }))}
               value={statusFilter}
@@ -127,20 +128,20 @@ const UserInvitationsPage = () => {
               placeholder={t('pages.invitations.filterStatus')}
             />
           </div>
+        </div>
 
-          <Table
-            columns={userInvitationColumns}
-            data={userInvitationsList}
-            page={page}
-            size={size}
-            totalCount={totalCount}
-            totalPages={totalPages}
-            setPage={setPage}
-            setSize={setSize}
-            isLoading={isFetching}
-            noDataMessage={t('pages.invitations.empty')}
-          />
-        </section>
+        <Table
+          columns={userInvitationColumns}
+          data={userInvitationsList}
+          page={page}
+          size={size}
+          totalCount={totalCount}
+          totalPages={totalPages}
+          setPage={setPage}
+          setSize={setSize}
+          isLoading={isFetching}
+          noDataMessage={t('pages.invitations.empty')}
+        />
         <RevokeUserInvitation
           isRevoking={isRevoking}
           onConfirm={handleRevoke}

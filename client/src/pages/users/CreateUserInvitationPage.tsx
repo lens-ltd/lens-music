@@ -1,14 +1,14 @@
 import Button from '@/components/inputs/Button';
-import { BackButton, PageFooter } from '@/components/layout/PageFooter';
 import Input from '@/components/inputs/Input';
 import TextArea from '@/components/inputs/TextArea';
-import { Heading } from '@/components/text/Headings';
+import PageHeader from '@/components/layout/PageHeader';
+import SectionCard from '@/components/layout/SectionCard';
 import UserLayout from '@/containers/UserLayout';
 import { useCreateUserInvitations } from '@/hooks/users/userInvitations.hooks';
-
-import { LuSend } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 const CreateUserInvitationPage = () => {
+  const { t } = useI18n();
   const {
     singleEmail,
     setSingleEmail,
@@ -21,70 +21,80 @@ const CreateUserInvitationPage = () => {
   } = useCreateUserInvitations();
 
   return (
-    <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <header className="w-full flex flex-col gap-1">
-          <Heading>Invite a user</Heading>
-          <p className="type-body text-(--muted) font-normal">
-            Send access invitations to teammates one by one or in bulk.
-          </p>
-        </header>
-
-        <section className="grid w-full gap-5 xl:grid-cols-2">
-          <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <h2 className="type-card-title text-(--ink)">
-              Send invitation
-            </h2>
-            <div className="flex flex-col gap-2">
-              <label className="text-xs text-(--muted)">
-                Email
-              </label>
+    <UserLayout
+      breadcrumb={[
+        { label: t('nav.users'), to: '/users' },
+        { label: t('nav.invitations'), to: '/users/invitations' },
+        { label: t('pages.invitations.new.title') },
+      ]}
+    >
+      <PageHeader
+        title={t('pages.invitations.new.title')}
+        description={t('pages.invitations.new.description')}
+      />
+      <div className="flex w-full max-w-[720px] flex-col gap-8">
+        <SectionCard variant="open" title={t('pages.invitations.new.single')}>
+          <form
+            noValidate
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitSingleInvite();
+            }}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                placeholder="name@company.com"
+                label={t('pages.invitations.new.email')}
+                type="email"
+                required
+                placeholder={t('pages.invitations.new.emailPlaceholder')}
                 value={singleEmail}
                 onChange={(e) => setSingleEmail(e.target.value)}
               />
             </div>
-            <Button
-              submit
-              type="button"
-              primary
-              onClick={() => void submitSingleInvite()}
-              disabled={isSubmittingSingle}
-              isLoading={isSubmittingSingle}
-              icon={LuSend}
-            >
-              Send invite
-            </Button>
-          </div>
+            <div className="flex justify-end gap-2">
+              <Button route="/users/invitations">
+                {t('pages.invitations.cancel')}
+              </Button>
+              <Button
+                submit
+                primary
+                disabled={isSubmittingSingle}
+                isLoading={isSubmittingSingle}
+              >
+                {t('pages.invitations.new.send')}
+              </Button>
+            </div>
+          </form>
+        </SectionCard>
 
-          <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <h2 className="type-card-title text-(--ink)">
-              Bulk invite (max 50)
-            </h2>
+        <SectionCard
+          variant="open"
+          title={t('pages.invitations.new.bulk')}
+          description={t('pages.invitations.new.bulkDescription')}
+        >
+          <div className="flex flex-col gap-4">
             <TextArea
-              rows={10}
-              placeholder="One email per line, or comma-separated"
+              label={t('pages.invitations.new.emails')}
+              required
+              rows={8}
+              placeholder={t('pages.invitations.new.emailsPlaceholder')}
               value={bulkRaw}
               onChange={(e) => setBulkRaw(e.target.value)}
             />
-            <Button
-              submit
-              type="button"
-              onClick={() => void submitBulkInvite()}
-              disabled={isSubmittingBulk}
-              isLoading={isSubmittingBulk}
-              icon={LuSend}
-            >
-              Send bulk invites
-            </Button>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={() => void submitBulkInvite()}
+                disabled={isSubmittingBulk}
+                isLoading={isSubmittingBulk}
+              >
+                {t('pages.invitations.new.sendBulk')}
+              </Button>
+            </div>
           </div>
-        </section>
-
-        <PageFooter
-          back={<BackButton route="/users/invitations">Back to invitations</BackButton>}
-        />
-      </main>
+        </SectionCard>
+      </div>
     </UserLayout>
   );
 };

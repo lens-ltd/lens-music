@@ -41,7 +41,7 @@ export const useRoleColumns = () => {
         accessorKey: "createdAt",
         cell: ({ row }) =>
           row.original.createdAt
-            ? formatDate(row.original.createdAt, "DD/MM/YYYY HH:mm")
+            ? formatDate(row.original.createdAt, "D MMM YYYY")
             : "—",
       },
       {
@@ -49,7 +49,7 @@ export const useRoleColumns = () => {
         accessorKey: "updatedAt",
         cell: ({ row }) =>
           row.original.updatedAt
-            ? formatDate(row.original.updatedAt, "DD/MM/YYYY HH:mm")
+            ? formatDate(row.original.updatedAt, "D MMM YYYY")
             : "—",
       },
       {

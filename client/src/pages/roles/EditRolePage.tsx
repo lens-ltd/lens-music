@@ -1,23 +1,24 @@
-import Button from "@/components/inputs/Button";
-import Input from "@/components/inputs/Input";
-import TextArea from "@/components/inputs/TextArea";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
-import { Heading } from "@/components/text/Headings";
+import Loader from "@/components/inputs/Loader";
+import PageHeader from "@/components/layout/PageHeader";
 import UserLayout from "@/containers/UserLayout";
 import { useUpdateRole } from "@/hooks/roles/roleMutations.hooks";
 import { useFetchRoleById } from "@/hooks/roles/roles.hooks";
+import { useI18n } from "@/i18n/i18n";
+import RoleForm from "@/pages/roles/RoleForm";
+import { rolePermissionNames } from "@/pages/roles/permissionAreas";
 import { useAppSelector } from "@/state/hooks";
-import { useState, useEffect } from "react";
+import { capitalizeString } from "@/utils/strings.helper";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import Loader from "@/components/inputs/Loader";
 
 const EditRolePage = () => {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { updateRole, isUpdating } = useUpdateRole();
   const { fetchRoleById, isFetching: isLoadingRole } = useFetchRoleById();
   const { role } = useAppSelector((state) => state.role);
-  
+
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -38,9 +39,11 @@ const EditRolePage = () => {
     }
   }, [role]);
 
+  const permissions = useMemo(() => rolePermissionNames(role), [role]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.name.trim() || !id) {
       return;
     }
@@ -55,72 +58,40 @@ const EditRolePage = () => {
     }
   };
 
+  const breadcrumb = [
+    { label: t("nav.roles"), to: "/roles" },
+    ...(role?.name
+      ? [{ label: capitalizeString(role.name), to: `/roles/${id}` }]
+      : []),
+    { label: t("pages.roles.edit") },
+  ];
+
   if (isLoadingRole) {
     return (
-      <UserLayout>
-        <main className="w-full flex items-center justify-center min-h-[50vh]">
+      <UserLayout breadcrumb={breadcrumb}>
+        <div className="flex min-h-[50vh] w-full items-center justify-center">
           <Loader className="text-(--signal)" />
-        </main>
+        </div>
       </UserLayout>
     );
   }
 
   return (
-    <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <header className="w-full flex flex-col gap-1">
-          <Heading>Edit role</Heading>
-          <p className="type-body text-(--muted) font-normal">
-            Update role information and permissions.
-          </p>
-        </header>
-
-        <section className="w-full">
-          <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <label className="text-xs text-(--muted)">
-                  Role name *
-                </label>
-                <Input
-                  placeholder="e.g. Content Manager"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <label className="text-xs text-(--muted)">
-                  Description
-                </label>
-                <TextArea
-                  rows={4}
-                  placeholder="Describe the purpose and responsibilities of this role"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                />
-              </div>
-
-            </form>
-          </div>
-        </section>
-
-        <PageFooter
-          back={<BackButton route={`/roles/${id}`}>Back to details</BackButton>}
-          actions={
-            <Button
-              type="submit"
-              primary
-              isLoading={isUpdating}
-              disabled={isUpdating || !formData.name.trim()}
-              onClick={handleSubmit}
-            >
-              Save changes
-            </Button>
-          }
-        />
-      </main>
+    <UserLayout breadcrumb={breadcrumb}>
+      <PageHeader
+        title={t("pages.roles.edit")}
+        description={t("pages.roles.editDescription")}
+      />
+      <RoleForm
+        values={formData}
+        onChange={setFormData}
+        onSubmit={handleSubmit}
+        permissions={permissions}
+        permissionsNote={t("pages.roles.permissions.editNote")}
+        submitLabel={t("pages.roles.save")}
+        cancelRoute={`/roles/${id}`}
+        isSubmitting={isUpdating}
+      />
     </UserLayout>
   );
 };

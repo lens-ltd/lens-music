@@ -3,6 +3,8 @@ import Modal from "@/components/modals/Modal";
 import { useDeleteRole } from "@/hooks/roles/roleMutations.hooks";
 import { setDeleteRoleModal, setSelectedRole } from "@/state/features/roleSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useI18n } from "@/i18n/i18n";
+import { capitalizeString } from "@/utils/strings.helper";
 import { useCallback } from "react";
 
 interface DeleteRoleProps {
@@ -11,6 +13,7 @@ interface DeleteRoleProps {
 
 const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { deleteRoleModal, selectedRole } = useAppSelector(
     (state) => state.role,
   );
@@ -33,22 +36,24 @@ const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
     }
   };
 
+  const name = selectedRole?.name
+    ? capitalizeString(selectedRole.name)
+    : t("pages.roles.delete.thisRole");
+
   return (
     <Modal
       isOpen={deleteRoleModal}
       onClose={closeModal}
       headingClassName="text-(--danger)"
-      heading={`Delete ${selectedRole?.name || "role"}`}
+      heading={t("pages.roles.delete.heading", { name })}
     >
       <article className="flex w-full flex-col gap-4">
         <p className="type-body leading-6 text-(--muted)">
-          Delete {selectedRole?.name || "this role"}? People assigned to this
-          role may lose access tied to its permissions. This action cannot be
-          undone.
+          {t("pages.roles.delete.body", { name })}
         </p>
         <div className="flex justify-end gap-3">
           <Button type="button" onClick={closeModal}>
-            Cancel
+            {t("pages.roles.cancel")}
           </Button>
           <Button
             danger
@@ -60,7 +65,7 @@ const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
             isLoading={isDeleting}
             disabled={isDeleting}
           >
-            Delete role
+            {t("pages.roles.delete.confirm")}
           </Button>
         </div>
       </article>

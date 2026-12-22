@@ -8,7 +8,7 @@ import {
 } from "@/state/features/userSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { User } from "@/types/models/user.types";
-import { formatDate } from "@/utils/strings.helper";
+import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
@@ -41,6 +41,11 @@ export const useUserColumns = () => {
         cell: ({ row }) => formatPhone(row.original.phoneNumber) || "—",
       },
       {
+        header: t('pages.users.role'),
+        accessorKey: "roleName",
+        cell: ({ row }) => capitalizeString(row.original.roleName) || "—",
+      },
+      {
         header: t('table.status'),
         accessorKey: "status",
         cell: ({ row }) => (
@@ -52,7 +57,7 @@ export const useUserColumns = () => {
         accessorKey: "updatedAt",
         cell: ({ row }) =>
           row.original.updatedAt
-            ? formatDate(row.original?.updatedAt, "DD/MM/YYYY HH:mm")
+            ? formatDate(row.original?.updatedAt, "D MMM YYYY")
             : "—",
       },
       {

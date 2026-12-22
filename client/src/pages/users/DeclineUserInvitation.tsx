@@ -5,6 +5,7 @@ import {
   setSelectedUserInvitation,
 } from "@/state/features/userInvitationSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useI18n } from "@/i18n/i18n";
 import { useCallback } from "react";
 
 interface DeclineUserInvitationProps {
@@ -17,6 +18,7 @@ const DeclineUserInvitation = ({
   onConfirm,
 }: DeclineUserInvitationProps) => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { declineInvitationModal, selectedUserInvitation } = useAppSelector(
     (state) => state.userInvitation,
   );
@@ -42,19 +44,19 @@ const DeclineUserInvitation = ({
       isOpen={declineInvitationModal}
       onClose={closeModal}
       headingClassName="text-(--danger)"
-      heading="Decline request"
+      heading={t("pages.invitations.decline.heading")}
     >
       <article className="flex w-full flex-col gap-4">
-        <p className="type-body leading-6 text-(--muted)">
-          Decline the access request from{" "}
-          <span className="font-normal text-(--ink)">
-            {selectedUserInvitation?.email || "this user"}
-          </span>
-          ? This will remove the request from the approval queue.
+        <p className="type-body text-(--muted)">
+          {t("pages.invitations.decline.body", {
+            email:
+              selectedUserInvitation?.email ||
+              t("pages.invitations.thisPerson"),
+          })}
         </p>
         <div className="flex justify-end gap-3">
           <Button type="button" onClick={closeModal}>
-            Cancel
+            {t("pages.invitations.cancel")}
           </Button>
           <Button
             danger
@@ -66,7 +68,7 @@ const DeclineUserInvitation = ({
             isLoading={isDeclining}
             disabled={isDeclining}
           >
-            Decline request
+            {t("pages.invitations.decline.confirm")}
           </Button>
         </div>
       </article>

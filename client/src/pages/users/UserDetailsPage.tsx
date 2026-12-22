@@ -1,12 +1,13 @@
 import Button from "@/components/inputs/Button";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
-import SectionCard from "@/components/layout/SectionCard";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
 import Loader from "@/components/inputs/Loader";
-import { Heading } from "@/components/text/Headings";
+import StatusBadge from "@/components/feedbacks/StatusBadge";
+import PageHeader from "@/components/layout/PageHeader";
+import SectionCard from "@/components/layout/SectionCard";
 import UserLayout from "@/containers/UserLayout";
 import { PERMISSIONS } from "@/constants/permission.constants";
 import { useFetchUserById } from "@/hooks/users/users.hooks";
+import { useI18n } from "@/i18n/i18n";
 import AssignUserRole from "@/pages/users/AssignUserRole";
 import {
   setAssignUserRoleModal,
@@ -14,25 +15,18 @@ import {
 } from "@/state/features/userSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { User } from "@/types/models/user.types";
-import { capitalizeString, formatDate, getStatusBackgroundColor } from "@/utils/strings.helper";
-import { useEffect, useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-
-import { LuGlobe, LuMail, LuPhone, LuUser } from 'react-icons/lu';
 import { formatPhone } from "@/utils/phone.helper";
+import { capitalizeString, formatDate } from "@/utils/strings.helper";
+import { useEffect, useMemo } from "react";
+import { useParams } from "react-router-dom";
 
-const detailItems = [
-  { key: "name", label: "Full name", icon: LuUser },
-  { key: "email", label: "Email address", icon: LuMail },
-  { key: "phoneNumber", label: "Phone number", icon: LuPhone },
-  { key: "country", label: "Country", icon: LuGlobe },
-] as const;
+const DATE_FORMAT = "D MMM YYYY, HH:mm";
 
 const UserDetailsPage = () => {
+  const { t } = useI18n();
 
   // NAVIGATION
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
 
   // FETCH USER BY ID
   const {
@@ -69,165 +63,163 @@ const UserDetailsPage = () => {
     return undefined;
   }, [fetchedUser, storeUser, id]);
 
+  const usersCrumb = { label: t("nav.users"), to: "/users" };
+
   if (isUninitialized || isFetching) {
     return (
-      <UserLayout>
-        <main className="flex min-h-[50vh] w-full items-center justify-center">
+      <UserLayout breadcrumb={[usersCrumb]}>
+        <div className="flex min-h-[50vh] w-full items-center justify-center">
           <Loader className="text-(--signal)" />
-        </main>
+        </div>
       </UserLayout>
     );
   }
 
-  if (isError) {
-    const message =
-      (error as { data?: { message?: string } })?.data?.message ||
-      "Failed to load user details.";
+  if (isError || !user || (isSuccess && user.id !== id)) {
+    const message = isError
+      ? (error as { data?: { message?: string } })?.data?.message ||
+        t("pages.users.loadError")
+      : t("pages.users.notFoundBody");
     return (
-      <UserLayout>
-        <main className="flex w-full flex-col gap-4">
-          <Heading>User details</Heading>
-          <section className="w-full card-framed p-8 text-center">
-            <p className="type-body text-(--muted)">{message}</p>
-          </section>
-          <PageFooter back={<BackButton route="/users">Back to users</BackButton>} />
-        </main>
+      <UserLayout breadcrumb={[usersCrumb]}>
+        <PageHeader
+          title={t("pages.users.notFound")}
+          description={message}
+          action={<Button route="/users">{t("pages.users.backToList")}</Button>}
+        />
       </UserLayout>
     );
   }
 
-  if (!user || (isSuccess && user.id !== id)) {
-    return (
-      <UserLayout>
-        <main className="flex w-full flex-col gap-4">
-          <Heading>User details</Heading>
-          <section className="w-full card-framed p-8 text-center">
-            <p className="type-body text-(--muted)">
-              User not found.
-            </p>
-          </section>
-          <PageFooter back={<BackButton route="/users">Back to users</BackButton>} />
-        </main>
-      </UserLayout>
-    );
-  }
+  const displayName = user.name || user.email || t("pages.users.unnamed");
+  const permissionCount = user.permissions?.length ?? 0;
 
   return (
-    <UserLayout>
-      <main className="flex w-full flex-col gap-5">
-        <nav className="flex w-full items-center justify-between gap-3">
-          <div>
-            <Heading>User details</Heading>
-            <p className="mt-1 type-body font-normal text-(--muted)">
-              Review identity, account status, and access context.
-            </p>
-          </div>
-        </nav>
-
-        <section className="flex w-full flex-col gap-5 card-framed p-5 sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-(--signal) type-h3 text-white">
-              {user.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt="User avatar"
-                  className="h-full w-full rounded-full object-cover"
-                />
-              ) : (
-                user.name?.charAt(0) || "U"
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="type-h3 text-(--ink)">
-                {user.name || "Unnamed user"}
-              </h2>
-              <p className="mt-1 truncate type-body text-(--muted)">
-                {user.email || "No email provided"}
-              </p>
-            </div>
-            <span className={getStatusBackgroundColor(user.status)}>
-              {capitalizeString(user.status)}
-            </span>
-          </div>
-
-        </section>
-
-        <SectionCard title="Profile" description="Identity and contact details.">
+    <UserLayout breadcrumb={[usersCrumb, { label: displayName }]}>
+      <PageHeader
+        title={displayName}
+        meta={<StatusBadge status={user.status} />}
+        description={t("pages.users.detailsDescription")}
+        action={
+          canAssignRole && (
+            <Button
+              primary
+              onClick={(e) => {
+                e.preventDefault();
+                dispatch(setSelectedUser(user));
+                dispatch(setAssignUserRoleModal(true));
+              }}
+            >
+              {user.roleName
+                ? t("pages.users.changeRole")
+                : t("action.assignRole")}
+            </Button>
+          )
+        }
+      />
+      <div className="flex w-full max-w-[720px] flex-col gap-8">
+        <SectionCard
+          variant="open"
+          title={t("pages.users.section.profile")}
+          description={t("pages.users.section.profileDescription")}
+        >
+          {user.avatarUrl && (
+            <img
+              src={user.avatarUrl}
+              alt=""
+              className="mb-4 size-12 rounded-full object-cover"
+            />
+          )}
           <KeyValueList>
-            {detailItems.map((item) => (
-              <KeyValuePair
-                key={item.key}
-                keyText={item.key}
-                label={item.label}
-                icon={item.icon}
-                valueText={
-                  item.key === "phoneNumber"
-                    ? formatPhone(user.phoneNumber)
-                    : user[item.key]
-                }
-              />
-            ))}
+            <KeyValuePair
+              keyText="name"
+              label={t("pages.users.field.name")}
+              valueText={user.name}
+            />
+            <KeyValuePair
+              keyText="email"
+              label={t("pages.users.field.email")}
+              valueText={user.email}
+            />
+            <KeyValuePair
+              keyText="phoneNumber"
+              label={t("pages.users.field.phone")}
+              valueText={formatPhone(user.phoneNumber)}
+            />
+            <KeyValuePair
+              keyText="country"
+              label={t("pages.users.field.country")}
+              valueText={user.country}
+            />
           </KeyValueList>
         </SectionCard>
 
         <SectionCard
-          title="Access"
-          description="Role and permissions granted to this user."
-          action={
-            canAssignRole && (
-              <Button
-                onClick={(e) => {
-                  e.preventDefault();
-                  dispatch(setSelectedUser(user));
-                  dispatch(setAssignUserRoleModal(true));
-                }}
-              >
-                {user.roleName ? "Change role" : "Assign role"}
-              </Button>
-            )
-          }
+          variant="open"
+          title={t("pages.users.section.access")}
+          description={t("pages.users.section.accessDescription")}
         >
           <KeyValueList>
-            <KeyValuePair keyText="role" label="Role" valueText={capitalizeString(user.roleName)} emptyText="No role assigned" />
+            <KeyValuePair
+              keyText="role"
+              label={t("pages.users.role")}
+              valueText={capitalizeString(user.roleName)}
+              emptyText={t("pages.users.noRole")}
+            />
             <KeyValuePair
               keyText="permissions"
-              label="Permissions"
+              label={t("pages.users.field.permissions")}
               valueText={
-                user.permissions?.length
-                  ? `${user.permissions.length} permission${user.permissions.length === 1 ? "" : "s"}`
+                permissionCount
+                  ? t(
+                      permissionCount === 1
+                        ? "table.permission"
+                        : "table.permissionPlural",
+                      { count: permissionCount },
+                    )
                   : undefined
               }
             />
           </KeyValueList>
         </SectionCard>
 
-        <SectionCard title="Workspace" description="Content this user owns and when the account changed.">
+        <SectionCard
+          variant="open"
+          title={t("pages.users.section.workspace")}
+          description={t("pages.users.section.workspaceDescription")}
+        >
           <KeyValueList>
-            <KeyValuePair keyText="labels" label="Labels" valueText={user.labels?.length || 0} />
-            <KeyValuePair keyText="releases" label="Releases" valueText={user.releases?.length || 0} />
+            <KeyValuePair
+              keyText="labels"
+              label={t("pages.users.field.labels")}
+              valueText={user.labels?.length || 0}
+            />
+            <KeyValuePair
+              keyText="releases"
+              label={t("pages.users.field.releases")}
+              valueText={user.releases?.length || 0}
+            />
             <KeyValuePair
               keyText="created"
-              label="Created"
-              valueText={user.createdAt ? formatDate(user.createdAt, "DD/MM/YYYY HH:mm") : undefined}
+              label={t("pages.users.field.created")}
+              valueText={
+                user.createdAt
+                  ? formatDate(user.createdAt, DATE_FORMAT)
+                  : undefined
+              }
             />
             <KeyValuePair
               keyText="lastUpdated"
-              label="Last updated"
-              valueText={user.updatedAt ? formatDate(user.updatedAt, "DD/MM/YYYY HH:mm") : undefined}
+              label={t("pages.users.field.updated")}
+              valueText={
+                user.updatedAt
+                  ? formatDate(user.updatedAt, DATE_FORMAT)
+                  : undefined
+              }
             />
           </KeyValueList>
         </SectionCard>
-        <PageFooter
-          back={
-            <BackButton onClick={(e) => {
-              e.preventDefault();
-              navigate(-1);
-            }}>
-              Back to users
-            </BackButton>
-          }
-        />
-      </main>
+      </div>
       <AssignUserRole />
     </UserLayout>
   );

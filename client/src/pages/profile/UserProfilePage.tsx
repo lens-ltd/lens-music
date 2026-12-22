@@ -1,20 +1,27 @@
+import StatusBadge from "@/components/feedbacks/StatusBadge";
 import Button from "@/components/inputs/Button";
 import Input from "@/components/inputs/Input";
-import { Heading } from "@/components/text/Headings";
+import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
+import PhoneField from "@/components/inputs/PhoneField";
+import PageHeader from "@/components/layout/PageHeader";
+import SectionCard from "@/components/layout/SectionCard";
 import UserLayout from "@/containers/UserLayout";
-import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useI18n } from "@/i18n/i18n";
+import PermissionGroups from "@/pages/roles/PermissionGroups";
 import { useUpdateProfileMutation } from "@/state/api/apiMutationSlice";
 import { setSession } from "@/state/features/authSlice";
+import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import {
+  PHONE_INVALID_MESSAGE,
+  formatPhone,
+  isPhoneValid,
+} from "@/utils/phone.helper";
+import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { LuCalendar, LuGlobe, LuMail, LuPhone, LuShield, LuUser } from 'react-icons/lu';
-
-import StatusBadge from '@/components/feedbacks/StatusBadge';
-import PhoneField from '@/components/inputs/PhoneField';
-import { capitalizeString } from '@/utils/strings.helper';
-import { PHONE_INVALID_MESSAGE, formatPhone, isPhoneValid } from '@/utils/phone.helper';
 const UserProfilePage = () => {
+  const { t } = useI18n();
   const { user } = useAppSelector((state) => state.auth);
   const dispatch = useAppDispatch();
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
@@ -28,7 +35,8 @@ const UserProfilePage = () => {
     currentPassword: "",
   });
 
-  const emailChanged = formData.email.trim().toLowerCase() !== user?.email?.toLowerCase();
+  const emailChanged =
+    formData.email.trim().toLowerCase() !== user?.email?.toLowerCase();
 
   const handleSave = async () => {
     if (!isPhoneValid(formData.phoneNumber)) {
@@ -37,7 +45,7 @@ const UserProfilePage = () => {
     }
 
     if (emailChanged && !formData.currentPassword) {
-      toast.error("Enter your current password to change your email.");
+      toast.error(t("pages.profile.toast.passwordRequired"));
       return;
     }
 
@@ -52,11 +60,11 @@ const UserProfilePage = () => {
       dispatch(setSession(response.data));
       setFormData((current) => ({ ...current, currentPassword: "" }));
       setIsEditing(false);
-      toast.success(response.message || "Profile updated successfully.");
+      toast.success(response.message || t("pages.profile.toast.saved"));
     } catch (error) {
       toast.error(
         (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to update your profile.",
+          t("pages.profile.toast.error"),
       );
     }
   };
@@ -73,253 +81,184 @@ const UserProfilePage = () => {
     setIsEditing(false);
   };
 
+  const permissions = user?.permissions ?? [];
+
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-6">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>Profile</Heading>
-            <p className="type-body text-(--muted) font-normal mt-1">
-              Manage your account information and preferences.
-            </p>
-          </div>
-        </nav>
-
-        <section className="flex w-full flex-col gap-5">
-          {/* Profile Header */}
-          <div className="flex w-full flex-col items-start gap-4 card-framed p-5 sm:flex-row sm:items-center">
-            <div className="relative h-20 w-20 overflow-hidden rounded-full bg-(--surface)">
-              {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt="Profile avatar"
-                  className="h-full w-full object-cover"
+      <PageHeader
+        title={t("pages.profile.title")}
+        description={t("pages.profile.description")}
+        action={
+          !isEditing && (
+            <Button primary onClick={() => setIsEditing(true)}>
+              {t("pages.profile.edit")}
+            </Button>
+          )
+        }
+      />
+      <div className="flex w-full max-w-[720px] flex-col gap-8">
+        <SectionCard
+          variant="open"
+          title={t("pages.profile.section.profile")}
+          description={t("pages.profile.section.profileDescription")}
+        >
+          {user?.avatarUrl && (
+            <img
+              src={user.avatarUrl}
+              alt=""
+              className="mb-4 size-12 rounded-full object-cover"
+            />
+          )}
+          {isEditing ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t("pages.profile.field.name")}
+                required
+                autoComplete="name"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+              />
+              {/* An empty value is sent as "", which the API stores as no number. */}
+              <PhoneField
+                label={t("pages.profile.field.phone")}
+                name="profile-phone-number"
+                value={formData.phoneNumber}
+                onChange={(phoneNumber) => {
+                  setPhoneError(undefined);
+                  setFormData((current) => ({ ...current, phoneNumber }));
+                }}
+                errorMessage={phoneError}
+              />
+              <Input
+                label={t("pages.profile.field.country")}
+                autoComplete="country-name"
+                value={formData.country}
+                onChange={(e) =>
+                  setFormData({ ...formData, country: e.target.value })
+                }
+              />
+            </div>
+          ) : (
+            <KeyValueList>
+              <KeyValuePair
+                keyText="name"
+                label={t("pages.profile.field.name")}
+                valueText={user?.name}
+              />
+              <KeyValuePair
+                keyText="phoneNumber"
+                label={t("pages.profile.field.phone")}
+                valueText={formatPhone(user?.phoneNumber)}
+              />
+              <KeyValuePair
+                keyText="country"
+                label={t("pages.profile.field.country")}
+                valueText={user?.country}
+              />
+              {user?.dateOfBirth && (
+                <KeyValuePair
+                  keyText="birthDate"
+                  label={t("pages.profile.field.dateOfBirth")}
+                  valueText={formatDate(user.dateOfBirth, "D MMM YYYY")}
                 />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-(--signal) text-white type-h3">
-                  {user?.name?.charAt(0) || 'U'}
+              )}
+              {user?.gender && (
+                <KeyValuePair
+                  keyText="gender"
+                  label={t("pages.profile.field.gender")}
+                  valueText={capitalizeString(user.gender)}
+                />
+              )}
+            </KeyValueList>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          variant="open"
+          title={t("pages.profile.section.security")}
+          description={t("pages.profile.section.securityDescription")}
+        >
+          {isEditing ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t("pages.profile.field.email")}
+                required
+                type="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={(e) =>
+                  setFormData({ ...formData, email: e.target.value })
+                }
+              />
+              {emailChanged && (
+                <div className="flex flex-col gap-1.5">
+                  <Input
+                    label={t("pages.profile.field.currentPassword")}
+                    required
+                    type="password"
+                    autoComplete="current-password"
+                    value={formData.currentPassword}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        currentPassword: e.target.value,
+                      })
+                    }
+                  />
+                  <p className="field-help">
+                    {t("pages.profile.field.currentPasswordHelp")}
+                  </p>
                 </div>
               )}
             </div>
-            <div className="flex-1">
-              <h2 className="type-h3 text-(--ink)">
-                {user?.name || 'User'}
-              </h2>
-              <p className="type-body text-(--muted) mt-1">
-                {user?.email || 'No email provided'}
-              </p>
-              <div className="flex items-center gap-2 mt-2">
-                <span className="inline-flex h-6 items-center gap-1.5 rounded-(--radius-pill) bg-(--paper) px-2.5 text-xs text-(--ink)">
-                  <LuShield className="size-3.5" aria-hidden="true" />
-                  {capitalizeString(user?.roleName) || 'No role assigned'}
-                </span>
-                <StatusBadge status={user?.status || 'ACTIVE'} />
-              </div>
-            </div>
-            {!isEditing && (
-              <Button primary onClick={() => setIsEditing(true)}>
-                Edit profile
-              </Button>
-            )}
-          </div>
-
-          {/* Profile Information */}
-          <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <h3 className="type-card-title text-(--ink) mb-2">
-              Account information
-            </h3>
-
-            {isEditing ? (
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs text-(--muted)">
-                    Full name
-                  </label>
-                  <Input
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Your full name"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs text-(--muted)">
-                    Email address
-                  </label>
-                  <Input
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="your@email.com"
-                    type="email"
-                  />
-                </div>
-
-                {emailChanged && (
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs text-(--muted)">
-                      Current password
-                    </label>
-                    <Input
-                      value={formData.currentPassword}
-                      onChange={(e) => setFormData({ ...formData, currentPassword: e.target.value })}
-                      placeholder="Confirm your current password"
-                      type="password"
-                    />
-                    <p className="text-xs text-(--muted)">
-                      Required because you are changing your login email.
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="profile-phone-number" className="text-xs text-(--muted)">
-                    Phone number
-                  </label>
-                  {/* An empty value is sent as "", which the API stores as no number. */}
-                  <PhoneField
-                    name="profile-phone-number"
-                    value={formData.phoneNumber}
-                    onChange={(phoneNumber) => {
-                      setPhoneError(undefined);
-                      setFormData((current) => ({ ...current, phoneNumber }));
-                    }}
-                    errorMessage={phoneError}
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs text-(--muted)">
-                    Country
-                  </label>
-                  <Input
-                    value={formData.country}
-                    onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                    placeholder="Your country"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-2">
-                  <Button onClick={handleCancel}>
-                    Cancel
-                  </Button>
-                  <Button primary onClick={handleSave} disabled={isLoading} isLoading={isLoading}>
-                    Save changes
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuUser className="type-body text-(--muted)" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-(--muted)">
-                      Full name
-                    </p>
-                    <p className="type-body text-(--ink) mt-0.5">
-                      {user?.name || '—'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuMail className="type-body text-(--muted)" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-(--muted)">
-                      Email address
-                    </p>
-                    <p className="type-body text-(--ink) mt-0.5">
-                      {user?.email || '—'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuPhone className="type-body text-(--muted)" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-(--muted)">
-                      Phone number
-                    </p>
-                    <p className="type-body text-(--ink) mt-0.5">
-                      {formatPhone(user?.phoneNumber) || '—'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuGlobe className="type-body text-(--muted)" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-(--muted)">
-                      Country
-                    </p>
-                    <p className="type-body text-(--ink) mt-0.5">
-                      {user?.country || '—'}
-                    </p>
-                  </div>
-                </div>
-
-                {user?.dateOfBirth && (
-                  <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                      <LuCalendar className="type-body text-(--muted)" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-xs text-(--muted)">
-                        Date of birth
-                      </p>
-                      <p className="type-body text-(--ink) mt-0.5">
-                        {new Date(user.dateOfBirth).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {user?.gender && (
-                  <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                      <LuUser className="type-body text-(--muted)" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-xs text-(--muted)">
-                        Gender
-                      </p>
-                      <p className="type-body text-(--ink) mt-0.5">
-                        {capitalizeString(user.gender)}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Permissions Section */}
-          {user?.permissions && user.permissions.length > 0 && (
-            <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-              <h3 className="type-card-title text-(--ink) mb-2">
-                Your Permissions
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {user?.permissions?.map((permission: string) => (
-                  <span
-                    key={permission}
-                    className="inline-flex items-center px-2 py-1 rounded-md bg-(--signal-soft) text-xs text-(--signal)"
-                  >
-                    {capitalizeString(permission)}
-                  </span>
-                ))}
-              </div>
-            </div>
+          ) : (
+            <KeyValueList>
+              <KeyValuePair
+                keyText="email"
+                label={t("pages.profile.field.email")}
+                valueText={user?.email}
+              />
+              <KeyValuePair
+                keyText="role"
+                label={t("pages.profile.field.role")}
+                valueText={capitalizeString(user?.roleName)}
+                emptyText={t("pages.profile.noRole")}
+              />
+              <KeyValuePair
+                keyText="accountStatus"
+                label={t("pages.profile.field.status")}
+                valueText={<StatusBadge status={user?.status || "ACTIVE"} />}
+              />
+            </KeyValueList>
           )}
-        </section>
-      </main>
+        </SectionCard>
+
+        {isEditing ? (
+          <div className="flex justify-end gap-2">
+            <Button onClick={handleCancel}>{t("pages.profile.cancel")}</Button>
+            <Button
+              primary
+              onClick={handleSave}
+              disabled={isLoading}
+              isLoading={isLoading}
+            >
+              {t("pages.profile.save")}
+            </Button>
+          </div>
+        ) : (
+          permissions.length > 0 && (
+            <SectionCard
+              variant="open"
+              title={t("pages.profile.section.permissions")}
+              description={t("pages.profile.section.permissionsDescription")}
+            >
+              <PermissionGroups granted={permissions} />
+            </SectionCard>
+          )
+        )}
+      </div>
     </UserLayout>
   );
 };
