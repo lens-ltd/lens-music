@@ -265,7 +265,7 @@ Findings:
   - A takedown message is sent through the adapter (the ERN deal end date, or TakedownMessage per the aggregator's spec), and the status moves to TAKENDOWN.
   - Uses `Deal.takedownDate` and `takedownReason`.
 - Status: done (#21) for the manual partner: the owner asks with a reason, someone else in operations approves, a TAKEDOWN delivery end-dates the deals. The reason is kept on the release, not on `Deal`.
-- Deps: DLV-1. Status: open.
+- Deps: DLV-1.
 
 **LIFE-7 · P1 · Release history**
 - Acceptance: every transition is stored (who, when, from→to, notes) and shown as a timeline on the release page and the review page.
