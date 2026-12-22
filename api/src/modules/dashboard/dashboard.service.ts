@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReleaseStatus, ReleaseType } from '../../constants/release.constants';
 import { ReleaseDeliveryStatus } from '../../constants/store.constants';
+import { DeliveryPartnerKind, DeliveryStatus } from '../../constants/delivery.constants';
+import { Delivery } from '../../entities/delivery.entity';
 import { Release } from '../../entities/release.entity';
 import { ReleaseStore } from '../../entities/release-store.entity';
 import { Track } from '../../entities/track.entity';
@@ -11,6 +13,7 @@ import { UUID } from '../../types/common.types';
 import {
   DashboardActionItemDto,
   DashboardReleaseDto,
+  DashboardDeliveryQueueDto,
   DashboardReviewQueueDto,
   DashboardSummaryDto,
 } from './dto/dashboard-summary.dto';
@@ -41,6 +44,8 @@ export class DashboardService {
     private readonly trackRepository: Repository<Track>,
     @InjectRepository(ReleaseStore)
     private readonly releaseStoreRepository: Repository<ReleaseStore>,
+    @InjectRepository(Delivery)
+    private readonly deliveryRepository: Repository<Delivery>,
   ) {}
 
   /**
@@ -69,6 +74,7 @@ export class DashboardService {
       reviewFeedbackRows,
       failedDeliveryRows,
       reviewQueue,
+      deliveryQueue,
     ] = await Promise.all([
       this.releaseRepository
         .createQueryBuilder('release')
@@ -154,6 +160,7 @@ export class DashboardService {
           updatedAt: Date | string;
         }>(),
       platform ? this.getReviewQueue() : Promise.resolve(null),
+      platform ? this.getDeliveryQueue() : Promise.resolve(null),
     ]);
 
     const releasePipeline = this.zeroFillCounts(
@@ -204,6 +211,7 @@ export class DashboardService {
       generatedAt: new Date().toISOString(),
       scope: platform ? 'platform' : 'own',
       reviewQueue,
+      deliveryQueue,
       totals: {
         releases: Number(totals?.releases ?? 0),
         tracks: trackTotal,
@@ -230,6 +238,45 @@ export class DashboardService {
     return platform
       ? { ownerClause: 'TRUE', ownerParams: {} }
       : { ownerClause: 'release.createdById = :userId', ownerParams: { userId } };
+  }
+
+  private async getDeliveryQueue(): Promise<DashboardDeliveryQueueDto> {
+    const [counts, takedownRequests] = await Promise.all([
+      this.deliveryRepository
+        .createQueryBuilder('delivery')
+        .innerJoin('delivery.partner', 'partner')
+        .select('COUNT(*) FILTER (WHERE delivery.status = :failed)', 'needsAttention')
+        .addSelect(
+          'COUNT(*) FILTER (WHERE delivery.status = :sending AND partner.kind = :manual)',
+          'waitingForUpload',
+        )
+        .addSelect('COUNT(*) FILTER (WHERE delivery.status IN (:...open))', 'inProgress')
+        .setParameters({
+          failed: DeliveryStatus.FAILED,
+          sending: DeliveryStatus.SENDING,
+          manual: DeliveryPartnerKind.MANUAL,
+          open: [
+            DeliveryStatus.QUEUED,
+            DeliveryStatus.BUILDING,
+            DeliveryStatus.SENDING,
+            DeliveryStatus.SENT,
+          ],
+        })
+        .getRawOne<{ needsAttention: string; waitingForUpload: string; inProgress: string }>(),
+      this.releaseRepository
+        .createQueryBuilder('release')
+        .where('release.takedownRequestedAt IS NOT NULL')
+        .andWhere('release.status IN (:...statuses)', {
+          statuses: [ReleaseStatus.DELIVERED, ReleaseStatus.LIVE],
+        })
+        .getCount(),
+    ]);
+    return {
+      needsAttention: Number(counts?.needsAttention ?? 0),
+      waitingForUpload: Number(counts?.waitingForUpload ?? 0),
+      inProgress: Number(counts?.inProgress ?? 0),
+      takedownRequests,
+    };
   }
 
   private async getReviewQueue(): Promise<DashboardReviewQueueDto> {
