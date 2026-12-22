@@ -24,7 +24,7 @@ import { UUID } from "@/types/common.types";
 // FETCH STATIC RELEASE NAVIGATION
 export const useFetchStaticReleaseNavigation = () => {
   const dispatch = useAppDispatch();
-  const [fetchStaticReleaseNavigation, { isFetching, data, isSuccess }] =
+  const [fetchStaticReleaseNavigation, { isFetching, data, isSuccess, isError, error }] =
     useLazyFetchStaticReleaseNavigationQuery();
 
   useEffect(() => {
@@ -33,13 +33,13 @@ export const useFetchStaticReleaseNavigation = () => {
     }
   }, [isSuccess, data, dispatch]);
 
-  return { fetchStaticReleaseNavigation, isFetching, data, isSuccess };
+  return { fetchStaticReleaseNavigation, isFetching, data, isSuccess, isError, error };
 };
 
 // FETCH RELEASE NAVIGATION FLOWS
 export const useFetchReleaseNavigationFlows = () => {
   const dispatch = useAppDispatch();
-  const [fetchReleaseNavigationFlows, { isFetching, data, isSuccess }] =
+  const [fetchReleaseNavigationFlows, { isFetching, data, isSuccess, isError, error }] =
     useLazyFetchReleaseNavigationFlowsQuery();
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export const useFetchReleaseNavigationFlows = () => {
     }
   }, [isSuccess, data, dispatch]);
 
-  return { fetchReleaseNavigationFlows, isFetching, data, isSuccess };
+  return { fetchReleaseNavigationFlows, isFetching, data, isSuccess, isError, error };
 };
 
 // CREATE RELEASE NAVIGATION FLOW
