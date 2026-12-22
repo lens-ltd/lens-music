@@ -163,7 +163,6 @@ const ReleaseWizardPreview = ({
       <header>
         <h2
           className="text-[18px] leading-tight text-(--ink)"
-          style={{ fontFamily: "var(--font-serif)", fontWeight: 500 }}
         >
           Review &amp; Submit
         </h2>

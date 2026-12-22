@@ -21,7 +21,6 @@ import type { IconType } from 'react-icons';
 import { Icon } from '@/components/ui/icon';
 import StatusBadge from '@/components/feedbacks/StatusBadge';
 
-const serif = { fontFamily: 'var(--font-serif)', fontWeight: 500 } as const;
 
 const releaseStatusMeta: Record<
   ReleaseStatus,
@@ -273,7 +272,6 @@ const DeliveryHealth = ({ summary }: { summary: DashboardSummary }) => {
                 >
                   <strong
                     className="block type-card-title text-(--ink)"
-                    style={serif}
                   >
                     {formatNumbers(item.count)}
                   </strong>
@@ -398,7 +396,7 @@ const RecentReleaseRow = ({ release }: { release: DashboardRelease }) => {
           </span>
         </span>
         <span className="hidden lg:block">
-          <span className="block type-body-sm text-(--ink)" style={serif}>
+          <span className="block type-body-sm text-(--ink)">
             {release.trackCount}
           </span>
           <span className="type-meta">
@@ -406,7 +404,7 @@ const RecentReleaseRow = ({ release }: { release: DashboardRelease }) => {
           </span>
         </span>
         <span className="hidden lg:block">
-          <span className="block type-body-sm text-(--ink)" style={serif}>
+          <span className="block type-body-sm text-(--ink)">
             {release.storeCount}
           </span>
           <span className="type-meta">

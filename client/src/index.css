@@ -1,18 +1,14 @@
-/* 400 body, 500 headings and labels, 600 emphasis. Without 500/600 the browser fakes bold. */
-@import '@fontsource/dm-sans/400.css';
-@import '@fontsource/dm-sans/500.css';
-@import '@fontsource/dm-sans/600.css';
+/* One family everywhere: Google Sans as a variable font (weight and optical size). */
+@import '@fontsource-variable/google-sans/opsz.css';
 @import 'tailwindcss';
 
 @plugin 'tailwindcss-animate';
 
 @theme inline {
-  --font-sans: 'DM Sans', system-ui, sans-serif;
-  --font-serif: 'DM Sans', system-ui, sans-serif;
-  --radius-sm: var(--radius-control);
-  --radius-md: var(--radius-control);
-  --radius-lg: var(--radius-card);
-  --radius-xl: var(--radius-card);
+  --font-sans: 'Google Sans Variable', 'Google Sans', system-ui, sans-serif;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem; /* 6px: the default for everything */
+  --radius-lg: 0.5rem; /* 8px: fields and buttons only */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -35,55 +31,68 @@
 
 :root {
   color-scheme: light;
-  --font-family-sans: 'DM Sans', system-ui, sans-serif;
-  --font-family-serif: 'DM Sans', system-ui, sans-serif;
+  --font-family-sans: 'Google Sans Variable', 'Google Sans', system-ui, sans-serif;
 
-  /* Palette: black, white and Lens blue. Red and green are reserved for status. */
+  /* Brand: unchanged */
+  --signal: rgb(31, 98, 142); /* #1F628E */
+  --signal-hover: #174a6b;
+  --signal-soft: #eaf1f6; /* selected option, selected row, info note */
+
+  /* Ink, paper and neutral grays */
   --ink: #000000;
   --paper: #ffffff;
-  --signal: rgb(31, 98, 142);
-  --signal-hover: #174a6b;
-  --signal-soft: #eaf1f6;
-  /* App background behind white cards. */
-  --canvas: #f4f5f6;
-  /* Fills nested inside cards: tiles, notes, hover rows, header rows. */
-  --surface: #eceef0;
-  --surface-hover: #e2e5e8;
-  /* Secondary text: 9:1 on white, 7.8:1 on --surface. */
-  --muted: #444a50;
-  /* Placeholder text: 5:1 on white. */
-  --placeholder: #6b7075;
-  /* Card and table borders. */
-  --line: #d9dde1;
-  /* Hairlines between rows inside a card or table: separate, don't box. */
-  --line-soft: #e9ecef;
-  /* Form field borders, strong enough to read as a control. */
-  --line-field: #b9bfc5;
-  --line-hover: #7d848b;
+  /* White first: the page, the top bar, forms and tables are white. */
+  --canvas: #ffffff;
+  /* Tiles inside a panel, hover rows, read-only fields. */
+  --surface: #f3f3f3;
+  --surface-hover: #e2e2e2;
+  /* Sidebar and the backdrop of editor pages. */
+  --surface-sunken: #fafafa;
+  /* Secondary text and placeholders. */
+  --muted: #6e6e6e;
+  --placeholder: #6e6e6e;
+  /* Every hairline, including field borders. */
+  --line: #e2e2e2;
+  --line-soft: var(--line);
+  /* Field border on hover. */
+  --line-strong: #afafaf;
+  --line-field: var(--line);
+  --line-hover: var(--line-strong);
+  --disabled-fg: #afafaf;
+
+  /* Status fills: white text on each is above 4.5:1 */
+  --status-neutral: #4b5563; /* draft, ongoing, taken down */
+  --status-pending: #c2410c; /* waiting on someone */
+  --status-info: var(--signal); /* in review, approved, delivering */
+  --status-success: #2e7d32; /* delivered, live, verified */
+  --status-danger: #b42318; /* failed, rejected */
   --danger: #b42318;
   --danger-hover: #912018;
   --danger-soft: #fdecea;
   --success: #2e7d32;
   --success-soft: #eaf4eb;
+  --warning: #c2410c;
+  --warning-soft: #fdf0e8;
 
   --overlay: rgba(0, 0, 0, 0.45);
-  /* Raised white surfaces on the canvas that stand alone, e.g. the auth card. */
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.07);
-  --shadow-menu: 0 8px 28px rgba(0, 0, 0, 0.12);
-  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.16);
+
+  /* Shape */
+  --radius-control: 0.5rem; /* inputs, textarea, select, combobox, buttons */
+  --radius-card: 0.375rem; /* tiles, panels, menus, modals, pills, nav items, tooltips */
+  --radius-pill: 999px; /* avatars, switches and dots only */
+  --control-sm: 28px;
+  --control-md: 36px; /* fields and in-app buttons */
+  --control-lg: 40px; /* a form's submit button and the landing page */
+  --nav-open: 224px;
+  --nav-collapsed: 56px;
+  --topbar: 48px;
+
+  /* Shadows: menus and modals only */
+  --shadow-menu: 0 4px 16px rgba(0, 0, 0, 0.16);
+  --shadow-modal: 0 8px 40px rgba(0, 0, 0, 0.24);
   --ring-signal: 0 0 0 3px rgba(31, 98, 142, 0.15);
   --ring-danger: 0 0 0 3px rgba(180, 35, 24, 0.15);
-  --radius-control: 6px;
-  --radius-card: 6px;
-  --radius-pill: 999px;
 
-  --nav-open: 240px;
-  --nav-collapsed: 72px;
-
-  --control-sm: 32px;
-  --control-md: 40px;
-  /* Marketing pages only: hero and closing calls to action. */
-  --control-lg: 48px;
   --ease-flat: cubic-bezier(0, 0, 1, 1);
   --ease-menu: cubic-bezier(0.2, 0.8, 0.4, 1);
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
@@ -141,9 +150,10 @@
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 400;
-    line-height: 1.55;
+    line-height: 1.5;
+    font-optical-sizing: auto;
     font-variant-numeric: tabular-nums;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -205,7 +215,7 @@
   h4,
   h5,
   h6 {
-    font-weight: 500;
+    font-weight: 400;
   }
 
   :focus-visible {
@@ -248,7 +258,7 @@
   /* Small sentence-case label, e.g. table headers and footer groups. */
   .equipment-label {
     font-size: 0.75rem;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--muted);
   }
 
@@ -279,12 +289,6 @@
     details[open]::details-content {
       block-size: auto;
     }
-  }
-
-  /* Auth card: the intro (title + lead) is split from the form by a rule. */
-  .auth-card > h1 + p {
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--line);
   }
 }
 
@@ -358,9 +362,9 @@
 }
 
 @utility field-label {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
   color: var(--ink);
 }
 
@@ -369,9 +373,9 @@
 }
 
 @utility field-help {
-  margin-top: 0.25rem;
   font-size: 0.75rem;
-  line-height: 1.5;
+  line-height: 1rem;
+  font-weight: 400;
   color: var(--muted);
 }
 
@@ -384,8 +388,8 @@
   border-radius: var(--radius-control);
   background-color: var(--paper);
   padding-inline: 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   font-weight: 400;
   color: var(--ink);
   box-shadow: none;
@@ -429,93 +433,112 @@
   }
 }
 
+/*
+  The type scale. Regular weight carries everything: hierarchy comes from size,
+  from black against gray, and from space. 13px is the reading size and 12px
+  is the floor.
+*/
 @utility type-hero {
-  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
-  line-height: 1.02;
-  font-weight: 500;
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  line-height: 1.05;
+  font-weight: 400;
   letter-spacing: -0.02em;
 }
 
 @utility type-display {
-  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
-  line-height: 1.1;
-  font-weight: 500;
+  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
+  line-height: 1.15;
+  font-weight: 400;
 }
 
 @utility type-h2 {
-  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
-  line-height: 1.2;
-  font-weight: 500;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  line-height: 1.25;
+  font-weight: 400;
 }
 
 @utility type-h3 {
-  font-size: 1.25rem;
-  line-height: 1.3;
-  font-weight: 500;
-}
-
-@utility type-page-title {
-  font-size: 1.375rem;
-  line-height: 1.25;
-  font-weight: 500;
-}
-
-@utility type-card-title {
   font-size: 1rem;
-  line-height: 1.4;
-  font-weight: 500;
+  line-height: 1.375rem;
+  font-weight: 400;
 }
 
-/* Landing copy: marketing text reads at 16-18px, the app stays at 14px. */
-@utility type-lead {
+/* One per page. */
+@utility type-page-title {
   font-size: 1.125rem;
-  line-height: 1.6;
+  line-height: 1.5rem;
+  font-weight: 400;
+}
+
+/* Panel and section titles. */
+@utility type-card-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+
+/* Landing copy only. */
+@utility type-lead {
+  font-size: 1rem;
+  line-height: 1.625rem;
   font-weight: 400;
 }
 
 @utility type-body-lg {
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
   font-weight: 400;
 }
 
+/* Text, table cells, buttons, inputs and placeholders. */
 @utility type-body {
-  font-size: 0.875rem;
-  line-height: 1.55;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   font-weight: 400;
 }
 
+/* Field labels, table headers, captions and pills. */
 @utility type-body-sm {
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 400;
 }
 
 @utility type-label {
-  font-size: 0.8125rem;
-  line-height: 1.4;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 400;
 }
 
+/* Descriptions, timestamps, help text and sidebar group labels. */
 @utility type-meta {
   font-size: 0.75rem;
-  line-height: 1.5;
+  line-height: 1rem;
   font-weight: 400;
   color: var(--muted);
 }
 
 @utility type-price {
-  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
   line-height: 1;
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
+/* Stat tile figures. */
 @utility type-metric {
-  font-size: 1.75rem;
-  line-height: 1.1;
-  font-weight: 500;
+  font-size: 1.375rem;
+  line-height: 1.625rem;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+  Weight 500 is allowed in exactly two places: a money total the user must not
+  misread, and the release title on the review-and-submit screen.
+*/
+@utility type-emphasis {
+  font-weight: 500;
 }
 
 /* Top-level container on the canvas: white with a hairline frame. */

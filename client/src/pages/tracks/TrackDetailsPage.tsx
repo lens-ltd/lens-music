@@ -42,7 +42,6 @@ const TrackDetailsPage = () => {
             </p>
             <h1
               className="text-[18px] leading-tight text-(--ink)"
-              style={{ fontFamily: "var(--font-serif)", fontWeight: 500 }}
             >
               {track?.title || "Loading..."}
             </h1>

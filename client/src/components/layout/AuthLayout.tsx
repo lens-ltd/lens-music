@@ -20,7 +20,7 @@ const AuthLayout = ({ children, widthClassName = 'max-w-[440px]' }: AuthLayoutPr
     <section className="flex min-h-svh items-center justify-center px-4 pb-12 pt-[calc(64px+2.5rem)] sm:px-6">
       <article
         className={cn(
-          'auth-card w-full rounded-(--radius-card) bg-(--paper) p-6 shadow-(--shadow-card) sm:p-8',
+          'w-full bg-(--paper)',
           widthClassName,
         )}
         data-reveal
