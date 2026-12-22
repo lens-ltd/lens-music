@@ -1,5 +1,6 @@
 import {
   Column,
+  DeleteDateColumn,
   Entity,
   JoinColumn,
   ManyToOne,
@@ -225,6 +226,18 @@ export class Release extends AbstractEntity {
   // MARKETING COMMENT
   @Column({ name: "marketing_comment", type: "text", nullable: true })
   marketingComment?: string;
+
+  // SUBMITTED BY ID (who sent the release to review; may not approve it)
+  @Column({ name: "submitted_by_id", type: "uuid", nullable: true })
+  submittedById?: UUID;
+
+  // SUBMITTED AT
+  @Column({ name: "submitted_at", type: "timestamp", nullable: true })
+  submittedAt?: Date;
+
+  // DELETED AT (soft delete; only drafts can be deleted)
+  @DeleteDateColumn({ name: "deleted_at", type: "timestamp", nullable: true })
+  deletedAt?: Date;
 
   // REVIEW NOTES (reviewer feedback, set on rejection)
   @Column({ name: "review_notes", type: "text", nullable: true })

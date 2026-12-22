@@ -54,7 +54,7 @@ export class ReleaseNavigationFlowsController {
     @Body() dto: CreateReleaseNavigationFlowDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user);
+    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user, { allowLocked: true });
     const payload = await this.releaseNavigationFlowsService.createOrActivateNavigationFlow(dto);
 
     return {
