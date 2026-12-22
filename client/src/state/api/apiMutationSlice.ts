@@ -22,6 +22,7 @@ import type {
 import type { RelatedReleasePayload } from "@/types/models/relatedRelease.types";
 import type { ReleaseTerritoryDetailPayload } from "@/types/models/releaseTerritoryDetail.types";
 import type { UpdateStorePayload } from "@/types/models/store.types";
+import type { SaveReleasePayload } from "@/types/models/release.types";
 
 export const apiMutationSlice = createApi({
   reducerPath: "apiMutation",
@@ -219,11 +220,41 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
+      // Nothing is required: the draft is made first and filled in afterwards.
       createRelease: builder.mutation({
-        query: ({ title, type }) => ({
+        query: (body: { title?: string; type?: string } | void) => ({
           url: "/releases",
           method: "POST",
-          body: { title, type },
+          body: body ?? {},
+        }),
+      }),
+
+      // The wizard's one save: every field in the body, or nothing.
+      saveRelease: builder.mutation({
+        query: ({ id, body }: { id: string; body: SaveReleasePayload }) => ({
+          url: `/releases/${id}`,
+          method: "PATCH",
+          body,
+        }),
+      }),
+
+      // One track per file already uploaded to storage, in order.
+      createTracksBulk: builder.mutation({
+        query: ({
+          releaseId,
+          files,
+        }: {
+          releaseId: string;
+          files: {
+            secureUrl: string;
+            publicId: string;
+            bytes: number;
+            originalFilename: string;
+          }[];
+        }) => ({
+          url: `/releases/${releaseId}/tracks/bulk`,
+          method: "POST",
+          body: { files },
         }),
       }),
 
@@ -286,21 +317,7 @@ export const apiMutationSlice = createApi({
           params: { type },
         }),
       }),
-      createReleaseNavigationFlow: builder.mutation({
-        query: ({ releaseId, staticReleaseNavigationId }) => ({
-          url: "/release-navigation-flows",
-          method: "POST",
-          body: { releaseId, staticReleaseNavigationId },
-        }),
-      }),
 
-      completeReleaseNavigationFlow: builder.mutation({
-        query: ({ id, isCompleted }) => ({
-          url: `/release-navigation-flows/${id}/complete`,
-          method: "PATCH",
-          body: { isCompleted },
-        }),
-      }),
 
       createContributor: builder.mutation({
         query: (body: CreateContributorPayload) => ({
@@ -462,9 +479,10 @@ export const apiMutationSlice = createApi({
       }),
 
       submitRelease: builder.mutation({
-        query: ({ id }: { id: string }) => ({
+        query: ({ id, rightsConfirmed }: { id: string; rightsConfirmed?: boolean }) => ({
           url: `/releases/${id}/submit`,
           method: "POST",
+          body: { rightsConfirmed },
         }),
       }),
 
@@ -865,14 +883,14 @@ export const {
   useUpdateLabelMutation,
   useCreateGenreMutation,
   useCreateReleaseMutation,
+  useSaveReleaseMutation,
+  useCreateTracksBulkMutation,
   useDeleteReleaseMutation,
   useUploadReleaseCoverArtMutation,
   useUpdateReleaseOverviewMutation,
   useUpdateReleaseTerritoriesMutation,
   useUpsertReleaseGenreMutation,
   useDeleteReleaseGenreMutation,
-  useCreateReleaseNavigationFlowMutation,
-  useCompleteReleaseNavigationFlowMutation,
   useCreateContributorMutation,
   useUpdateContributorMutation,
   useDeleteContributorMutation,

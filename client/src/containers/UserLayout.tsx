@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '@/state/hooks';
-import { setCreateReleaseModal } from '@/state/features/releaseSlice';
+import { useAppSelector } from '@/state/hooks';
+import { useStartRelease } from '@/hooks/releases/useStartRelease';
 import type { QuickCreateEntry } from '@/constants/sidebar.constants';
 import { cn } from '@/lib/utils';
 import CommandPalette from './CommandPalette';
@@ -31,8 +31,8 @@ const UserLayout = ({
   topbarCenter,
 }: UserLayoutProps) => {
   const { isOpen } = useAppSelector((state) => state.sidebar);
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const { startRelease } = useStartRelease();
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -49,12 +49,12 @@ const UserLayout = ({
   const create = useCallback(
     (entry: QuickCreateEntry) => {
       if (entry.action === 'create-release') {
-        dispatch(setCreateReleaseModal(true));
+        void startRelease();
         return;
       }
       if (entry.to) navigate(entry.to);
     },
-    [dispatch, navigate],
+    [navigate, startRelease],
   );
 
   return (

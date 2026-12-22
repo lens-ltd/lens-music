@@ -8,7 +8,6 @@ import apiQuerySlice from './api/apiQuerySlice';
 import releaseSlice from './features/releaseSlice';
 import trackSlice from './features/trackSlice';
 import lyricSlice from './features/lyricSlice';
-import navigationSlice from './features/navigationSlice';
 import contributorSlice from './features/contributorSlice';
 import contributorMembershipSlice from './features/contributorMembershipSlice';
 import userInvitationSlice from './features/userInvitationSlice';
@@ -25,7 +24,6 @@ export const store = configureStore({
     release: releaseSlice,
     track: trackSlice,
     lyric: lyricSlice,
-    navigation: navigationSlice,
     contributor: contributorSlice,
     contributorMembership: contributorMembershipSlice,
     userInvitation: userInvitationSlice,

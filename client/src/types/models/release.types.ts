@@ -44,6 +44,58 @@ export const isReleaseEditable = (status?: ReleaseStatus | string): boolean =>
 export const isReleaseDeletable = (status?: ReleaseStatus | string): boolean =>
   status === ReleaseStatus.DRAFT;
 
+export enum ReleaseTerritoryMode {
+  WORLDWIDE = 'WORLDWIDE',
+  INCLUDE = 'INCLUDE',
+  EXCLUDE = 'EXCLUDE',
+}
+
+export type ReadinessSection = 'music' | 'details' | 'review' | 'system';
+
+/** One thing standing between a release and submission (GET /releases/:id/readiness). */
+export interface ReadinessIssue {
+  section: ReadinessSection;
+  /** The field to focus, e.g. `title` or `tracks.<id>.writers`. */
+  field: string;
+  code: string;
+  message: string;
+  severity: 'error' | 'warning';
+  trackId?: string;
+}
+
+export interface ReleaseReadiness {
+  ready: boolean;
+  issues: ReadinessIssue[];
+  progress: { done: number; total: number };
+  leadTimeDays: number;
+  earliestReleaseDate: string;
+}
+
+/** The body of PATCH /releases/:id. Absent fields are left alone; null clears. */
+export interface SaveReleasePayload {
+  title?: string;
+  type?: ReleaseType;
+  titleVersion?: string | null;
+  primaryLanguage?: string | null;
+  releaseAsap?: boolean;
+  digitalReleaseDate?: string | null;
+  originalReleaseDate?: string | null;
+  preorderDate?: string | null;
+  cLine?: ReleaseRightsLine | null;
+  pLine?: ReleaseRightsLine | null;
+  upc?: string | null;
+  description?: string | null;
+  keywords?: string[];
+  marketingComment?: string | null;
+  mainArtistIds?: string[];
+  primaryGenreId?: string | null;
+  territoryMode?: ReleaseTerritoryMode;
+  territories?: string[];
+  autoAddNewStores?: boolean;
+  storeIds?: string[];
+  primaryLabelId?: string | null;
+}
+
 export interface ReleaseRightsLine {
   year: number;
   owner: string;
@@ -86,6 +138,14 @@ export interface Release extends AbstractEntity {
   reviewedBy?: User | null;
   createdById?: string;
   createdBy?: User | null;
+  territoryMode?: ReleaseTerritoryMode;
+  /** True for "as soon as possible": the date is worked out at submission. */
+  releaseAsap?: boolean;
+  /** True sends the release to every store, including ones added later. */
+  autoAddNewStores?: boolean;
+  rightsConfirmedAt?: string;
+  /** Main artists in display order; sent with a single release only. */
+  mainArtists?: { contributorId: string; name: string }[];
   tracks: Track[];
   genres: ReleaseGenre[];
   releaseStores?: ReleaseStore[];

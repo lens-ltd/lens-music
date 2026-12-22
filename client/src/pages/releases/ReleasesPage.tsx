@@ -2,12 +2,10 @@ import PageHeader from '@/components/layout/PageHeader';
 import Table from '@/components/table/Table';
 import { useReleaseColumns } from '@/hooks/releases/columns.releases';
 import UserLayout from '@/containers/UserLayout';
-import {
-  setCreateReleaseModal,
-} from '@/state/features/releaseSlice';
-import { AppDispatch, RootState } from '@/state/store';
+import { useStartRelease } from '@/hooks/releases/useStartRelease';
+import { RootState } from '@/state/store';
 import { useEffect, useMemo } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Select from '@/components/inputs/Select';
 import { ReleaseStatus } from '@/types/models/release.types';
@@ -22,7 +20,6 @@ const ReleasesPage = () => {
   const { t } = useI18n();
   const navigate = useNavigate();
   // STATE VARIABLES
-  const dispatch: AppDispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const { releasesList, deleteReleaseModal } = useSelector(
     (state: RootState) => state.release
@@ -58,6 +55,7 @@ const ReleasesPage = () => {
   }, [filters, setPage]);
 
   const { releaseColumns } = useReleaseColumns();
+  const { startRelease, isStarting } = useStartRelease();
 
   return (
     <UserLayout>
@@ -68,9 +66,10 @@ const ReleasesPage = () => {
           <Button
             type="button"
             primary
+            isLoading={isStarting}
             onClick={(e) => {
               e.preventDefault();
-              dispatch(setCreateReleaseModal(true));
+              void startRelease();
             }}
             icon={LuPlus}
           >

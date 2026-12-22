@@ -130,14 +130,46 @@ export class ReleaseQueryService {
     return getPagingData({ data: releases, size, page });
   }
 
-  async getReleaseById(id: UUID): Promise<Release | null> {
-    return this.releaseRepository.findOne({
+  /**
+   * One release with what its pages read: tracks with audio and credits,
+   * genres, chosen stores, labels and the main artists in display order.
+   */
+  async getReleaseById(
+    id: UUID,
+  ): Promise<
+    | (Release & {
+        mainArtist: string | null;
+        mainArtists: { contributorId: UUID; name: string }[];
+      })
+    | null
+  > {
+    const release = await this.releaseRepository.findOne({
       where: { id },
       relations: {
         createdBy: true,
         tracks: { audioFiles: true, trackContributors: { contributor: true } },
         genres: { genre: { parent: true } },
+        releaseStores: true,
+        releaseLabels: { label: true },
       },
+    });
+    if (!release) return null;
+    release.tracks = [...(release.tracks ?? [])].sort(
+      (left, right) =>
+        left.discNumber - right.discNumber || left.trackNumber - right.trackNumber,
+    );
+    const artists = await this.releaseRepository.manager.find(ReleaseContributor, {
+      where: { releaseId: id, role: ContributorRole.PRIMARY_ARTIST },
+      relations: { contributor: true },
+      order: { sequenceNumber: 'ASC', createdAt: 'ASC' },
+    });
+    const mainArtists = artists.map((artist) => ({
+      contributorId: artist.contributorId,
+      name: artist.contributor?.displayName || artist.contributor?.name || '',
+    }));
+    return Object.assign(release, {
+      mainArtists,
+      mainArtist: mainArtists[0]?.name ?? null,
     });
   }
 }
