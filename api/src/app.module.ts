@@ -22,6 +22,7 @@ import { TrackRightsControllersModule } from './modules/track-rights-controllers
 import { ReleaseTerritoryDetailsModule } from './modules/release-territory-details/release-territory-details.module';
 import { RelatedReleasesModule } from './modules/related-releases/related-releases.module';
 import { DdexModule } from './modules/ddex/ddex.module';
+import { QueueModule } from './modules/queue/queue.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CatalogAccessModule } from './modules/catalog-access/catalog-access.module';
 import { envValidationOptions, envValidationSchema } from './config/env.validation';
@@ -76,6 +77,7 @@ import { resolveDbSsl } from './helpers/database.helper';
     RelatedReleasesModule,
     DdexModule,
     DashboardModule,
+    QueueModule,
   ],
 })
 export class AppModule {}

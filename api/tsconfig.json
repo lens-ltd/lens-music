@@ -5,6 +5,7 @@
    "experimentalDecorators": true,
    "emitDecoratorMetadata": true,
    "module": "commonjs",
+   "skipLibCheck": true,
    "moduleResolution": "node",
    "resolveJsonModule": true,
    "allowJs": true,
