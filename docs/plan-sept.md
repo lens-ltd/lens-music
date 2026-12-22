@@ -799,6 +799,53 @@ Findings (phone numbers, 2026-09-23; done on branch `m0/ops-3-test-harness`):
 
 ---
 
+## December 2026 spec: new task IDs
+
+Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and acceptance for each. Status uses the same convention as the rest of this file. Where a row names a task above, it replaces it.
+
+| ID | Task | Phase | Status |
+|---|---|---|---|
+| FIX-1 | Read-only release page at `/releases/:id` (CAT-5) | 0 | open |
+| FIX-2 | Edit lock after submit, API and client (LIFE-2, LIFE-4) | 0 | open |
+| FIX-3 | `transition()` and status guards on submit, approve, delete (LIFE-1, LIFE-3) | 0 | open |
+| FIX-4 | Remove placeholder DDEX party IDs (DDEX-3) | 0 | open |
+| FIX-5 | Generating XML no longer records a send | 0 | open |
+| FIX-6 | Role assignment cannot escalate | 0 | open |
+| FIX-7 | Wizard first-load time | 0 | open |
+| FIX-8 | Remove the dead Settings menu item | 0 | open |
+| FIX-9 | Sign-in accepts autofilled values | 0 | open |
+| FIX-10 | Platform-wide dashboard for admins | 1 | open |
+| FIX-11 | Imported releases inside the model | 0, 3 | open |
+| UI-7 | Tokens and type utilities | 1 | open |
+| UI-8 | Button, field, table, status, section, modal | 1 | open |
+| UI-9 | Codemod arbitrary text sizes and weights | 1 | open |
+| UI-10 | `check-design.mjs` | 1 | open |
+| UI-11 | Shell: sidebar, top bar, `PageHeader` | 1 | open |
+| UI-12 to UI-20 | Page sweep (spec section 10) | 1 | open |
+| WIZ-29 | `applyReleaseDefaults` and `territoryMode` | 2 | open |
+| WIZ-30 | Deals generator; remove the artist deals form | 2 | open |
+| WIZ-31 | `PATCH /releases/:id` atomic save | 2 | open |
+| WIZ-32 | `GET /releases/:id/readiness` | 2 | open |
+| WIZ-33 | Bulk track creation; server-side audio probe | 2 | open |
+| WIZ-34 | Wizard shell, stepper, rails, footer | 2 | open |
+| WIZ-35 | Music step | 2 | open |
+| WIZ-36 | Details step | 2 | open |
+| WIZ-37 | Review step, rights confirmation, confirmation page | 2 | open |
+| WIZ-38 | Remove the old wizard | 2 | open |
+| DLV-8 | Delivery entities and migrations | 3 | open |
+| DLV-9 | `DeliveryService` and status rules (replaces DLV-1, DLV-3) | 3 | open |
+| DLV-10 | Package builder and manual adapter (replaces DLV-2) | 3 | open |
+| DLV-11 | Admin delivery pages; artist per-store status (replaces DLV-6, DLV-7) | 3 | open |
+| DDEX-6 | ERN 4.3 rewrite (replaces DDEX-1) | 3 | open |
+| DDEX-7 | XSD validation and golden files (replaces DDEX-2) | 3 | open |
+| DDEX-8 to DDEX-12 | DPID, SFTP adapter, acknowledgements, first recipient, updates and takedowns | 5 | open |
+| REST-1 to REST-6 | REST adapter | 4 | open |
+| RPT-1 to RPT-5 | Reporting in | 6 | open |
+| RBAC-1 to RBAC-10 | Roles and permissions | 7 | open |
+| VER-1 to VER-7 | Verification | 7 | open |
+
+---
+
 ## Open questions
 | # | Question | Blocks |
 |---|---|---|

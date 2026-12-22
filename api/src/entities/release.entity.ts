@@ -124,6 +124,10 @@ export class Release extends AbstractEntity {
   @Column({ name: "digital_release_date", type: "date", nullable: true })
   digitalReleaseDate?: string;
 
+  // DELIVERED DATE
+  @Column({ name: "delivered_date", type: "date", nullable: true })
+  deliveredDate?: string;
+
   // PREORDER DATE
   @Column({ name: "preorder_date", type: "date", nullable: true })
   preorderDate?: string;
