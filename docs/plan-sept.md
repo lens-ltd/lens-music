@@ -105,14 +105,14 @@ Deferred from M1a (blocked): WIZ-8 (MEDIA-4), WIZ-11 bulk upload/QC (MEDIA-3, ID
   - A baseline migration generated from the current schema.
   - `npm run migration:generate` and `migration:run` scripts.
   - The README documents the flow.
-- Deps: none. Status: open.
+- Deps: none. Status: done (#18).
 
 **OPS-2 · P0 · Validate environment variables at startup**
 - Files: `api/src/app.module.ts` (a `ConfigModule` schema), `api/.env.example`, a new `client/.env.example`
 - Acceptance:
   - The app refuses to boot if `JWT_SECRET`, DB, Cloudinary or Resend settings are missing.
   - `DDEX_SENDER_DPID` is added to `.env.example`.
-- Deps: none. Status: open.
+- Deps: none. Status: done (#18).
 
 **OPS-3 · P0 · Test harness**
 - Files:
@@ -234,26 +234,26 @@ Findings:
   - One `transition(release, to)` function with an allowed-transitions table: DRAFT→VALIDATED→REVIEW→APPROVED→DELIVERING→DELIVERED→LIVE, plus →TAKEDOWN_REQUESTED→TAKENDOWN.
   - `/submit` accepts only DRAFT or VALIDATED.
   - `/approve` re-validates and blocks self-approval.
-- Status: open.
+- Status: done (#18).
 
 **LIFE-2 · P0 · Editing lock**
 - Files: `api/src/modules/catalog-access/catalog-access.service.ts` (`assertCanWriteRelease`)
 - Acceptance: writes to a release or its children are rejected unless the status is DRAFT or VALIDATED, with a 409 and a clear message.
-- Status: open.
+- Status: done (#18).
 
 **LIFE-3 · P0 · Safe deletes**
 - Acceptance:
   - Only a DRAFT release can be deleted.
   - Soft delete (`deletedAt`) on release, track, contributor and label.
   - Hard cascades are removed from user-facing paths.
-- Status: open.
+- Status: release part done (#18): drafts only, soft delete. Track, contributor and label soft delete still open.
 
 **LIFE-4 · P0 · Client respects the lock**
 - Files: `client/src/Router.tsx:301`, `client/src/hooks/releases/columns.releases.tsx:62`, `client/src/pages/dashboard/UserDashboard.tsx`
 - Acceptance:
   - For any status other than DRAFT or VALIDATED, "Resume" becomes "View".
   - The wizard route redirects to a read-only release page.
-- Deps: LIFE-2, CAT-5. Status: open.
+- Deps: LIFE-2, CAT-5. Status: done (#18).
 
 **LIFE-5 · P1 · Change a live release**
 - Acceptance: the user opens a "change request" (a new draft revision linked to the live release). It goes through review, and the approved version is redelivered as an ERN UpdateMessage.
@@ -805,17 +805,17 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 
 | ID | Task | Phase | Status |
 |---|---|---|---|
-| FIX-1 | Read-only release page at `/releases/:id` (CAT-5) | 0 | open |
-| FIX-2 | Edit lock after submit, API and client (LIFE-2, LIFE-4) | 0 | open |
-| FIX-3 | `transition()` and status guards on submit, approve, delete (LIFE-1, LIFE-3) | 0 | open |
-| FIX-4 | Remove placeholder DDEX party IDs (DDEX-3) | 0 | open |
-| FIX-5 | Generating XML no longer records a send | 0 | open |
-| FIX-6 | Role assignment cannot escalate | 0 | open |
-| FIX-7 | Wizard first-load time | 0 | open |
-| FIX-8 | Remove the dead Settings menu item | 0 | open |
-| FIX-9 | Sign-in accepts autofilled values | 0 | open |
+| FIX-1 | Read-only release page at `/releases/:id` (CAT-5) | 0 | done (#18) |
+| FIX-2 | Edit lock after submit, API and client (LIFE-2, LIFE-4) | 0 | done (#18) |
+| FIX-3 | `transition()` and status guards on submit, approve, delete (LIFE-1, LIFE-3) | 0 | done (#18) |
+| FIX-4 | Remove placeholder DDEX party IDs (DDEX-3) | 0 | done (#18) |
+| FIX-5 | Generating XML no longer records a send | 0 | done (#18) |
+| FIX-6 | Role assignment cannot escalate | 0 | done (#18) |
+| FIX-7 | Wizard first-load time | 0 | done (#18); keeping the instance warm is hosting config, still open |
+| FIX-8 | Remove the dead Settings menu item | 0 | done (#18) |
+| FIX-9 | Sign-in accepts autofilled values | 0 | done (#18) |
 | FIX-10 | Platform-wide dashboard for admins | 1 | open |
-| FIX-11 | Imported releases inside the model | 0, 3 | open |
+| FIX-11 | Imported releases inside the model | 0, 3 | first half done (#18); delivery rows in phase 3 |
 | UI-7 | Tokens and type utilities | 1 | open |
 | UI-8 | Button, field, table, status, section, modal | 1 | open |
 | UI-9 | Codemod arbitrary text sizes and weights | 1 | open |
