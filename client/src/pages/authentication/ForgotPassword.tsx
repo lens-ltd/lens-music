@@ -35,11 +35,11 @@ const ForgotPassword = () => {
   }, [requestState.data?.message, requestState.error, requestState.isError, requestState.isSuccess, reset, t]);
 
   return (
-    <AuthLayout widthClassName="max-w-[440px]">
-          <h1 className="type-page-title" >
+    <AuthLayout>
+          <h1 className="type-page-title">
             {t('auth.forgot.title')}
           </h1>
-          <p className="mt-2 type-body leading-5 text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             {t('auth.forgot.description')}
           </p>
 
@@ -54,19 +54,19 @@ const ForgotPassword = () => {
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
                   <Input label={t('auth.email')} required placeholder={t('auth.emailPlaceholder')} {...field} />
-                  {errors.email && <p className="text-(--danger) type-body font-normal">{String(errors.email.message)}</p>}
+                  {errors.email && <p className="type-meta text-(--danger)">{String(errors.email.message)}</p>}
                 </div>
               )}
             />
 
-            <Button primary submit isLoading={requestState.isLoading} className="w-full py-3 type-body font-normal">
+            <Button primary submit isLoading={requestState.isLoading} size="lg" className="w-full">
               {t('auth.forgot.send')}
             </Button>
           </form>
 
-          <p className="mt-5 text-center type-body text-(--muted) font-normal">
+          <p className="mt-6 text-center type-body text-(--muted)">
             {t('auth.forgot.remembered')}{' '}
-            <Link to="/auth/login" className="link-sweep type-body-sm text-(--signal)">
+            <Link to="/auth/login" className="link-sweep text-(--signal)">
               {t('auth.forgot.return')}
             </Link>
           </p>

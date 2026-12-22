@@ -24,8 +24,8 @@ const PublicFooter: FC = () => {
   ];
 
   return (
-  <footer id="contact" className="bg-(--paper)" role="contentinfo">
-    <div className="app-container grid grid-cols-2 gap-10 py-16 md:grid-cols-4" data-reveal>
+  <footer id="contact" className="border-t border-(--line) bg-(--paper)" role="contentinfo">
+    <div className="app-container grid grid-cols-2 gap-10 py-16 md:grid-cols-4">
       <div className="col-span-2 md:col-span-1">
         <Link
           to="/"

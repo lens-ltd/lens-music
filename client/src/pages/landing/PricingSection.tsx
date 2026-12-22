@@ -1,10 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion, useSpring } from 'framer-motion';
-import { landingSectionClassName, reveal } from './landingShared';
+import { useEffect, useId, useState } from 'react';
+import { useReducedMotion, useSpring } from 'framer-motion';
+import { landingSectionClassName } from './landingShared';
 import { useI18n } from '@/i18n/i18n';
 
 const ARTIST_SHARE = 0.85;
-const glide = [0.22, 1, 0.36, 1] as const;
 
 const formatUsd = (value: number, locale: string) =>
   value.toLocaleString(locale, {
@@ -37,10 +36,6 @@ export default function PricingSection() {
   const { t, locale } = useI18n();
   const [earned, setEarned] = useState(100);
   const sliderId = useId();
-  const barRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(barRef, { once: true, margin: '0px 0px -15% 0px' });
-  const reduced = useReducedMotion();
-  const drawn = inView || Boolean(reduced);
 
   const yours = earned * ARTIST_SHARE;
   const lens = earned - yours;
@@ -52,7 +47,7 @@ export default function PricingSection() {
       aria-labelledby="pricing-heading"
     >
       <div className="app-container">
-        <h2 id="pricing-heading" className="type-h2" {...reveal(0)}>
+        <h2 id="pricing-heading" className="type-display">
           {t('landing.pricing.title')}
         </h2>
         <p className="mt-4 max-w-[52ch] type-body-lg text-(--muted)">
@@ -79,34 +74,26 @@ export default function PricingSection() {
           </div>
 
           <div
-            ref={barRef}
-            className="mt-4 flex h-16 overflow-hidden rounded-(--radius-card) bg-(--surface)"
+            className="mt-4 flex h-16 overflow-hidden rounded-md bg-(--surface)"
             role="img"
             aria-label={t('landing.pricing.splitLabel', {
               artist: formatUsd(yours, locale),
               lens: formatUsd(lens, locale),
             })}
           >
-            <motion.div
+            <div
               className="flex items-center overflow-hidden bg-(--ink) text-white"
-              initial={false}
-              animate={{ width: drawn ? `${ARTIST_SHARE * 100}%` : '0%' }}
-              transition={{ duration: 1.1, ease: glide }}
+              style={{ width: `${ARTIST_SHARE * 100}%` }}
             >
-              <span className="pl-5 text-lg type-emphasis whitespace-nowrap tabular">
+              <span className="pl-5 type-h3 type-emphasis whitespace-nowrap tabular">
                 <Amount value={yours} locale={locale} />
               </span>
-            </motion.div>
-            <motion.div
-              className="flex flex-1 items-center justify-center overflow-hidden bg-(--signal) text-white"
-              initial={false}
-              animate={{ opacity: drawn ? 1 : 0 }}
-              transition={{ delay: drawn && !reduced ? 0.9 : 0, duration: 0.4 }}
-            >
-              <span className="text-lg type-emphasis whitespace-nowrap tabular max-sm:type-body">
+            </div>
+            <div className="flex flex-1 items-center justify-center overflow-hidden bg-(--signal) text-white">
+              <span className="type-h3 type-emphasis whitespace-nowrap tabular max-sm:type-body">
                 <Amount value={lens} locale={locale} />
               </span>
-            </motion.div>
+            </div>
           </div>
           <figcaption className="mt-3 flex justify-between gap-4 type-body">
             <span>{t('landing.pricing.paidToYou')}</span>

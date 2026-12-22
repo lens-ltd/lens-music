@@ -67,11 +67,11 @@ const Login = () => {
   }
 
   return (
-    <AuthLayout widthClassName="max-w-[440px]">
+    <AuthLayout>
           <h1 className="type-page-title">
             {t('auth.login.title')}
           </h1>
-          <p className="mt-2 type-body leading-5 text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             {t('auth.login.description')}
           </p>
 
@@ -136,7 +136,7 @@ const Login = () => {
             <div className="flex justify-end">
               <Link
                 to="/auth/forgot-password"
-                className="link-sweep type-body-sm text-(--signal)"
+                className="link-sweep text-(--signal)"
               >
                 {t('auth.login.forgot')}
               </Link>
@@ -145,7 +145,7 @@ const Login = () => {
             <Button
               primary
               submit
-              className="w-full mt-1"
+              size="lg" className="w-full"
               isLoading={isLoading}
               disabled={isLoading}
             >
@@ -153,17 +153,12 @@ const Login = () => {
             </Button>
           </form>
 
-          <div className="mt-5 text-center">
-            <p className="type-meta">
-              {t('auth.login.noAccount')}
-            </p>
-            <Link
-              to="/auth/signup"
-              className="mt-2 inline-flex type-body-sm text-(--signal) link-sweep"
-            >
+          <p className="mt-6 text-center type-body text-(--muted)">
+            {t('auth.login.noAccount')}{' '}
+            <Link to="/auth/signup" className="link-sweep text-(--signal)">
               {t('nav.createAccount')}
             </Link>
-          </div>
+          </p>
     </AuthLayout>
   );
 };

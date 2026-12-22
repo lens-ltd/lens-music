@@ -70,11 +70,11 @@ const ResetPassword = () => {
     validationState.isError || (!token && !validationState.isLoading);
 
   return (
-    <AuthLayout widthClassName="max-w-[440px]">
+    <AuthLayout>
           <h1 className="type-page-title">
             {t('auth.reset.title')}
           </h1>
-          <p className="mt-2 type-body leading-5 text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             {t('auth.reset.description')}
           </p>
 
@@ -154,17 +154,18 @@ const ResetPassword = () => {
                 primary
                 submit
                 isLoading={confirmationState.isLoading}
-                className="w-full py-3 type-body font-normal"
+                size="lg"
+                className="w-full"
               >
                 {t('auth.reset.save')}
               </Button>
             </form>
           )}
 
-          <p className="mt-5 text-center type-body text-(--muted) font-normal">
+          <p className="mt-6 text-center type-body text-(--muted)">
             <Link
               to="/auth/login"
-              className="link-sweep type-body-sm text-(--signal)"
+              className="link-sweep text-(--signal)"
             >
               {t('auth.forgot.return')}
             </Link>

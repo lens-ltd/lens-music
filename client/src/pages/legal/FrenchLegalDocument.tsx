@@ -167,20 +167,14 @@ const documents: Record<LegalKind, { title: string; sections: LegalSection[]; em
   },
 };
 
-export default function FrenchLegalDocument({
-  kind,
-  scrolled,
-}: {
-  kind: LegalKind;
-  scrolled: boolean;
-}) {
+export default function FrenchLegalDocument({ kind }: { kind: LegalKind }) {
   const document = documents[kind];
   return (
     <main className="min-h-screen bg-(--paper) text-(--ink)">
-      <PublicNavbar scrolled={scrolled} variant="landing" />
-      <article className="mx-auto min-h-svh max-w-4xl px-6 py-24">
-        <header className="mb-12" data-reveal>
-          <Link to="/" className="mb-6 inline-flex items-center gap-2 type-body-sm text-(--signal) link-sweep">
+      <PublicNavbar variant="landing" />
+      <article className="mx-auto min-h-svh max-w-180 px-5 pt-[calc(64px+3rem)] pb-24 sm:px-8">
+        <header className="mb-10">
+          <Link to="/" className="mb-6 inline-flex items-center gap-2 type-body text-(--signal) link-sweep">
             <LuArrowLeft className="size-4" aria-hidden="true" />
             Retour à l’accueil
           </Link>
@@ -190,7 +184,7 @@ export default function FrenchLegalDocument({
           </p>
         </header>
 
-        <div className="prose prose-lg max-w-none">
+        <div className="type-body-lg [&_strong]:font-normal">
           {document.sections.map((section) => (
             <section className="mb-10" key={section.title}>
               <h2 className="type-h2 mb-4">{section.title}</h2>

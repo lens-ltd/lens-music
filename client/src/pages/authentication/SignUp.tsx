@@ -68,11 +68,11 @@ const SignUp = () => {
   };
 
   return (
-    <AuthLayout widthClassName="max-w-[560px]">
+    <AuthLayout>
           <h1 className="type-page-title">
             {t('auth.signup.title')}
           </h1>
-          <p className="mt-2 type-body leading-5 text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             {t('auth.signup.description')}
           </p>
 
@@ -156,22 +156,17 @@ const SignUp = () => {
               )}
             />
 
-            <Button primary submit disabled={registerState.isLoading} isLoading={registerState.isLoading} className="w-full py-3 type-body font-normal">
+            <Button primary submit disabled={registerState.isLoading} isLoading={registerState.isLoading} size="lg" className="w-full">
               {t('nav.createAccount')}
             </Button>
           </form>
 
-          <div className="mt-5 text-center">
-            <p className="text-xs text-(--muted) font-normal">
-              {t('auth.signup.already')}
-            </p>
-            <Link
-              to="/auth/login"
-              className="mt-2 inline-flex type-body text-(--signal) hover:underline font-normal"
-            >
+          <p className="mt-6 text-center type-body text-(--muted)">
+            {t('auth.signup.already')}{' '}
+            <Link to="/auth/login" className="link-sweep text-(--signal)">
               {t('nav.signIn')}
             </Link>
-          </div>
+          </p>
     </AuthLayout>
   );
 };

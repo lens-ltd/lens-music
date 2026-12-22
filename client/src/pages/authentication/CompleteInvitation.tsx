@@ -78,11 +78,11 @@ const CompleteInvitation = () => {
   };
 
   return (
-    <AuthLayout widthClassName="max-w-[560px]">
+    <AuthLayout>
           <h1 className="type-page-title">
             {t('auth.invitation.completeTitle')}
           </h1>
-          <p className="mt-2 type-body leading-5 text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             {t('auth.invitation.completeDescription')}
           </p>
 
@@ -96,7 +96,7 @@ const CompleteInvitation = () => {
             <>
               <div className="mt-6 card-quiet p-4">
                 <p className="type-meta">{t('auth.invitation.invitedEmail')}</p>
-                <p className="mt-2 type-card-title text-(--ink) font-normal">{validationState.data?.data?.email}</p>
+                <p className="mt-1 type-body text-(--ink)">{validationState.data?.data?.email}</p>
               </div>
 
               <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
@@ -167,7 +167,7 @@ const CompleteInvitation = () => {
                   )}
                 />
 
-                <Button primary submit disabled={completionState.isLoading} isLoading={completionState.isLoading} className="w-full py-3 type-body font-normal">
+                <Button primary submit disabled={completionState.isLoading} isLoading={completionState.isLoading} size="lg" className="w-full">
                   {t('auth.invitation.complete')}
                 </Button>
               </form>
