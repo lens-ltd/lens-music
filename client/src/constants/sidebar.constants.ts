@@ -23,6 +23,8 @@ export interface SidebarNavigation {
   icon: IconType;
   /** User must have at least one of these permission names (API strings). */
   requiredAnyPermissions?: string[];
+  /** Addresses outside `path` that also belong to this item. */
+  alsoMatches?: RegExp;
 }
 
 export interface SidebarGroup {
@@ -52,6 +54,7 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
       {
         labelKey: 'nav.review',
         path: '/releases/review',
+        alsoMatches: /^\/releases\/[^/]+\/review$/,
         icon: LuClipboardCheck,
         requiredAnyPermissions: [PERMISSIONS.REVIEW_RELEASE],
       },
@@ -119,8 +122,10 @@ export function findActiveSidebarPath(
   groups: SidebarGroup[],
   pathname: string,
 ): string | undefined {
-  return groups
-    .flatMap((group) => group.items)
+  const items = groups.flatMap((group) => group.items);
+  const claimed = items.find((item) => item.alsoMatches?.test(pathname));
+  if (claimed) return claimed.path;
+  return items
     .filter(
       (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
     )

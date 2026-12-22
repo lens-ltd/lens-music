@@ -1,11 +1,11 @@
-import PageHeader from '@/components/layout/PageHeader';
 import { useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Button from "@/components/inputs/Button";
 import { BackButton } from "@/components/layout/PageFooter";
 import SectionCard from "@/components/layout/SectionCard";
-import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
-import { Heading } from "@/components/text/Headings";
+import CoverThumb from "@/components/layout/CoverThumb";
+import StatusBadge from "@/components/feedbacks/StatusBadge";
+import { useI18n } from "@/i18n/i18n";
 import UserLayout from "@/containers/UserLayout";
 import { PERMISSIONS } from "@/constants/permission.constants";
 import { useGetRelease } from "@/hooks/releases/release.hooks";
@@ -18,7 +18,7 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { ReleaseStatus } from "@/types/models/release.types";
 import { UUID } from "@/types/common.types";
-import { capitalizeString, formatDate, getStatusBackgroundColor } from "@/utils/strings.helper";
+import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import ApproveRelease from "./ApproveRelease";
 import RejectRelease from "./RejectRelease";
 import PreviewOverviewSection from "../wizard-steps/preview/PreviewOverviewSection";
@@ -32,7 +32,7 @@ import PreviewStoresSection from "../wizard-steps/preview/PreviewStoresSection";
 
 const ReleaseReviewDetailPage = () => {
   const dispatch = useAppDispatch();
-  const navigate = useNavigate();
+  const { t } = useI18n();
   const { id } = useParams<{ id: UUID }>();
 
   const { user } = useAppSelector((state) => state.auth);
@@ -67,155 +67,165 @@ const ReleaseReviewDetailPage = () => {
   const isNotFound = !id || (!isFetching && release?.id !== id);
   const canReview = release?.status === ReleaseStatus.REVIEW;
 
+  const submitted = release?.submittedAt ?? release?.updatedAt;
+  const facts: Array<[string, string | undefined]> = release
+    ? [
+        [
+          t('pages.review.submittedBy'),
+          release.createdBy?.name || release.createdBy?.email,
+        ],
+        [
+          t('pages.review.submitted'),
+          submitted ? formatDate(submitted, 'D MMM YYYY') : undefined,
+        ],
+        [t('table.type'), capitalizeString(release.type)],
+        [
+          t('table.releaseDate'),
+          release.digitalReleaseDate
+            ? formatDate(release.digitalReleaseDate, 'D MMM YYYY')
+            : t('table.notSet'),
+        ],
+        [t('pages.releaseDetails.catalogNumber'), release.catalogNumber],
+        [t('pages.releaseDetails.upc'), release.upc],
+      ]
+    : [];
+
+  const openModal = (action: typeof setApproveReleaseModal | typeof setRejectReleaseModal) => {
+    if (!release) return;
+    dispatch(setSelectedRelease(release));
+    dispatch(action(true));
+  };
+
   return (
-    <UserLayout>
-      <PageHeader
-        title={release?.title || "Release review"}
-        description="Everything submitted for this release, along with any prior feedback, to help you decide whether to approve it."
-        isLoading={isFetching}
-      />
-      <div className="flex w-full flex-col gap-4">
-
-        {isNotFound ? (
-          <section className="card-framed p-8 text-center">
-            <Heading type="h3" className="!text-(--ink)">
-              Release not found
-            </Heading>
-            <p className="mt-2 type-body text-(--muted)">
-              This release could not be loaded or does not exist.
-            </p>
-            <menu className="mt-5 flex justify-center">
-              <BackButton
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigate(-1);
-                }}
-              >
-                Back
-              </BackButton>
-            </menu>
-          </section>
-        ) : (
+    <UserLayout
+      variant="editor"
+      breadcrumb={[
+        { label: t('nav.review'), to: '/releases/review' },
+        { label: release?.title || t('pages.review.title') },
+      ]}
+      topbarActions={
+        canReview && !isNotFound ? (
           <>
-            <SectionCard
-              title="Submission"
-              action={
-                release?.status && (
-                  <span className={getStatusBackgroundColor(release.status)}>
-                    {capitalizeString(release.status)}
-                  </span>
-                )
-              }
-            >
-              <KeyValueList className="lg:grid-cols-3">
-                <KeyValuePair
-                  keyText="catalogNumber"
-                  label="Catalog number"
-                  valueText={release?.catalogNumber}
-                />
-                <KeyValuePair
-                  keyText="submittedBy"
-                  label="Submitted by"
-                  valueText={release?.createdBy?.name || release?.createdBy?.email}
-                />
-                <KeyValuePair
-                  keyText="submittedAt"
-                  label="Submitted"
-                  valueText={
-                    release?.updatedAt
-                      ? formatDate(release.updatedAt, "DD/MM/YYYY HH:mm")
-                      : undefined
-                  }
-                />
-              </KeyValueList>
-            </SectionCard>
-
-            {release?.reviewNotes && (
-              <SectionCard
-                title="Reviewer feedback"
-                description={`From ${
-                  release.reviewedBy?.name || release.reviewedBy?.email || "reviewer"
-                }${
-                  release.reviewedAt
-                    ? ` · ${formatDate(release.reviewedAt, "DD/MM/YYYY HH:mm")}`
-                    : ""
-                }`}
-              >
-                <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--ink) whitespace-pre-line">
-                  {release.reviewNotes}
-                </p>
-              </SectionCard>
-            )}
-
-            <section className="flex flex-col gap-4">
-              {release && (
-                <>
-                  <PreviewOverviewSection
-                    release={release}
-                    contributors={releaseContributors}
-                  />
-                  <PreviewContributorsSection
-                    releaseId={release.id}
-                    contributors={releaseContributors}
-                    isLoading={areContributorsFetching}
-                  />
-                  <PreviewTracksSection
-                    tracks={release.tracks ?? []}
-                    releaseId={release.id}
-                    isLoading={isFetching}
-                  />
-                  <PreviewTerritoriesSection territories={release.territories ?? []} />
-                  <PreviewLabelsSection releaseId={release.id} />
-                  <PreviewRelatedReleasesSection releaseId={release.id} />
-                  <PreviewTerritoryDetailsSection releaseId={release.id} />
-                  <PreviewStoresSection releaseId={release.id} />
-                </>
-              )}
-            </section>
-
-            <footer className="flex w-full items-center justify-between gap-3">
-              <BackButton
+            {canReject && (
+              <Button
+                size="sm"
                 onClick={(event) => {
                   event.preventDefault();
-                  navigate(-1);
+                  openModal(setRejectReleaseModal);
                 }}
               >
-                Back
-              </BackButton>
-              {canReview && (canApprove || canReject) && (
-                <div className="flex items-center gap-2">
-                  {canReject && (
-                    <Button
-                      danger
-                      onClick={(event) => {
-                        event.preventDefault();
-                        if (release) {
-                          dispatch(setSelectedRelease(release));
-                          dispatch(setRejectReleaseModal(true));
-                        }
-                      }}
-                    >
-                      Request changes
-                    </Button>
-                  )}
-                  {canApprove && (
-                    <Button
-                      primary
-                      onClick={(event) => {
-                        event.preventDefault();
-                        if (release) {
-                          dispatch(setSelectedRelease(release));
-                          dispatch(setApproveReleaseModal(true));
-                        }
-                      }}
-                    >
-                      Approve release
-                    </Button>
-                  )}
-                </div>
-              )}
-            </footer>
+                {t('pages.review.requestChanges')}
+              </Button>
+            )}
+            {canApprove && (
+              <Button
+                primary
+                size="sm"
+                onClick={(event) => {
+                  event.preventDefault();
+                  openModal(setApproveReleaseModal);
+                }}
+              >
+                {t('pages.review.approve')}
+              </Button>
+            )}
           </>
+        ) : undefined
+      }
+    >
+      <div className="flex min-h-[calc(100vh-var(--topbar))] flex-col lg:flex-row">
+        <div className="min-w-0 flex-1 bg-(--surface-sunken) px-4 py-6 sm:px-6">
+          <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
+            {isNotFound ? (
+              <SectionCard title={t('pages.releaseDetails.notFound.title')}>
+                <p className="type-body text-(--muted)">
+                  {t('pages.releaseDetails.notFound.body')}
+                </p>
+                <div className="mt-4">
+                  <BackButton route="/releases/review">{t('action.back')}</BackButton>
+                </div>
+              </SectionCard>
+            ) : !release ? (
+              <div className="h-40 animate-pulse rounded-md bg-(--surface)" aria-busy="true" />
+            ) : (
+              <>
+                <header className="flex items-center gap-4">
+                  <CoverThumb url={release.coverArtUrl} className="size-20" />
+                  <div className="min-w-0">
+                    <h1 className="type-page-title text-(--ink) [overflow-wrap:anywhere]">
+                      {release.title}
+                    </h1>
+                    <p className="mt-0.5 type-body text-(--muted)">
+                      {t('pages.review.detailIntro')}
+                    </p>
+                  </div>
+                </header>
+
+                {release.reviewNotes && (
+                  <aside className="rounded-md bg-(--warning-soft) px-4 py-3">
+                    <h2 className="type-body text-(--ink)">
+                      {t('pages.review.earlierFeedback')}
+                    </h2>
+                    <p className="mt-0.5 type-meta">
+                      {release.reviewedBy?.name || release.reviewedBy?.email || ''}
+                      {release.reviewedAt
+                        ? ` · ${formatDate(release.reviewedAt, 'D MMM YYYY')}`
+                        : ''}
+                    </p>
+                    <p className="mt-2 whitespace-pre-line type-body text-(--ink)">
+                      {release.reviewNotes}
+                    </p>
+                  </aside>
+                )}
+
+                <PreviewTracksSection
+                  tracks={release.tracks ?? []}
+                  releaseId={release.id}
+                  isLoading={isFetching}
+                />
+                <PreviewContributorsSection
+                  releaseId={release.id}
+                  contributors={releaseContributors}
+                  isLoading={areContributorsFetching}
+                />
+                <PreviewOverviewSection
+                  release={release}
+                  contributors={releaseContributors}
+                />
+                <PreviewTerritoriesSection territories={release.territories ?? []} />
+                <PreviewLabelsSection releaseId={release.id} />
+                <PreviewRelatedReleasesSection releaseId={release.id} />
+                <PreviewTerritoryDetailsSection releaseId={release.id} />
+              </>
+            )}
+          </div>
+        </div>
+
+        {release && !isNotFound && (
+          <aside
+            className="w-full shrink-0 border-(--line) bg-(--paper) px-4 py-6 max-lg:order-first max-lg:border-b sm:px-6 lg:w-80 lg:border-l"
+            aria-label={t('pages.releaseDetails.overview')}
+          >
+            <header className="flex items-center justify-between gap-3">
+              <h2 className="type-card-title text-(--ink)">
+                {t('pages.releaseDetails.overview')}
+              </h2>
+              <StatusBadge status={release.status} />
+            </header>
+            <dl className="mt-4 flex flex-col gap-2.5">
+              {facts.map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-4">
+                  <dt className="shrink-0 type-meta">{label}</dt>
+                  <dd className="min-w-0 truncate text-right type-body text-(--ink)">
+                    {value || '—'}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <section className="mt-6 border-t border-(--line) pt-6">
+              <PreviewStoresSection releaseId={release.id} variant="open" />
+            </section>
+          </aside>
         )}
       </div>
       <ApproveRelease />

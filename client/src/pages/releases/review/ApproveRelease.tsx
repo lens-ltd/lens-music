@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/i18n";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import { useApproveRelease } from "@/hooks/releases/release-review.hooks";
@@ -11,6 +12,7 @@ import { toast } from "sonner";
 
 const ApproveRelease = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { approveReleaseModal, selectedRelease } = useAppSelector(
     (state) => state.release,
   );
@@ -25,37 +27,45 @@ const ApproveRelease = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      toast.success(data?.message || "Release approved successfully");
+      toast.success(data?.message || t('pages.review.approve.done'));
       reset();
       closeModal();
     }
-  }, [isSuccess, data, reset, closeModal]);
+  }, [isSuccess, data, reset, closeModal, t]);
 
   return (
     <Modal
       isOpen={approveReleaseModal}
       onClose={closeModal}
-      heading={`Approve ${selectedRelease?.title ?? "release"}`}
+      heading={t('pages.review.approve.heading', { title: selectedRelease?.title ?? '' })}
     >
       <article className="w-full flex flex-col gap-4">
         <p className="type-body text-(--muted)">
-          Approving marks this release as ready for delivery. The submitter will
-          be notified by email.
+          {t('pages.review.approve.body')}
         </p>
-        <Button
-          primary
-          submit
-          isLoading={isLoading}
-          className="self-end"
-          onClick={(e) => {
-            e.preventDefault();
-            if (selectedRelease?.id) {
-              approveRelease({ id: selectedRelease.id });
-            }
-          }}
-        >
-          Approve release
-        </Button>
+        <footer className="flex justify-end gap-2">
+          <Button
+            onClick={(e) => {
+              e.preventDefault();
+              closeModal();
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            primary
+            submit
+            isLoading={isLoading}
+            onClick={(e) => {
+              e.preventDefault();
+              if (selectedRelease?.id) {
+                approveRelease({ id: selectedRelease.id });
+              }
+            }}
+          >
+            {t('pages.review.approveRelease')}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/i18n';
 import PageHeader from '@/components/layout/PageHeader';
 import Table from "@/components/table/Table";
 import UserLayout from "@/containers/UserLayout";
@@ -10,6 +11,7 @@ import ApproveRelease from "./ApproveRelease";
 import RejectRelease from "./RejectRelease";
 
 const ReleaseReviewPage = () => {
+  const { t } = useI18n();
   const { releasesList, approveReleaseModal, rejectReleaseModal } = useSelector(
     (state: RootState) => state.release,
   );
@@ -43,8 +45,8 @@ const ReleaseReviewPage = () => {
   return (
     <UserLayout>
       <PageHeader
-        title="Release review"
-        description="Releases submitted for review. Approve to advance them, or request changes with feedback."
+        title={t('pages.review.title')}
+        description={t('pages.review.description')}
       />
       <div className="flex w-full flex-col gap-4">
         <section className="w-full flex flex-col gap-2">
@@ -58,6 +60,7 @@ const ReleaseReviewPage = () => {
             setPage={setPage}
             setSize={setSize}
             isLoading={isFetching}
+            noDataMessage={t('dashboard.reviewQueue.empty')}
           />
         </section>
       </div>

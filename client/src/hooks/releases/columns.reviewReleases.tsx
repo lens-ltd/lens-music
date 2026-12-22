@@ -7,11 +7,10 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { Release } from "@/types/models/release.types";
 import { ColumnDef, Row } from "@tanstack/react-table";
-import {
-  capitalizeString,
-  formatDate,
-  getStatusBackgroundColor,
-} from "@/utils/strings.helper";
+import { Link } from "react-router-dom";
+import { capitalizeString, formatDate } from "@/utils/strings.helper";
+import CoverThumb from "@/components/layout/CoverThumb";
+import { useI18n } from "@/i18n/i18n";
 import CustomPopover from "@/components/inputs/CustomPopover";
 import TableActionButton from "@/components/inputs/TableActionButton";
 import { ellipsisHClassName } from "@/constants/input.constants";
@@ -21,6 +20,7 @@ import { LuCircleCheck, LuCircleX, LuEllipsis, LuInfo } from 'react-icons/lu';
 
 export const useReviewReleaseColumns = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { user } = useAppSelector((state) => state.auth);
   const permissions = user?.permissions ?? [];
 
@@ -30,54 +30,70 @@ export const useReviewReleaseColumns = () => {
   const reviewReleaseColumns = useMemo<ColumnDef<Release>[]>(
     () => [
       {
-        header: "No",
-        accessorKey: "no",
-        cell: ({ row }) => row.index + 1,
-      },
-      {
-        header: "Catalog Number",
-        accessorKey: "catalogNumber",
-      },
-      {
-        header: "Title",
+        header: t('table.release'),
         accessorKey: "title",
-      },
-      {
-        header: "Submitted by",
-        accessorKey: "createdBy",
-        cell: ({ row }) =>
-          row?.original?.createdBy?.name ||
-          row?.original?.createdBy?.email ||
-          "-",
-      },
-      {
-        header: "Status",
-        accessorKey: "status",
         cell: ({ row }) => (
-          <span className={getStatusBackgroundColor(row?.original?.status)}>
-            {capitalizeString(row?.original?.status)}
+          <span className="flex min-w-40 items-center gap-3">
+            <CoverThumb url={row.original.coverArtUrl} />
+            <Link
+              to={`/releases/${row.original.id}/review`}
+              className="truncate text-(--ink) underline-offset-4 hover:underline"
+            >
+              {row.original.title}
+            </Link>
           </span>
         ),
       },
       {
-        header: "Type",
+        header: t('pages.review.submittedBy'),
+        accessorKey: "createdBy",
+        cell: ({ row }) =>
+          row?.original?.createdBy?.name ||
+          row?.original?.createdBy?.email ||
+          "—",
+      },
+      {
+        header: t('table.type'),
         accessorKey: "type",
         cell: ({ row }) => capitalizeString(row?.original?.type),
       },
       {
-        header: "Submitted",
-        accessorKey: "updatedAt",
-        cell: ({ row }) =>
-          formatDate(row?.original?.updatedAt, "DD/MM/YYYY HH:mm"),
+        header: t('pages.review.submitted'),
+        accessorKey: "submittedAt",
+        cell: ({ row }) => {
+          const submitted = row.original.submittedAt ?? row.original.updatedAt;
+          return (
+            <span className="whitespace-nowrap">
+              {formatDate(submitted, "D MMM YYYY")}
+            </span>
+          );
+        },
       },
       {
-        header: "Actions",
+        header: t('pages.review.waiting'),
+        accessorKey: "age",
+        cell: ({ row }) => {
+          const submitted = row.original.submittedAt ?? row.original.updatedAt;
+          const days = submitted
+            ? Math.max(0, Math.floor((Date.now() - new Date(submitted).getTime()) / 86_400_000))
+            : 0;
+          return (
+            <span className="whitespace-nowrap">
+              {days === 0
+                ? t('pages.review.today')
+                : t(days === 1 ? 'pages.review.day' : 'pages.review.days', { count: days })}
+            </span>
+          );
+        },
+      },
+      {
+        header: () => <span className="sr-only">{t('table.actions')}</span>,
         accessorKey: "actions",
         cell: ({ row }: { row: Row<Release> }) => {
           return (
             <CustomPopover
               trigger={
-                <button type="button" className={ellipsisHClassName} aria-label="More actions"><LuEllipsis className="size-4" aria-hidden="true" /></button>
+                <button type="button" className={ellipsisHClassName} aria-label={t('action.more')}><LuEllipsis className="size-4" aria-hidden="true" /></button>
               }
             >
               <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
@@ -85,7 +101,7 @@ export const useReviewReleaseColumns = () => {
                   icon={LuInfo}
                   to={`/releases/${row?.original?.id}/review`}
                 >
-                  View release
+                  {t('pages.review.open')}
                 </TableActionButton>
                 {canApprove && (
                   <TableActionButton
@@ -99,7 +115,7 @@ export const useReviewReleaseColumns = () => {
                       }
                     }}
                   >
-                    Approve
+                    {t('pages.review.approve')}
                   </TableActionButton>
                 )}
                 {canReject && (
@@ -114,7 +130,7 @@ export const useReviewReleaseColumns = () => {
                       }
                     }}
                   >
-                    Request changes
+                    {t('pages.review.requestChanges')}
                   </TableActionButton>
                 )}
               </menu>
@@ -123,7 +139,7 @@ export const useReviewReleaseColumns = () => {
         },
       },
     ],
-    [dispatch, canApprove, canReject]
+    [dispatch, canApprove, canReject, t]
   );
 
   return { reviewReleaseColumns };
