@@ -1,23 +1,13 @@
 import { AbstractEntity } from './index.types';
 
-export enum StoreDeliveryProtocol {
-  SFTP = 'SFTP',
-  HTTPS = 'HTTPS',
-  API = 'API',
-}
-
 export interface Store extends AbstractEntity {
   name: string;
   slug: string;
   isActive: boolean;
   sortOrder: number;
-  ddexPartyId?: string;
-  deliveryProtocol?: StoreDeliveryProtocol;
-  deliveryEndpoint?: string;
 }
 
+/** How a store is reached lives on its route to a partner, not on the store. */
 export interface UpdateStorePayload {
-  ddexPartyId?: string;
-  deliveryProtocol?: StoreDeliveryProtocol;
-  deliveryEndpoint?: string;
+  isActive?: boolean;
 }

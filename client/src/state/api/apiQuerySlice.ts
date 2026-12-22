@@ -3,6 +3,16 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { API_URL } from "@/constants/environments.constants";
 import { UUID } from "@/types/common.types";
 import { DashboardSummaryResponse } from "@/types/models/dashboard.types";
+import type {
+  DeliveryDetailResponse,
+  DeliveryIssuesResponse,
+  DeliveryListResponse,
+  DeliveryPartnersResponse,
+  DeliverySummaryResponse,
+  ReleaseDeliveryResponse,
+  StoreRoutesResponse,
+  TakedownRequestsResponse,
+} from "@/types/models/delivery.types";
 
 export const apiQuerySlice = createApi({
   reducerPath: "apiQuery",
@@ -338,6 +348,58 @@ export const apiQuerySlice = createApi({
         }),
       }),
 
+      // DELIVERY
+      fetchDeliveries: builder.query<
+        DeliveryListResponse,
+        { page: number; size: number; status?: string; type?: string; releaseId?: string }
+      >({
+        query: ({ page, size, status, type, releaseId }) => ({
+          url: '/deliveries',
+          method: 'GET',
+          params: {
+            page,
+            size,
+            ...(status ? { status } : {}),
+            ...(type ? { type } : {}),
+            ...(releaseId ? { releaseId } : {}),
+          },
+        }),
+      }),
+
+      getDeliverySummary: builder.query<DeliverySummaryResponse, void>({
+        query: () => ({ url: '/deliveries/summary', method: 'GET' }),
+      }),
+
+      fetchTakedownRequests: builder.query<TakedownRequestsResponse, void>({
+        query: () => ({ url: '/deliveries/takedown-requests', method: 'GET' }),
+      }),
+
+      getDelivery: builder.query<DeliveryDetailResponse, { id: string }>({
+        query: ({ id }) => ({ url: `/deliveries/${id}`, method: 'GET' }),
+      }),
+
+      getReleaseDelivery: builder.query<ReleaseDeliveryResponse, { releaseId: string }>({
+        query: ({ releaseId }) => ({
+          url: `/releases/${releaseId}/delivery`,
+          method: 'GET',
+        }),
+      }),
+
+      getReleaseDeliveryBlockers: builder.query<DeliveryIssuesResponse, { releaseId: string }>({
+        query: ({ releaseId }) => ({
+          url: `/releases/${releaseId}/delivery/blockers`,
+          method: 'GET',
+        }),
+      }),
+
+      fetchDeliveryPartners: builder.query<DeliveryPartnersResponse, void>({
+        query: () => ({ url: '/delivery-partners', method: 'GET' }),
+      }),
+
+      fetchStoreRoutes: builder.query<StoreRoutesResponse, void>({
+        query: () => ({ url: '/store-routes', method: 'GET' }),
+      }),
+
       // FETCH RELEASE STORES
       fetchReleaseStores: builder.query({
         query: ({ releaseId }: { releaseId: string }) => ({
@@ -435,5 +497,13 @@ export const {
   useLazyGetLyricsQuery,
   useLazyFetchRolesQuery,
   useLazyFetchRoleByIdQuery,
+  useFetchDeliveriesQuery,
+  useGetDeliverySummaryQuery,
+  useFetchTakedownRequestsQuery,
+  useGetDeliveryQuery,
+  useGetReleaseDeliveryQuery,
+  useGetReleaseDeliveryBlockersQuery,
+  useFetchDeliveryPartnersQuery,
+  useFetchStoreRoutesQuery,
 } = apiQuerySlice;
 export default apiQuerySlice;

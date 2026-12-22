@@ -1,81 +1,50 @@
-import { useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
-import StatusBadge from "@/components/feedbacks/StatusBadge";
-import Button from "@/components/inputs/Button";
-import Combobox from "@/components/inputs/Combobox";
-import Input from "@/components/inputs/Input";
-import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
-import PageHeader from "@/components/layout/PageHeader";
-import SectionCard from "@/components/layout/SectionCard";
-import UserLayout from "@/containers/UserLayout";
-import { PERMISSIONS } from "@/constants/permission.constants";
-import { useGetStore, useUpdateStore } from "@/hooks/stores/store.hooks";
-import { useI18n } from "@/i18n/i18n";
-import { useAppSelector } from "@/state/hooks";
+import { useEffect, useState } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import StatusBadge from '@/components/feedbacks/StatusBadge';
+import Button from '@/components/inputs/Button';
+import Combobox from '@/components/inputs/Combobox';
+import { KeyValueList, KeyValuePair } from '@/components/inputs/KeyValuePair';
+import PageHeader from '@/components/layout/PageHeader';
+import SectionCard from '@/components/layout/SectionCard';
+import { PERMISSIONS } from '@/constants/permission.constants';
+import UserLayout from '@/containers/UserLayout';
+import { useCan } from '@/hooks/auth/useCan';
+import { connectionLabel } from '@/hooks/stores/columns.stores';
+import { useI18n } from '@/i18n/i18n';
+import { useSetStoreRouteMutation } from '@/state/api/apiMutationSlice';
 import {
-  StoreDeliveryProtocol,
-  UpdateStorePayload,
-} from "@/types/models/store.types";
-import { formatDate } from "@/utils/strings.helper";
+  useFetchDeliveryPartnersQuery,
+  useFetchStoreRoutesQuery,
+} from '@/state/api/apiQuerySlice';
+import { apiErrorMessage } from '@/utils/api-error';
 
-const deliveryProtocolOptions = Object.values(StoreDeliveryProtocol).map(
-  (value) => ({
-    label: value,
-    value,
-  }),
-);
-
+/** One store: what it is and which partner carries releases to it. */
 const StoreDetailsPage = () => {
   const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
-  const { user } = useAppSelector((state) => state.auth);
+  const can = useCan();
+  const canRead = can(PERMISSIONS.READ_DELIVERY);
+  const canManage = can(PERMISSIONS.MANAGE_PARTNERS);
 
-  const canRead =
-    user?.permissions?.includes(PERMISSIONS.READ_STORE) ||
-    user?.permissions?.includes(PERMISSIONS.UPDATE_STORE);
-  const canUpdate = user?.permissions?.includes(PERMISSIONS.UPDATE_STORE);
+  const options = { skip: !canRead, refetchOnMountOrArgChange: true } as const;
+  const routes = useFetchStoreRoutesQuery(undefined, options);
+  const partners = useFetchDeliveryPartnersQuery(undefined, options);
+  const [setStoreRoute, { isLoading: isSaving }] = useSetStoreRouteMutation();
 
-  const {
-    getStore,
-    data: store,
-    isFetching,
-    isError,
-    error,
-    isSuccess,
-    isUninitialized,
-  } = useGetStore();
-  const { updateStore, isLoading: isSaving } = useUpdateStore();
-
-  const [formState, setFormState] = useState<UpdateStorePayload>({
-    ddexPartyId: "",
-    deliveryProtocol: undefined,
-    deliveryEndpoint: "",
-  });
+  const store = routes.data?.data.find((item) => item.storeId === id);
+  const [partnerId, setPartnerId] = useState('');
+  const routedPartnerId = store?.route?.partnerId ?? '';
 
   useEffect(() => {
-    if (id && canRead) {
-      void getStore({ id });
-    }
-  }, [getStore, id, canRead]);
+    setPartnerId(routedPartnerId);
+  }, [routedPartnerId]);
 
-  useEffect(() => {
-    if (store) {
-      setFormState({
-        ddexPartyId: store.ddexPartyId || "",
-        deliveryProtocol: store.deliveryProtocol,
-        deliveryEndpoint: store.deliveryEndpoint || "",
-      });
-    }
-  }, [store]);
+  if (!canRead) return <Navigate to="/dashboard" replace />;
 
-  if (!canRead) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  const storesCrumb = { label: t('nav.stores'), to: '/stores' };
 
-  const storesCrumb = { label: t("nav.stores"), to: "/stores" };
-
-  if (isUninitialized || isFetching) {
+  if (routes.isLoading) {
     return (
       <UserLayout breadcrumb={[storesCrumb]}>
         <PageHeader title="" isLoading />
@@ -83,158 +52,106 @@ const StoreDetailsPage = () => {
     );
   }
 
-  const isMissing = isSuccess && (!store || store.id !== id);
-
-  if (isError || isMissing) {
-    const message = isError
-      ? (error as { data?: { message?: string } })?.data?.message ||
-        t("pages.stores.details.loadError")
-      : t("pages.stores.details.notFound");
+  if (routes.isError || !store) {
     return (
-      <UserLayout
-        breadcrumb={[storesCrumb, { label: t("pages.stores.details.fallbackTitle") }]}
-      >
-        <PageHeader title={t("pages.stores.details.fallbackTitle")} />
+      <UserLayout breadcrumb={[storesCrumb, { label: t('pages.stores.details.fallbackTitle') }]}>
+        <PageHeader title={t('pages.stores.details.fallbackTitle')} />
         <SectionCard>
           <div className="flex flex-col items-center gap-4 py-6 text-center">
-            <p className="type-body text-(--muted)">{message}</p>
-            <Button route="/stores">{t("pages.stores.details.back")}</Button>
+            <p className="type-body text-(--muted)">
+              {routes.isError
+                ? apiErrorMessage(routes.error, t('pages.stores.details.loadError'))
+                : t('pages.stores.details.notFound')}
+            </p>
+            <Button route="/stores">{t('pages.stores.details.back')}</Button>
           </div>
         </SectionCard>
       </UserLayout>
     );
   }
 
-  const handleSave = async () => {
-    if (!id || !canUpdate) return;
-
+  const save = async () => {
+    if (!partnerId) return;
     try {
-      await updateStore({
-        id,
-        body: {
-          ddexPartyId: formState.ddexPartyId?.trim() || undefined,
-          deliveryProtocol: formState.deliveryProtocol || undefined,
-          deliveryEndpoint: formState.deliveryEndpoint?.trim() || undefined,
-        },
-      }).unwrap();
-      toast.success(t("pages.stores.details.saved"));
-      await getStore({ id });
-    } catch (err) {
-      const message =
-        (err as { data?: { message?: string } })?.data?.message ||
-        t("pages.stores.details.saveError");
-      toast.error(message);
+      await setStoreRoute({ storeId: store.storeId, partnerId }).unwrap();
+      toast.success(t('pages.stores.details.saved'));
+      await routes.refetch();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, t('pages.stores.details.saveError')));
     }
   };
 
-  const storeName = store?.name || t("pages.stores.details.fallbackTitle");
+  // Only partners that are in use can carry a store.
+  const partnerOptions = (partners.data?.data ?? [])
+    .filter((partner) => partner.isActive || partner.id === routedPartnerId)
+    .map((partner) => ({ label: partner.name, value: partner.id }));
 
   return (
-    <UserLayout breadcrumb={[storesCrumb, { label: storeName }]}>
+    <UserLayout breadcrumb={[storesCrumb, { label: store.name }]}>
       <PageHeader
-        title={storeName}
-        description={t("pages.stores.details.description")}
-        meta={<StatusBadge status={store?.isActive ? "ACTIVE" : "INACTIVE"} />}
+        title={store.name}
+        description={t('pages.stores.details.description')}
+        meta={<StatusBadge status={store.isActive ? 'ACTIVE' : 'INACTIVE'} />}
       />
 
       <div className="flex w-full max-w-[720px] flex-col gap-8">
-        <SectionCard variant="open" title={t("pages.stores.details.overview")}>
+        <SectionCard variant="open" title={t('pages.stores.details.overview')}>
           <KeyValueList>
+            <KeyValuePair keyText="name" label={t('table.name')} valueText={store.name} />
             <KeyValuePair
-              keyText="name"
-              label={t("table.name")}
-              valueText={store?.name}
+              keyText="slug"
+              label={t('pages.stores.details.identifier')}
+              valueText={store.slug}
             />
             <KeyValuePair
               keyText="connection"
-              label={t("table.connection")}
-              valueText={
-                store?.ddexPartyId?.trim()
-                  ? t("stores.connected")
-                  : t("stores.notConnected")
-              }
+              label={t('table.connection')}
+              valueText={connectionLabel(store.route, t)}
             />
             <KeyValuePair
-              keyText="slug"
-              label={t("pages.stores.details.identifier")}
-              valueText={store?.slug}
-            />
-            <KeyValuePair
-              keyText="sortOrder"
-              label={t("pages.stores.details.sortOrder")}
-              valueText={store?.sortOrder}
-            />
-            <KeyValuePair
-              keyText="lastUpdated"
-              label={t("table.lastUpdated")}
-              valueText={
-                store?.updatedAt
-                  ? formatDate(store.updatedAt, "D MMM YYYY, HH:mm")
-                  : undefined
-              }
+              keyText="partnerStoreCode"
+              label={t('pages.stores.details.partnerCode')}
+              valueText={store.route?.partnerStoreCode ?? undefined}
             />
           </KeyValueList>
         </SectionCard>
 
         <SectionCard
           variant="open"
-          title={t("pages.stores.details.delivery")}
-          description={t("pages.stores.details.deliveryDescription")}
+          title={t('pages.stores.details.route')}
+          description={t('pages.stores.details.routeDescription')}
         >
           <form
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              void handleSave();
+              void save();
             }}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label={t("pages.stores.details.partyId")}
-                value={formState.ddexPartyId || ""}
-                readOnly={!canUpdate}
-                onChange={(event) =>
-                  setFormState((current) => ({
-                    ...current,
-                    ddexPartyId: event.target.value,
-                  }))
-                }
-                placeholder={t("pages.stores.details.partyIdPlaceholder")}
-              />
+            <div className="max-w-sm">
               <Combobox
-                label={t("pages.stores.details.protocol")}
-                options={deliveryProtocolOptions}
-                value={formState.deliveryProtocol || ""}
-                onChange={(value) =>
-                  setFormState((current) => ({
-                    ...current,
-                    deliveryProtocol: (value ||
-                      undefined) as StoreDeliveryProtocol | undefined,
-                  }))
-                }
-                placeholder={t("pages.stores.details.protocolPlaceholder")}
-                readOnly={!canUpdate}
+                label={t('delivery.partner')}
+                required
+                options={partnerOptions}
+                value={partnerId}
+                onChange={(value) => setPartnerId(value)}
+                placeholder={t('pages.stores.details.routePlaceholder')}
+                readOnly={!canManage}
+                isLoading={partners.isLoading}
               />
             </div>
-            <Input
-              label={t("pages.stores.details.endpoint")}
-              value={formState.deliveryEndpoint || ""}
-              readOnly={!canUpdate}
-              onChange={(event) =>
-                setFormState((current) => ({
-                  ...current,
-                  deliveryEndpoint: event.target.value,
-                }))
-              }
-              placeholder={t("pages.stores.details.endpointPlaceholder")}
-            />
-            {canUpdate ? (
-              <div className="flex justify-end pt-2">
-                <Button submit primary size="lg" isLoading={isSaving}>
-                  {t("pages.stores.details.save")}
+            {canManage && (
+              <div className="flex justify-start pt-2">
+                <Button
+                  submit
+                  primary
+                  isLoading={isSaving}
+                  disabled={!partnerId || partnerId === routedPartnerId}
+                >
+                  {t('pages.stores.details.save')}
                 </Button>
               </div>
-            ) : null}
+            )}
           </form>
         </SectionCard>
       </div>

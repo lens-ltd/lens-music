@@ -22,6 +22,10 @@ import type {
 import type { RelatedReleasePayload } from "@/types/models/relatedRelease.types";
 import type { ReleaseTerritoryDetailPayload } from "@/types/models/releaseTerritoryDetail.types";
 import type { UpdateStorePayload } from "@/types/models/store.types";
+import type {
+  RecordDeliveryStatusPayload,
+  UpdatePartnerPayload,
+} from "@/types/models/delivery.types";
 import type { SaveReleasePayload } from "@/types/models/release.types";
 
 export const apiMutationSlice = createApi({
@@ -817,6 +821,81 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
+      // DELIVERY
+      retryDelivery: builder.mutation({
+        query: ({ id }: { id: string }) => ({
+          url: `/deliveries/${id}/retry`,
+          method: 'POST',
+        }),
+      }),
+
+      cancelDelivery: builder.mutation({
+        query: ({ id }: { id: string }) => ({
+          url: `/deliveries/${id}/cancel`,
+          method: 'POST',
+        }),
+      }),
+
+      markDeliverySent: builder.mutation({
+        query: ({ id }: { id: string }) => ({
+          url: `/deliveries/${id}/mark-sent`,
+          method: 'POST',
+        }),
+      }),
+
+      recordDeliveryStatus: builder.mutation({
+        query: ({ id, body }: { id: string; body: RecordDeliveryStatusPayload }) => ({
+          url: `/deliveries/${id}/status`,
+          method: 'POST',
+          body,
+        }),
+      }),
+
+      deliverRelease: builder.mutation({
+        query: ({ releaseId }: { releaseId: string }) => ({
+          url: `/releases/${releaseId}/deliver`,
+          method: 'POST',
+        }),
+      }),
+
+      requestTakedown: builder.mutation({
+        query: ({ releaseId, reason }: { releaseId: string; reason: string }) => ({
+          url: `/releases/${releaseId}/takedown-request`,
+          method: 'POST',
+          body: { reason },
+        }),
+      }),
+
+      approveTakedown: builder.mutation({
+        query: ({ releaseId }: { releaseId: string }) => ({
+          url: `/releases/${releaseId}/takedown-request/approve`,
+          method: 'POST',
+        }),
+      }),
+
+      declineTakedown: builder.mutation({
+        query: ({ releaseId }: { releaseId: string }) => ({
+          url: `/releases/${releaseId}/takedown-request/decline`,
+          method: 'POST',
+        }),
+      }),
+
+      updateDeliveryPartner: builder.mutation({
+        query: ({ id, body }: { id: string; body: UpdatePartnerPayload }) => ({
+          url: `/delivery-partners/${id}`,
+          method: 'PATCH',
+          body,
+        }),
+      }),
+
+      setStoreRoute: builder.mutation({
+        query: ({ storeId, partnerId }: { storeId: string; partnerId: string }) => ({
+          url: `/stores/${storeId}/route`,
+          method: 'PUT',
+          body: { partnerId },
+        }),
+      }),
+
       updateStore: builder.mutation({
         query: ({
           id,
@@ -936,6 +1015,16 @@ export const {
   useDeleteTrackRightsControllerMutation,
   useAssignReleaseStoresMutation,
   useUpdateStoreMutation,
+  useRetryDeliveryMutation,
+  useCancelDeliveryMutation,
+  useMarkDeliverySentMutation,
+  useRecordDeliveryStatusMutation,
+  useDeliverReleaseMutation,
+  useRequestTakedownMutation,
+  useApproveTakedownMutation,
+  useDeclineTakedownMutation,
+  useUpdateDeliveryPartnerMutation,
+  useSetStoreRouteMutation,
   useDeleteReleaseStoreMutation,
   useCreateLyricsMutation,
   useUpdateLyricsMutation,

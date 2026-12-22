@@ -99,6 +99,9 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
         const [search, setSearch] = useState('');
         const generatedId = useId();
         const describedBy = errorMessage ? `${generatedId}-error` : undefined;
+        // The visible label names the trigger, followed by the value it shows.
+        const labelId = `${generatedId}-label`;
+        const triggerId = `${generatedId}-trigger`;
         const selectedLabel = options.find((option) => option.value === value)?.label;
 
         const visibleOptions = useMemo(() => {
@@ -133,7 +136,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
             <div className={cn('field-stack', labelClassName)}>
                 {label ? (
                     <span className="field-label">
-                        {label}{' '}
+                        <span id={labelId}>{label}</span>{' '}
                         <OptionalMark required={required} />
                     </span>
                 ) : null}
@@ -154,6 +157,8 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                                 aria-invalid={errorMessage ? true : undefined}
                                 aria-describedby={describedBy}
                                 aria-label={ariaLabel}
+                                id={triggerId}
+                                aria-labelledby={!ariaLabel && label ? `${labelId} ${triggerId}` : undefined}
                                 disabled={readOnly || disabled}
                                 className={cn(
                                     'field-chrome flex items-center justify-between gap-2 text-left',

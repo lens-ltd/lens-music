@@ -34,11 +34,20 @@ export interface DashboardReviewQueue {
   }>;
 }
 
+export interface DashboardDeliveryQueue {
+  needsAttention: number;
+  waitingForUpload: number;
+  inProgress: number;
+  takedownRequests: number;
+}
+
 export interface DashboardSummary {
   generatedAt: string;
   /** `platform` when the figures cover every user's releases. */
   scope: 'own' | 'platform';
   reviewQueue: DashboardReviewQueue | null;
+  /** Present only in the platform view. */
+  deliveryQueue: DashboardDeliveryQueue | null;
   totals: {
     releases: number;
     tracks: number;
