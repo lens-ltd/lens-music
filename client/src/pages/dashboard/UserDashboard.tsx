@@ -19,8 +19,7 @@ import { PERMISSIONS } from '@/constants/permission.constants';
 import { useCan } from '@/hooks/auth/useCan';
 import { useI18n } from '@/i18n/i18n';
 import { useGetDashboardSummaryQuery } from '@/state/api/apiQuerySlice';
-import { setCreateReleaseModal } from '@/state/features/releaseSlice';
-import { useAppDispatch } from '@/state/hooks';
+import { useStartRelease } from '@/hooks/releases/useStartRelease';
 import {
   DashboardActionItem,
   DashboardRelease,
@@ -39,14 +38,14 @@ const DATE_FORMAT = 'D MMM YYYY';
 
 const UserDashboard = () => {
   const { t } = useI18n();
-  const dispatch = useAppDispatch();
   const can = useCan();
   const { data, isLoading, isFetching, isError, refetch } =
     useGetDashboardSummaryQuery(undefined, {
       refetchOnMountOrArgChange: true,
     });
   const summary = data?.data;
-  const createRelease = () => dispatch(setCreateReleaseModal(true));
+  const { startRelease } = useStartRelease();
+  const createRelease = () => void startRelease();
   const canCreate = can(PERMISSIONS.CREATE_RELEASE);
 
   if (isLoading) {

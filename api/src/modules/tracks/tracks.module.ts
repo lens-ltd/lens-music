@@ -9,6 +9,8 @@ import { TrackQueryService } from './tracks-query.service';
 import { UploadsModule } from '../uploads/uploads.module';
 import { Release } from '../../entities/release.entity';
 import { ReleaseContributor } from '../../entities/release-contributor.entity';
+import { AudioProbeService } from './audio-probe.service';
+import { ReleaseTracksController } from './release-tracks.controller';
 
 @Module({
   imports: [
@@ -21,7 +23,7 @@ import { ReleaseContributor } from '../../entities/release-contributor.entity';
     ]),
     UploadsModule,
   ],
-  controllers: [TracksController],
-  providers: [TrackService, TrackQueryService],
+  controllers: [TracksController, ReleaseTracksController],
+  providers: [TrackService, TrackQueryService, AudioProbeService],
 })
 export class TracksModule {}

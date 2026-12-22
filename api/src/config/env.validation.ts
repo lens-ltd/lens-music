@@ -42,6 +42,15 @@ export const envValidationSchema = Joi.object({
   // The Lens DDEX party id. Optional until a DDEX recipient is onboarded
   // (DDEX-8); without it, generating a message fails with a clear error.
   DDEX_SENDER_DPID: Joi.string().optional().allow(''),
+
+  // The Lens ISRC registrant (ID-2). Without both, tracks keep the ISRC the
+  // artist typed or none, and a release without codes is held before delivery.
+  ISRC_COUNTRY: Joi.string().length(2).optional().allow(''),
+  ISRC_REGISTRANT: Joi.string().length(3).optional().allow(''),
+
+  // Days between submission and the earliest release date offered as
+  // "as soon as possible" (WIZ-29).
+  RELEASE_LEAD_TIME_DAYS: Joi.number().integer().min(0).max(90).default(7),
 });
 
 export const envValidationOptions = { allowUnknown: true, abortEarly: false };

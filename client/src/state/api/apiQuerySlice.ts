@@ -187,27 +187,15 @@ export const apiQuerySlice = createApi({
       }),
 
       // GET RELEASE
+      getReleaseReadiness: builder.query({
+        query: ({ id }: { id: string }) => `/releases/${id}/readiness`,
+      }),
+
       getRelease: builder.query({
         query: ({ id }) => `/releases/${id}`,
       }),
 
-      // FETCH STATIC RELEASE NAVIGATION
-      fetchStaticReleaseNavigation: builder.query({
-        query: () => "/static-release-navigation",
-      }),
 
-      // FETCH RELEASE NAVIGATION FLOWS
-      fetchReleaseNavigationFlows: builder.query({
-        query: ({ releaseId }) => {
-          return {
-            url: "/release-navigation-flows",
-            method: "GET",
-            params: {
-              releaseId: releaseId,
-            },
-          };
-        },
-      }),
 
       // FETCH CONTRIBUTORS
       fetchContributors: builder.query({
@@ -423,10 +411,9 @@ export const {
   useLazyFetchGenresQuery,
   useLazyFetchReleasesQuery,
   useLazyFetchReleaseReviewQueueQuery,
-  useLazyFetchStaticReleaseNavigationQuery,
-  useLazyFetchReleaseNavigationFlowsQuery,
   useLazyFetchReleaseGenresQuery,
   useLazyGetReleaseQuery,
+  useLazyGetReleaseReadinessQuery,
   useLazyGetContributorQuery,
   useLazyFetchContributorsQuery,
   useLazyFetchContributorManagersQuery,

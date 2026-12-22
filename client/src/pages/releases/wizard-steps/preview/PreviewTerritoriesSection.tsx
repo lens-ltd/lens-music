@@ -1,63 +1,49 @@
-import { motion } from "framer-motion";
 import DashboardSection from "@/pages/dashboard/components/DashboardSection";
-import { COUNTRIES_LIST } from "@/constants/countries.constants";
+import { COUNTRY_NAME_BY_CODE } from "@/constants/continents.constants";
+import { useI18n } from "@/i18n/i18n";
+import { ReleaseTerritoryMode } from "@/types/models/release.types";
 
 interface PreviewTerritoriesSectionProps {
   territories: string[];
+  /** Absent on releases saved before the scope existed: a list then means "only these". */
+  mode?: ReleaseTerritoryMode;
 }
 
-const getCountryName = (code: string): string => {
-  const country = COUNTRIES_LIST.find(
-    (c) => c.code.toUpperCase() === code.toUpperCase(),
-  );
-  return country?.name ?? code;
-};
-
+/** Where a release is available: worldwide, only in some countries, or everywhere except some. */
 const PreviewTerritoriesSection = ({
   territories,
+  mode,
 }: PreviewTerritoriesSectionProps) => {
-  const isWorldwide = territories.length >= COUNTRIES_LIST.length;
+  const { t } = useI18n();
+  const scope =
+    mode ??
+    (territories.length > 0
+      ? ReleaseTerritoryMode.INCLUDE
+      : ReleaseTerritoryMode.WORLDWIDE);
+  const names = territories
+    .map((code) => COUNTRY_NAME_BY_CODE.get(code.toUpperCase()) ?? code)
+    .sort((left, right) => left.localeCompare(right));
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.24, duration: 0.35, ease: "easeOut" }}
-    >
-      <DashboardSection title="Territories" label="Distribution">
-        {territories.length > 0 ? (
-          <section>
-            <p className="type-body text-(--muted)">
-              {isWorldwide ? (
-                <span className="rounded-full bg-(--success-soft) px-2.5 py-0.5 text-xs font-normal text-(--success)">
-                  Worldwide
-                </span>
-              ) : (
-                <span className="type-body text-(--muted)">
-                  {territories.length} territor{territories.length === 1 ? "y" : "ies"} selected
-                </span>
-              )}
-            </p>
-            {!isWorldwide && (
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {territories.map((code) => (
-                  <li
-                    key={code}
-                    className="rounded-full bg-(--surface) px-2.5 py-0.5 text-xs text-(--muted)"
-                  >
-                    {getCountryName(code)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ) : (
-          <p className="type-body text-(--muted)">
-            No territories selected.
-          </p>
-        )}
-      </DashboardSection>
-    </motion.article>
+    <DashboardSection title={t("wizard.territories.label")} label="Distribution">
+      <p className="type-body text-(--ink)">
+        {scope === ReleaseTerritoryMode.WORLDWIDE
+          ? t("wizard.territories.worldwide")
+          : t(`wizard.territories.mode.${scope}`)}
+      </p>
+      {scope !== ReleaseTerritoryMode.WORLDWIDE && (
+        <ul className="mt-3 flex list-none flex-wrap gap-1.5 p-0">
+          {names.map((name) => (
+            <li
+              key={name}
+              className="rounded-md bg-(--surface) px-2.5 py-1 type-meta text-(--ink)"
+            >
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </DashboardSection>
   );
 };
 

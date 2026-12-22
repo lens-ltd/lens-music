@@ -30,6 +30,10 @@ import { BinaryLike, createHash } from "crypto";
 import { Release } from "../../entities/release.entity";
 import { ReleaseContributor } from "../../entities/release-contributor.entity";
 import { ReleaseStatus } from "../../constants/release.constants";
+import { BulkCreateTracksDto } from "./dto/bulk-tracks.dto";
+import { transition } from "../releases/release-transitions";
+import { AudioProbeService } from "./audio-probe.service";
+import { isOwnCloudinaryUrl, titleFromFilename } from "./track-audio.helpers";
 
 @Injectable()
 export class TrackService {
@@ -43,7 +47,119 @@ export class TrackService {
     @InjectRepository(TrackContributor)
     private readonly trackContributorRepository: Repository<TrackContributor>,
     private readonly cloudinaryAudioUploaderService: CloudinaryAudioUploaderService,
+    private readonly audioProbe: AudioProbeService,
   ) {}
+
+  /** Refuses a file that is not in this release's own upload folder. */
+  private assertOwnUpload(secureUrl: string, publicId: string, folder: string) {
+    if (
+      !isOwnCloudinaryUrl(secureUrl, process.env.CLOUDINARY_CLOUD_NAME) ||
+      !publicId.startsWith(`${folder}/`) ||
+      !decodeURIComponent(new URL(secureUrl).pathname).includes(publicId)
+    ) {
+      throw new BadRequestException("This file was not uploaded for this release");
+    }
+  }
+
+  /** A signature that lets the browser upload audio for this release. */
+  getReleaseUploadSignature(releaseId: UUID): UploadSignatureResult {
+    return this.cloudinaryAudioUploaderService.generateUploadSignature(
+      `releases/${releaseId}/audio`,
+    );
+  }
+
+  /**
+   * One track per uploaded file (WIZ-33): titled from the file name, numbered
+   * after the tracks already there, credited to the release's main artists.
+   * The server then reads each file itself; until it has, the audio has no
+   * sample rate, bit depth or checksum.
+   */
+  async createTracksFromUploads(
+    releaseId: UUID,
+    dto: BulkCreateTracksDto,
+    userId: UUID,
+  ): Promise<Track[]> {
+    for (const file of dto.files) {
+      this.assertOwnUpload(file.secureUrl, file.publicId, `releases/${releaseId}/audio`);
+    }
+
+    const created = await this.trackRepository.manager.transaction(async (manager) => {
+      const trackRepository = manager.getRepository(Track);
+      const release = await manager.getRepository(Release).findOne({
+        where: { id: releaseId },
+      });
+      if (!release) throw new NotFoundException("Release not found");
+
+      const raw = await trackRepository
+        .createQueryBuilder("track")
+        .select("MAX(track.track_number)", "maxTrackNumber")
+        .where("track.release_id = :releaseId", { releaseId })
+        .andWhere("track.disc_number = 1")
+        .getRawOne<{ maxTrackNumber: string | null }>();
+      let trackNumber = Number(raw?.maxTrackNumber || 0);
+
+      const artists = await manager.getRepository(ReleaseContributor).find({
+        where: { releaseId, role: ContributorRole.PRIMARY_ARTIST },
+        order: { sequenceNumber: "ASC", createdAt: "ASC" },
+      });
+
+      const result: { track: Track; audioFile: AudioFile }[] = [];
+      for (const file of dto.files) {
+        trackNumber += 1;
+        const track = await trackRepository.save(
+          trackRepository.create({
+            releaseId,
+            title: (file.title?.trim() || titleFromFilename(file.originalFilename)).slice(0, 500),
+            discNumber: 1,
+            trackNumber,
+            // Replaced by the measured length once the file has been read.
+            durationMs: 0,
+            primaryLanguage: release.primaryLanguage,
+            createdById: userId,
+          }),
+        );
+        if (artists.length > 0) {
+          await manager.getRepository(TrackContributor).save(
+            artists.map((artist) =>
+              manager.getRepository(TrackContributor).create({
+                trackId: track.id,
+                contributorId: artist.contributorId,
+                role: ContributorRole.PRIMARY_ARTIST,
+                sequenceNumber: artist.sequenceNumber,
+                createdById: userId,
+              }),
+            ),
+          );
+        }
+        const audioFile = await manager.getRepository(AudioFile).save(
+          manager.getRepository(AudioFile).create({
+            trackId: track.id,
+            fileType: AudioFileType.ORIGINAL,
+            storagePath: file.secureUrl,
+            cloudinaryPublicId: file.publicId,
+            fileSizeBytes: file.bytes,
+            originalFilename: file.originalFilename,
+            isPrimary: true,
+            uploadedById: userId,
+          }),
+        );
+        result.push({ track, audioFile });
+      }
+
+      if (release.status === ReleaseStatus.VALIDATED) {
+        transition(release, ReleaseStatus.DRAFT);
+        await manager.getRepository(Release).save(release);
+      }
+      return result;
+    });
+
+    for (const { audioFile } of created) {
+      await this.audioProbe.enqueue(audioFile.id);
+    }
+    return created.map(({ track, audioFile }) =>
+      Object.assign(track, { audioFiles: [audioFile] }),
+    );
+  }
 
   private normalizeTrackStringFields<T extends Partial<Track>>(track: T): T {
     if (typeof track.primaryLanguage === "string") {
@@ -355,9 +471,8 @@ export class TrackService {
     const normalizedIsrc =
       typeof track.isrc === "string" ? normalizeIsrc(track.isrc) : undefined;
 
-    if (!normalizedIsrc) {
-      errors.push("ISRC is required");
-    } else if (!isValidIsrc(normalizedIsrc)) {
+    // No ISRC is fine: Lens assigns one when the release is submitted (ID-2).
+    if (normalizedIsrc && !isValidIsrc(normalizedIsrc)) {
       errors.push("ISRC format is invalid");
     } else if (track.isrc !== normalizedIsrc) {
       track.isrc = normalizedIsrc;
@@ -547,6 +662,17 @@ export class TrackService {
       throw new NotFoundException("Track not found");
     }
 
+    // Either this track's own folder or its release's.
+    try {
+      this.assertOwnUpload(dto.secureUrl, dto.publicId, `tracks/${trackId}/audio`);
+    } catch {
+      this.assertOwnUpload(
+        dto.secureUrl,
+        dto.publicId,
+        `releases/${track.releaseId}/audio`,
+      );
+    }
+
     const previousAudioFiles = await this.audioFileRepository.find({
       where: { trackId },
     });
@@ -567,11 +693,10 @@ export class TrackService {
       storagePath: dto.secureUrl,
       cloudinaryPublicId: dto.publicId,
       fileSizeBytes: dto.bytes,
+      // What the browser measured is not kept: the server reads the file.
       durationMs: dto.durationMs,
-      sampleRate: dto.sampleRate,
-      bitDepth: dto.bitDepth,
       channels: dto.channels ?? 2,
-      checksumSha256: dto.checksumSha256,
+      originalFilename: dto.originalName,
       isPrimary: true,
       uploadedById: userId,
     });
@@ -586,7 +711,9 @@ export class TrackService {
 
     await this.trackRepository.update(trackId, nextTrackUpdate);
 
-    return this.audioFileRepository.save(audioFile);
+    const saved = await this.audioFileRepository.save(audioFile);
+    await this.audioProbe.enqueue(saved.id);
+    return saved;
   }
 
   async deleteAudio(trackId: UUID, audioFileId: UUID): Promise<void> {

@@ -146,7 +146,7 @@ Deferred from M1a (blocked): WIZ-8 (MEDIA-4), WIZ-11 bulk upload/QC (MEDIA-3, ID
 **OPS-7 · P1 · Background jobs**
 - Files: a new `api/src/modules/jobs` (BullMQ plus Redis)
 - Acceptance: a queue for delivery, report import, emails and media QC, with retries and a dead-letter queue. An admin can view failed jobs.
-- Deps: OPS-5. Status: open.
+- Deps: OPS-5. Status: done (#20) on pg-boss in the existing Postgres, behind a `JobQueue` interface in `api/src/modules/queue` so BullMQ can replace it. Used by the audio probe; delivery joins in phase 3. Emails and report import are not moved onto it yet.
 
 **OPS-8 · P2 · API docs**
 - Files: `@nestjs/swagger` in `api/src/main.ts`
@@ -283,14 +283,14 @@ Findings:
   - A UPC pool table: EAN-13 from a GS1 prefix range, or imported from the aggregator.
   - Allocate one on submit (not on create).
   - "I already have a UPC" input, validated with the existing unused `isValidUpc()`.
-- Status: open.
+- Status: done (#20). The pool starts empty: an admin imports codes with `POST /identifiers/upcs/import`. A release submitted while the pool is empty goes to review without a UPC and cannot be delivered until it has one (Q3).
 
 **ID-2 · P0 · ISRC allocation**
 - Acceptance:
   - Registrant code set in config.
   - Allocate `CC-XXX-YY-NNNNN` sequentially per year inside a transaction.
   - "I already have an ISRC" override, still validated.
-- Status: open.
+- Status: done (#20). Allocation is on only when `ISRC_COUNTRY` and `ISRC_REGISTRANT` are set; without them tracks go to review without an ISRC (Q3).
 
 **ID-3 · P1 · Catalog number**
 - Acceptance: a per-label pattern, kept separate from UPC.
@@ -822,16 +822,16 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | UI-10 | `check-design.mjs` | 1 | script done (#19), runs in `npm run verify`; the CI step waits for OPS-4 |
 | UI-11 | Shell: sidebar, top bar, `PageHeader` | 1 | done (#19); Delivery and Reports entries arrive with their pages |
 | UI-12 to UI-20 | Page sweep (spec section 10) | 1 | done (#19) except the Wizard row (phase 2), the Delivery row and the partners half of Stores (phase 3), and the parts that need RBAC-4, ADMIN-4, VER-1 and VER-7 |
-| WIZ-29 | `applyReleaseDefaults` and `territoryMode` | 2 | open |
-| WIZ-30 | Deals generator; remove the artist deals form | 2 | open |
-| WIZ-31 | `PATCH /releases/:id` atomic save | 2 | open |
-| WIZ-32 | `GET /releases/:id/readiness` | 2 | open |
-| WIZ-33 | Bulk track creation; server-side audio probe | 2 | open |
-| WIZ-34 | Wizard shell, stepper, rails, footer | 2 | open |
-| WIZ-35 | Music step | 2 | open |
-| WIZ-36 | Details step | 2 | open |
-| WIZ-37 | Review step, rights confirmation, confirmation page | 2 | open |
-| WIZ-38 | Remove the old wizard | 2 | open |
+| WIZ-29 | `applyReleaseDefaults` and `territoryMode` | 2 | done (#20) |
+| WIZ-30 | Deals generator; remove the artist deals form | 2 | done (#20); reviewers see the generated deals read-only, editing them waits for `MANAGE_DEALS` in phase 3 |
+| WIZ-31 | `PATCH /releases/:id` atomic save | 2 | done (#20); the old `/overview`, `/territories` and `/genres` endpoints stay for one release |
+| WIZ-32 | `GET /releases/:id/readiness` | 2 | done (#20) |
+| WIZ-33 | Bulk track creation; server-side audio probe | 2 | done (#20); masters stay on Cloudinary, the probe downloads them |
+| WIZ-34 | Wizard shell, stepper, rails, footer | 2 | done (#20) |
+| WIZ-35 | Music step | 2 | done (#20); tracks reorder with up and down buttons, not drag |
+| WIZ-36 | Details step | 2 | done (#20); territory title overrides are not in More options yet |
+| WIZ-37 | Review step, rights confirmation, confirmation page | 2 | done (#20) |
+| WIZ-38 | Remove the old wizard | 2 | done (#20); the `release_navigation_flows` table and its API stay until a later migration |
 | DLV-8 | Delivery entities and migrations | 3 | open |
 | DLV-9 | `DeliveryService` and status rules (replaces DLV-1, DLV-3) | 3 | open |
 | DLV-10 | Package builder and manual adapter (replaces DLV-2) | 3 | open |

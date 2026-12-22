@@ -13,5 +13,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
+    // Playwright owns e2e/; it needs a running app.
+    exclude: ["e2e/**", "node_modules/**", "dist/**"],
   },
 })

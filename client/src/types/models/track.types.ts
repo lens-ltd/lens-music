@@ -37,6 +37,12 @@ export interface AudioFile extends AbstractEntity {
   cloudinaryPublicId?: string;
   fileSizeBytes?: number;
   checksumSha256?: string;
+  checksumMd5?: string;
+  originalFilename?: string;
+  /** When the server last read the file itself. */
+  probedAt?: string;
+  /** Why the server could not read the file. */
+  probeError?: string;
   sampleRate?: number;
   bitDepth?: number;
   channels: number;

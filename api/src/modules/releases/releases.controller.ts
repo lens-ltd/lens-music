@@ -23,7 +23,11 @@ import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "../../common/guards/permissions.guard";
 import { Permissions } from "../../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../../constants/permission.constants";
-import { CreateReleaseDto } from "./dto/create-release.dto";
+import {
+  CreateDraftReleaseDto,
+  SaveReleaseDto,
+  SubmitReleaseDto,
+} from "./dto/save-release.dto";
 import { UpdateReleaseOverviewDto } from "./dto/update-release-overview.dto";
 import { UpdateReleaseTerritoriesDto } from "./dto/update-release-territories.dto";
 import { RejectReleaseDto } from "./dto/reject-release.dto";
@@ -46,7 +50,7 @@ export class ReleasesController {
   @Post()
   @Permissions(PERMISSIONS.CREATE_RELEASE)
   async createRelease(
-    @Body() dto: CreateReleaseDto,
+    @Body() dto: CreateDraftReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
     const release = await this.releaseService.createRelease(dto, user.id);
@@ -123,6 +127,15 @@ export class ReleasesController {
     await this.releaseService.deleteReleaseGenreByType(id, type, user);
     return { message: "Release genre removed successfully" };
   }
+  @Get(":id/readiness")
+  @Permissions(PERMISSIONS.READ_RELEASE)
+  async getReleaseReadiness(
+    @Param("id") id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const data = await this.releaseService.getReadiness(id, user);
+    return { message: "Release readiness returned successfully", data };
+  }
   @Post(":id/validate")
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
@@ -138,9 +151,12 @@ export class ReleasesController {
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async submitRelease(
     @Param("id") id: string,
+    @Body() dto: SubmitReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
-    const result = await this.releaseService.submitRelease(id, user);
+    const result = await this.releaseService.submitRelease(id, user, {
+      rightsConfirmed: dto?.rightsConfirmed,
+    });
     return { message: "Release submission completed", data: result };
   }
   @Get("review/queue")
@@ -210,6 +226,16 @@ export class ReleasesController {
       throw new NotFoundException("Release not found");
     }
     return { message: "Release fetched successfully", data: release };
+  }
+  @Patch(":id")
+  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  async saveRelease(
+    @Param("id") id: string,
+    @Body() dto: SaveReleaseDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const release = await this.releaseService.saveRelease(id, dto, user);
+    return { message: "Release saved", data: release };
   }
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)

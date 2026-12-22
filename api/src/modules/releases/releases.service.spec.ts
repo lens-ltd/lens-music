@@ -8,10 +8,14 @@ import { ReleaseService } from './releases.service';
 import { Release } from '../../entities/release.entity';
 import { TrackStatus } from '../../entities/track.entity';
 import {
+  ARTIST_AGREEMENT_VERSION,
   ReleaseGenreType,
   ReleaseStatus,
+  ReleaseTerritoryMode,
   ReleaseType,
 } from '../../constants/release.constants';
+import { AudioFileType } from '../../entities/audio-file.entity';
+import { evaluateArtistRules, summarizeProgress } from './release-readiness.service';
 import { ContributorRole } from '../../constants/contributor.constants';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { UUID } from '../../types/common.types';
@@ -26,7 +30,7 @@ const futureDate = (days: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
-/** A release that passes every rule in `validateReleaseContent`. */
+/** A release that passes every artist rule. */
 const buildValidRelease = (): Release =>
   ({
     id: RELEASE_ID,
@@ -34,26 +38,33 @@ const buildValidRelease = (): Release =>
     type: ReleaseType.SINGLE,
     status: ReleaseStatus.DRAFT,
     primaryLanguage: 'en',
-    metadataLanguage: 'en',
-    cLine: { year: 2026, owner: 'Artist' },
-    pLine: { year: 2026, owner: 'Artist' },
+    releaseAsap: false,
+    autoAddNewStores: true,
+    territoryMode: ReleaseTerritoryMode.WORLDWIDE,
     coverArtUrl: 'https://res.cloudinary.com/x/cover.jpg',
     coverArtWidth: 3000,
     coverArtHeight: 3000,
     coverArtChecksumSha256: 'a'.repeat(64),
     coverArtFileSizeBytes: 1024,
-    originalReleaseDate: futureDate(10),
     digitalReleaseDate: futureDate(10),
-    productionYear: 2026,
     territories: [],
-    releaseStores: [
-      { storeId: STORE_ID, store: { name: 'Spotify', ddexPartyId: 'PADPIDA2011021601H' } },
-    ],
+    releaseStores: [],
     tracks: [
       {
         id: 'track-1',
         title: 'Intro',
-        status: TrackStatus.VALIDATED,
+        trackNumber: 1,
+        discNumber: 1,
+        status: TrackStatus.DRAFT,
+        audioFiles: [
+          {
+            isPrimary: true,
+            fileType: AudioFileType.WAV,
+            sampleRate: 44100,
+            bitDepth: 16,
+            checksumSha256: 'b'.repeat(64),
+          },
+        ],
         trackContributors: [{ role: ContributorRole.SONGWRITER }],
       },
     ],
@@ -63,155 +74,157 @@ const buildValidRelease = (): Release =>
 const setup = (release: Release) => {
   const releaseRepository = {
     findOne: jest.fn().mockResolvedValue(release),
+    findOneOrFail: jest.fn().mockResolvedValue(release),
     save: jest.fn().mockImplementation(async (r: Release) => r),
     softDelete: jest.fn().mockResolvedValue({ affected: 1 }),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
   };
-  const releaseContributorRepository = {
-    findOne: jest.fn().mockResolvedValue({ role: ContributorRole.PRIMARY_ARTIST }),
+  const manager = { getRepository: jest.fn().mockReturnValue(releaseRepository) };
+  const dataSource = {
+    manager,
+    transaction: jest.fn().mockImplementation((work: (m: unknown) => unknown) => work(manager)),
   };
-  const dealRepository = {
-    find: jest.fn().mockResolvedValue([{ storeId: null, territories: ['RW'], excludedTerritories: [] }]),
-  };
-  const trackRightsControllerRepository = { exist: jest.fn().mockResolvedValue(true) };
   const catalogAccess = { assertCanWriteRelease: jest.fn().mockResolvedValue(release) };
   const emailService = { sendEmail: jest.fn() };
+  const defaults = {
+    leadTimeDays: 7,
+    applyBeforeSubmit: jest.fn().mockResolvedValue(release),
+    applyAtCreation: jest.fn().mockResolvedValue(undefined),
+  };
+  // The real artist rules, over the fixture instead of the database.
+  const readiness = {
+    evaluate: jest.fn().mockImplementation(async () => {
+      const issues = evaluateArtistRules(
+        Object.assign(release, { mainArtistCount: 1 }),
+        { today: new Date(), leadTimeDays: 7 },
+      );
+      return {
+        release,
+        issues,
+        ready: !issues.some((issue) => issue.severity === 'error'),
+        progress: summarizeProgress(issues),
+      };
+    }),
+    assertComplete: jest.fn().mockResolvedValue([]),
+  };
+  const saver = { save: jest.fn().mockResolvedValue(undefined) };
+  const identifiers = {
+    assignUpc: jest.fn().mockResolvedValue(undefined),
+    assignIsrcs: jest.fn().mockResolvedValue(undefined),
+  };
 
   const service = new ReleaseService(
     releaseRepository as never,
-    releaseContributorRepository as never,
     {} as never,
     {} as never,
     {} as never,
-    dealRepository as never,
-    trackRightsControllerRepository as never,
+    {} as never,
+    {} as never,
+    {} as never,
     {} as never,
     emailService as never,
     catalogAccess as never,
+    dataSource as never,
+    defaults as never,
+    readiness as never,
+    saver as never,
+    identifiers as never,
   );
 
-  return { service, releaseRepository, releaseContributorRepository, dealRepository, trackRightsControllerRepository };
+  return { service, releaseRepository, defaults, readiness, identifiers, saver };
 };
 
-describe('ReleaseService validation', () => {
-  it('marks a complete release as VALIDATED', async () => {
-    const { service, releaseRepository } = setup(buildValidRelease());
+const SUBMIT = { rightsConfirmed: true };
+
+describe('ReleaseService checks', () => {
+  it('marks a complete release as VALIDATED after filling in the defaults', async () => {
+    const { service, releaseRepository, defaults } = setup(buildValidRelease());
 
     const result = await service.validateRelease(RELEASE_ID, USER);
 
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
+    expect(defaults.applyBeforeSubmit).toHaveBeenCalled();
     expect(releaseRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({ status: ReleaseStatus.VALIDATED }),
     );
   });
 
-  it('reports missing metadata and does not save', async () => {
+  it('reports what the artist still owes, with the step and field, and writes nothing', async () => {
     const release = buildValidRelease();
-    release.primaryLanguage = undefined as never;
-    release.coverArtUrl = undefined as never;
-    release.pLine = null;
-    const { service, releaseRepository } = setup(release);
+    release.title = '';
+    release.coverArtUrl = undefined;
+    const { service, releaseRepository, defaults } = setup(release);
 
     const result = await service.validateRelease(RELEASE_ID, USER);
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toEqual(
+    expect(result.issues).toEqual(
       expect.arrayContaining([
-        'Primary language is required',
-        'Cover art is required',
-        'P-line (year and owner) is required',
+        expect.objectContaining({ section: 'details', field: 'title', code: 'title.missing' }),
+        expect.objectContaining({ section: 'music', field: 'coverArt', code: 'cover.missing' }),
       ]),
     );
+    expect(result.errors).toHaveLength(2);
+    expect(defaults.applyBeforeSubmit).not.toHaveBeenCalled();
     expect(releaseRepository.save).not.toHaveBeenCalled();
   });
 
-  it('rejects cover art that is too small or not square', async () => {
-    const release = buildValidRelease();
-    release.coverArtWidth = 1400;
-    release.coverArtHeight = 1500;
-    const { service } = setup(release);
-
-    const { errors } = await service.validateRelease(RELEASE_ID, USER);
-
-    expect(errors).toEqual(
-      expect.arrayContaining([
-        'Cover art must be at least 3000x3000 pixels',
-        'Cover art must have a square aspect ratio',
-      ]),
-    );
-  });
-
-  it('enforces date ordering', async () => {
-    const release = buildValidRelease();
-    release.digitalReleaseDate = futureDate(10) as never;
-    release.preorderDate = futureDate(20) as never;
-    release.originalReleaseDate = futureDate(30) as never;
-    const { service } = setup(release);
-
-    const { errors } = await service.validateRelease(RELEASE_ID, USER);
-
-    expect(errors).toEqual(
-      expect.arrayContaining([
-        'Preorder date must be before the digital release date',
-        'Original release date must not be after the digital release date',
-      ]),
-    );
-  });
-
-  it('requires the digital release date to be in the future', async () => {
-    const release = buildValidRelease();
-    release.originalReleaseDate = '2020-01-01' as never;
-    release.digitalReleaseDate = '2020-01-01' as never;
-    const { service } = setup(release);
-
-    const { errors } = await service.validateRelease(RELEASE_ID, USER);
-
-    expect(errors).toContain('Digital release date must be in the future');
-  });
-
-  it('enforces the track count for the release type', async () => {
-    const release = buildValidRelease();
-    release.type = ReleaseType.EP;
-    const { service } = setup(release);
-
-    const { errors } = await service.validateRelease(RELEASE_ID, USER);
-
-    expect(errors).toContain('A ep must have at least 4 track(s), but has 1');
-  });
-
-  it('requires writer credits, rights and a primary artist', async () => {
-    const release = buildValidRelease();
-    (release.tracks[0] as { trackContributors: unknown[] }).trackContributors = [];
-    const { service, releaseContributorRepository, trackRightsControllerRepository } = setup(release);
-    releaseContributorRepository.findOne.mockResolvedValue(null);
-    trackRightsControllerRepository.exist.mockResolvedValue(false);
-
-    const { errors } = await service.validateRelease(RELEASE_ID, USER);
-
-    expect(errors).toEqual(
-      expect.arrayContaining([
-        'Track "Intro" must have at least one songwriter, composer, or lyricist',
-        'Track "Intro" must have at least one rights controller with MAKING_AVAILABLE_RIGHT',
-        'At least one primary artist contributor is required',
-      ]),
-    );
-  });
-
-  it('requires a deal covering every selected store', async () => {
-    const { service, dealRepository } = setup(buildValidRelease());
-    dealRepository.find.mockResolvedValue([
-      { storeId: 'another-store', territories: [], excludedTerritories: [] },
+  it('reports a release that defaults could not finish instead of submitting it', async () => {
+    const { service, readiness, releaseRepository } = setup(buildValidRelease());
+    readiness.assertComplete.mockResolvedValue([
+      { section: 'system', field: 'pLine', code: 'pLine.missing', message: 'The ℗ line is not set.', severity: 'error' },
     ]);
 
-    const { errors } = await service.validateRelease(RELEASE_ID, USER);
+    const result = await service.submitRelease(RELEASE_ID, USER, SUBMIT);
 
-    expect(errors).toContain(
-      'No active deal covers store "Spotify" (add a global deal or a deal for this store)',
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual(['The ℗ line is not set.']);
+    expect(releaseRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('refuses to submit without the rights confirmation', async () => {
+    const { service, releaseRepository } = setup(buildValidRelease());
+
+    await expect(service.submitRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.submitRelease(RELEASE_ID, USER, { rightsConfirmed: false }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(releaseRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('records the confirmation, assigns codes and validates the tracks on submit', async () => {
+    const { service, identifiers, releaseRepository } = setup(buildValidRelease());
+
+    const result = await service.submitRelease(RELEASE_ID, USER, SUBMIT);
+
+    expect(result.release?.rightsConfirmedAt).toBeInstanceOf(Date);
+    expect(result.release?.rightsConfirmedById).toBe(USER.id);
+    expect(result.release?.agreementVersion).toBe(ARTIST_AGREEMENT_VERSION);
+    expect(identifiers.assignUpc).toHaveBeenCalled();
+    expect(identifiers.assignIsrcs).toHaveBeenCalled();
+    expect(releaseRepository.update).toHaveBeenCalledWith(
+      { releaseId: RELEASE_ID },
+      { status: TrackStatus.VALIDATED },
     );
+  });
+
+  it('creates a draft from an empty body', async () => {
+    const { service, releaseRepository, defaults } = setup(buildValidRelease());
+    (releaseRepository as never as { create: jest.Mock }).create = jest
+      .fn()
+      .mockImplementation((value: Release) => value);
+
+    const created = await service.createRelease({}, USER.id);
+
+    expect(created).toEqual(
+      expect.objectContaining({ title: '', type: ReleaseType.SINGLE, createdById: USER.id }),
+    );
+    expect(created.upc).toBeUndefined();
+    expect(defaults.applyAtCreation).toHaveBeenCalled();
   });
 });
 
-/** A release waiting for review, with the notification email stubbed out. */
 const setupInReview = () => {
   const release = buildValidRelease();
   release.status = ReleaseStatus.REVIEW;
@@ -239,7 +252,7 @@ describe('ReleaseService review transitions', () => {
     release.title = '';
     const { service, releaseRepository } = setup(release);
 
-    const result = await service.submitRelease(RELEASE_ID, USER);
+    const result = await service.submitRelease(RELEASE_ID, USER, SUBMIT);
 
     expect(result.valid).toBe(false);
     expect(releaseRepository.save).not.toHaveBeenCalled();
@@ -249,7 +262,7 @@ describe('ReleaseService review transitions', () => {
   it('moves a valid release to REVIEW on submit', async () => {
     const { service, releaseRepository } = setup(buildValidRelease());
 
-    const result = await service.submitRelease(RELEASE_ID, USER);
+    const result = await service.submitRelease(RELEASE_ID, USER, SUBMIT);
 
     expect(result.valid).toBe(true);
     expect(releaseRepository.save).toHaveBeenCalledWith(
@@ -344,7 +357,7 @@ describe('ReleaseService review transitions', () => {
     release.status = status;
     const { service, releaseRepository } = setup(release);
 
-    await expect(service.submitRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.submitRelease(RELEASE_ID, USER, SUBMIT)).rejects.toBeInstanceOf(ConflictException);
     expect(releaseRepository.save).not.toHaveBeenCalled();
   });
 
@@ -362,7 +375,7 @@ describe('ReleaseService review transitions', () => {
     release.status = ReleaseStatus.VALIDATED;
     const { service } = setup(release);
 
-    const result = await service.submitRelease(RELEASE_ID, USER);
+    const result = await service.submitRelease(RELEASE_ID, USER, SUBMIT);
 
     expect(result.release?.status).toBe(ReleaseStatus.REVIEW);
     expect(result.release?.submittedById).toBe(USER.id);

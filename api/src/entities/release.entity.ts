@@ -5,7 +5,6 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
-  Unique,
 } from "typeorm";
 import { AbstractEntity } from "./abstract.entity";
 import type { User } from "./user.entity";
@@ -23,20 +22,14 @@ import {
   ReleaseRightsLine,
   ReleaseStatus,
   ReleaseType,
+  ReleaseTerritoryMode,
 } from "../constants/release.constants";
 
 @Entity("releases")
-@Unique([
-  "title",
-  "digitalReleaseDate",
-  "originalReleaseDate",
-  "preorderDate",
-  "productionYear",
-  "version",
-])
 export class Release extends AbstractEntity {
   // TITLE
-  @Column({ name: "title", type: "varchar", length: 500, nullable: false })
+  // TITLE (empty until the artist names a new draft)
+  @Column({ name: "title", type: "varchar", length: 500, nullable: false, default: "" })
   title!: string;
 
   // UPC
@@ -170,6 +163,36 @@ export class Release extends AbstractEntity {
     default: () => "'[]'",
   })
   territories?: string[];
+
+  // TERRITORY MODE (how `territories` is read; worldwide stores no list)
+  @Column({
+    name: "territory_mode",
+    type: "enum",
+    enum: ReleaseTerritoryMode,
+    nullable: false,
+    default: ReleaseTerritoryMode.WORLDWIDE,
+  })
+  territoryMode!: ReleaseTerritoryMode;
+
+  // AUTO ADD NEW STORES (send to every store, and to stores added later)
+  @Column({ name: "auto_add_new_stores", type: "boolean", nullable: false, default: true })
+  autoAddNewStores!: boolean;
+
+  // RELEASE ASAP (the date is set from the lead time when the release is submitted)
+  @Column({ name: "release_asap", type: "boolean", nullable: false, default: true })
+  releaseAsap!: boolean;
+
+  // RIGHTS CONFIRMED AT (the submitter's tick on the review step)
+  @Column({ name: "rights_confirmed_at", type: "timestamp", nullable: true })
+  rightsConfirmedAt?: Date;
+
+  // RIGHTS CONFIRMED BY ID
+  @Column({ name: "rights_confirmed_by_id", type: "uuid", nullable: true })
+  rightsConfirmedById?: UUID;
+
+  // AGREEMENT VERSION (the artist agreement the rights were confirmed under)
+  @Column({ name: "agreement_version", type: "varchar", length: 32, nullable: true })
+  agreementVersion?: string;
 
   // TRACKS
   @OneToMany(() => Track, (track) => track.release)

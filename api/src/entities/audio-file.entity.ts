@@ -45,6 +45,22 @@ export class AudioFile extends AbstractEntity {
   @Column({ name: "checksum_sha256", type: "char", length: 64, nullable: true })
   checksumSha256?: string;
 
+  // CHECKSUM MD5 (several stores ask for it in the delivery manifest)
+  @Column({ name: "checksum_md5", type: "char", length: 32, nullable: true })
+  checksumMd5?: string;
+
+  // ORIGINAL FILE NAME (as the uploader named it)
+  @Column({ name: "original_filename", type: "varchar", length: 512, nullable: true })
+  originalFilename?: string;
+
+  // PROBED AT (when the server last read the file itself)
+  @Column({ name: "probed_at", type: "timestamptz", nullable: true })
+  probedAt?: Date;
+
+  // PROBE ERROR (why the server could not read the file)
+  @Column({ name: "probe_error", type: "varchar", length: 500, nullable: true })
+  probeError?: string;
+
   // SAMPLE RATE
   @Column({ name: "sample_rate", type: "integer", nullable: true })
   sampleRate?: number;

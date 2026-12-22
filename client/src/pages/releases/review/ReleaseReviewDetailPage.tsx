@@ -29,6 +29,7 @@ import PreviewLabelsSection from "../wizard-steps/preview/PreviewLabelsSection";
 import PreviewRelatedReleasesSection from "../wizard-steps/preview/PreviewRelatedReleasesSection";
 import PreviewTerritoryDetailsSection from "../wizard-steps/preview/PreviewTerritoryDetailsSection";
 import PreviewStoresSection from "../wizard-steps/preview/PreviewStoresSection";
+import PreviewDealsSection from "../wizard-steps/preview/PreviewDealsSection";
 
 const ReleaseReviewDetailPage = () => {
   const dispatch = useAppDispatch();
@@ -192,7 +193,11 @@ const ReleaseReviewDetailPage = () => {
                   release={release}
                   contributors={releaseContributors}
                 />
-                <PreviewTerritoriesSection territories={release.territories ?? []} />
+                <PreviewTerritoriesSection
+                  territories={release.territories ?? []}
+                  mode={release.territoryMode}
+                />
+                <PreviewDealsSection releaseId={release.id} />
                 <PreviewLabelsSection releaseId={release.id} />
                 <PreviewRelatedReleasesSection releaseId={release.id} />
                 <PreviewTerritoryDetailsSection releaseId={release.id} />

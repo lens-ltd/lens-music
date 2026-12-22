@@ -11,7 +11,6 @@ import UserDashboard from "./pages/dashboard/UserDashboard";
 import AuthenticatedRoutes from "./outlets/AuthenticatedRoutes";
 import ListLabels from "./pages/labels/ListLabels";
 import ReleasesPage from "./pages/releases/ReleasesPage";
-import CreateRelase from "./pages/releases/CreateRelase";
 import LandingPage from "./pages/landing/LandingPage";
 import ListLyrics from "./pages/lyrics/ListLyrics";
 import CreateLyrics from "./pages/lyrics/CreateLyrics";
@@ -31,6 +30,7 @@ import RoleDetailsPage from "./pages/roles/RoleDetailsPage";
 import EditRolePage from "./pages/roles/EditRolePage";
 import ReleaseWizardPage from "./pages/releases/ReleaseWizardPage";
 import ReleaseDetailsPage from "./pages/releases/ReleaseDetailsPage";
+import ReleaseSubmittedPage from "./pages/releases/ReleaseSubmittedPage";
 import ContributorsPage from "./pages/contributors/ContributorsPage";
 import CreateContributorPage from "./pages/contributors/CreateContributorPage";
 import UpdateContributorPage from "./pages/contributors/UpdateContributorPage";
@@ -334,6 +334,10 @@ const Router = () => {
               element={withSeo(<ReleaseWizardPage />, routeSeo.releaseWizard)}
             />
             <Route
+              path=":id/submitted"
+              element={withSeo(<ReleaseSubmittedPage />, routeSeo.releaseDetails)}
+            />
+            <Route
               path=":id/manage-tracks/:trackId"
               element={withSeo(<ManageReleaseTrack />, routeSeo.manageTrack)}
             />
@@ -452,7 +456,6 @@ const Router = () => {
           element={withSeo(<NotFoundPage />, routeSeo.notFound)}
         />
       </Routes>
-      <CreateRelase />
     </>
   );
 };

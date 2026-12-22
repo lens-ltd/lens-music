@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Release } from '../../entities/release.entity';
 import { EmailService } from '../email/email.service';
 import { RejectReleaseDto } from './dto/reject-release.dto';
@@ -15,7 +15,7 @@ import { ReleaseContributor } from '../../entities/release-contributor.entity';
 import { ReleaseGenre } from '../../entities/release-genre.entity';
 import { ReleaseLabel } from '../../entities/release-label.entity';
 import { Genre } from '../../entities/genre.entity';
-import { TrackStatus } from '../../entities/track.entity';
+import { Track, TrackStatus } from '../../entities/track.entity';
 import { CreateReleaseDto } from './dto/create-release.dto';
 import { UUID } from '../../types/common.types';
 import {
@@ -47,6 +47,30 @@ import { RightType } from '../../constants/ddex.constants';
 import { BinaryLike, createHash } from 'crypto';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
 import { canTransition, describeReleaseStatus, transition } from './release-transitions';
+import { IdentifiersService } from '../identifiers/identifiers.service';
+import { earliestReleaseDate, ReleaseDefaultsService } from './release-defaults.service';
+import {
+  ReadinessIssue,
+  ReleaseReadiness,
+  ReleaseReadinessService,
+} from './release-readiness.service';
+import { ReleaseSaveService } from './release-save.service';
+import { CreateDraftReleaseDto, SaveReleaseDto } from './dto/save-release.dto';
+import { ARTIST_AGREEMENT_VERSION } from '../../constants/release.constants';
+
+export interface ReleaseCheckResult {
+  valid: boolean;
+  /** The messages of `issues` that block, for clients that only show text. */
+  errors: string[];
+  issues: ReadinessIssue[];
+  release?: Release;
+}
+
+class ReleaseIncompleteError extends Error {
+  constructor(readonly issues: ReadinessIssue[]) {
+    super('Release is incomplete after defaults');
+  }
+}
 
 @Injectable()
 export class ReleaseService {
@@ -70,20 +94,67 @@ export class ReleaseService {
     private readonly cloudinaryImageUploaderService: CloudinaryImageUploaderService,
     private readonly emailService: EmailService,
     private readonly catalogAccess: CatalogAccessService,
+    private readonly dataSource: DataSource,
+    private readonly defaults: ReleaseDefaultsService,
+    private readonly readiness: ReleaseReadinessService,
+    private readonly saver: ReleaseSaveService,
+    private readonly identifiers: IdentifiersService,
   ) { }
 
   private readonly logger = new Logger(ReleaseService.name);
 
-  async createRelease(dto: CreateReleaseDto, userId: UUID): Promise<Release> {
-    const release = this.releaseRepository.create({
-      title: dto.title,
-      type: dto.type,
-      createdById: userId,
-      catalogNumber: generateCatalogNumber(),
-      upc: generateCatalogNumber(6, 'UPC'),
+  /**
+   * Starts a draft. Nothing is required: the wizard creates the release
+   * first and the artist fills it in. Main artist, genre, language and label
+   * come from the user's previous release.
+   */
+  async createRelease(
+    dto: CreateReleaseDto | CreateDraftReleaseDto,
+    userId: UUID,
+  ): Promise<Release> {
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(Release);
+      const release = await repository.save(
+        repository.create({
+          title: dto.title?.trim() ?? '',
+          type: dto.type ?? ReleaseType.SINGLE,
+          createdById: userId,
+          catalogNumber: generateCatalogNumber(),
+        }),
+      );
+      await this.defaults.applyAtCreation(release, userId, manager);
+      return release;
     });
+  }
 
-    return this.releaseRepository.save(release);
+  /** The wizard's one save (WIZ-31): everything in the body, or nothing. */
+  async saveRelease(id: UUID, dto: SaveReleaseDto, user: AuthUser): Promise<Release> {
+    await this.getAuthorizedRelease(id, user);
+    await this.dataSource.transaction(async (manager) => {
+      const release = await manager.getRepository(Release).findOneOrFail({ where: { id } });
+      await this.saver.save(release, dto, user.id, manager);
+    });
+    return this.releaseRepository.findOneOrFail({ where: { id } });
+  }
+
+  /** What is still missing before this release can be submitted (WIZ-32). */
+  async getReadiness(
+    id: UUID,
+    user: AuthUser,
+  ): Promise<ReleaseReadiness & { leadTimeDays: number; earliestReleaseDate: string }> {
+    await this.catalogAccess.assertCanReadRelease(id, user);
+    const { issues, ready, progress } = await this.readiness.evaluate(
+      id,
+      this.dataSource.manager,
+      { leadTimeDays: this.defaults.leadTimeDays },
+    );
+    return {
+      ready,
+      issues,
+      progress,
+      leadTimeDays: this.defaults.leadTimeDays,
+      earliestReleaseDate: earliestReleaseDate(new Date(), this.defaults.leadTimeDays),
+    };
   }
 
   async updateOverview(
@@ -189,10 +260,7 @@ export class ReleaseService {
     await this.releaseRepository.softDelete(id);
   }
 
-  async validateRelease(
-    id: UUID,
-    user: AuthUser,
-  ): Promise<{ valid: boolean; errors: string[]; release?: Release }> {
+  async validateRelease(id: UUID, user: AuthUser): Promise<ReleaseCheckResult> {
     const current = await this.catalogAccess.assertCanWriteRelease(id, user, {
       allowLocked: true,
     });
@@ -206,23 +274,28 @@ export class ReleaseService {
       );
     }
 
-    const { release, errors } = await this.validateReleaseContent(id);
-
-    if (errors.length === 0) {
-      if (release.status !== ReleaseStatus.VALIDATED) {
-        transition(release, ReleaseStatus.VALIDATED, user);
-      }
-      const savedRelease = await this.releaseRepository.save(release);
-      return { valid: true, errors, release: savedRelease };
-    }
-
-    return { valid: false, errors };
+    return this.runCheck((manager) =>
+      this.completeAndCheck(id, manager).then(async (check) => {
+        if (!check.valid) return check;
+        const release = await manager.getRepository(Release).findOneOrFail({ where: { id } });
+        if (release.status !== ReleaseStatus.VALIDATED) {
+          transition(release, ReleaseStatus.VALIDATED, user);
+        }
+        return { ...check, release: await manager.getRepository(Release).save(release) };
+      }),
+    );
   }
 
+  /**
+   * Sends a release to review. In one transaction: the artist's inputs are
+   * checked, everything else is filled in, codes are assigned where Lens has
+   * them to give, and the tracks and the release change status together.
+   */
   async submitRelease(
     id: UUID,
     user: AuthUser,
-  ): Promise<{ valid: boolean; errors: string[]; release?: Release }> {
+    options: { rightsConfirmed?: boolean } = {},
+  ): Promise<ReleaseCheckResult> {
     const current = await this.catalogAccess.assertCanWriteRelease(id, user, {
       allowLocked: true,
     });
@@ -231,18 +304,88 @@ export class ReleaseService {
         `This release is ${describeReleaseStatus(current.status)} and cannot be submitted again`,
       );
     }
+    if (options.rightsConfirmed !== true && !current.rightsConfirmedAt) {
+      throw new BadRequestException(
+        'Confirm that you own or control the rights to this release before you submit it',
+      );
+    }
 
-    const { release, errors } = await this.validateReleaseContent(id);
+    return this.runCheck(async (manager) => {
+      const check = await this.completeAndCheck(id, manager);
+      if (!check.valid) return check;
 
-    if (errors.length === 0) {
+      const releases = manager.getRepository(Release);
+      const release = await releases.findOneOrFail({
+        where: { id },
+        relations: { tracks: true },
+      });
+      const tracks = release.tracks ?? [];
+      await this.identifiers.assignUpc(release, manager);
+      await this.identifiers.assignIsrcs(
+        tracks,
+        new Date(release.originalReleaseDate ?? release.digitalReleaseDate ?? Date.now()),
+        manager,
+      );
+      await manager
+        .getRepository(Track)
+        .update({ releaseId: id }, { status: TrackStatus.VALIDATED });
+
       transition(release, ReleaseStatus.REVIEW, user);
       release.submittedById = user.id;
       release.submittedAt = new Date();
-      const savedRelease = await this.releaseRepository.save(release);
-      return { valid: true, errors, release: savedRelease };
-    }
+      if (options.rightsConfirmed === true) {
+        release.rightsConfirmedAt = new Date();
+        release.rightsConfirmedById = user.id;
+        release.agreementVersion = ARTIST_AGREEMENT_VERSION;
+      }
+      const { tracks: _tracks, ...columns } = release;
+      const saved = await releases.save(columns as Release);
+      return { ...check, release: saved };
+    });
+  }
 
-    return { valid: false, errors };
+  /** Runs a check in a transaction; a release defaults cannot finish rolls back. */
+  private async runCheck(
+    work: (manager: EntityManager) => Promise<ReleaseCheckResult>,
+  ): Promise<ReleaseCheckResult> {
+    try {
+      return await this.dataSource.transaction(work);
+    } catch (error) {
+      if (error instanceof ReleaseIncompleteError) {
+        this.logger.warn(
+          `Defaults left a release incomplete: ${error.issues.map((i) => i.code).join(', ')}`,
+        );
+        return {
+          valid: false,
+          issues: error.issues,
+          errors: error.issues.map((issue) => issue.message),
+        };
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Checks what the artist gave, then fills in the rest and checks that too.
+   * When the artist's part has errors nothing is written.
+   */
+  private async completeAndCheck(
+    id: UUID,
+    manager: EntityManager,
+  ): Promise<ReleaseCheckResult> {
+    const options = { leadTimeDays: this.defaults.leadTimeDays };
+    const artist = await this.readiness.evaluate(id, manager, options);
+    const blocking = artist.issues.filter((issue) => issue.severity === 'error');
+    if (blocking.length > 0) {
+      return { valid: false, issues: artist.issues, errors: blocking.map((i) => i.message) };
+    }
+    await this.defaults.applyBeforeSubmit(id, manager);
+    const system = await this.readiness.assertComplete(id, manager);
+    if (system.length > 0) {
+      // Defaults could not finish the release: undo them and say why.
+      throw new ReleaseIncompleteError(system);
+    }
+    return { valid: true, issues: artist.issues, errors: [] };
   }
 
   async approveRelease(id: UUID, user: AuthUser): Promise<Release> {
@@ -264,7 +407,7 @@ export class ReleaseService {
       );
     }
     // The release may have been edited in review; approve only what is valid now.
-    const { errors } = await this.validateReleaseContent(id);
+    const errors = await this.blockingIssuesInReview(id);
     if (errors.length > 0) {
       throw new BadRequestException({
         message: 'This release no longer passes validation and cannot be approved',
@@ -412,270 +555,20 @@ export class ReleaseService {
     return this.catalogAccess.assertCanWriteRelease(id, user);
   }
 
-  private static readonly WRITING_ROLES = [
-    ContributorRole.SONGWRITER,
-    ContributorRole.COMPOSER,
-    ContributorRole.LYRICIST,
-  ];
-
-  /** Runs every content rule. Callers check access and status first. */
-  private async validateReleaseContent(
-    id: UUID,
-  ): Promise<{ release: Release; errors: string[] }> {
-    const release = await this.releaseRepository.findOne({
-      where: { id },
-      relations: {
-        tracks: { audioFiles: true, trackContributors: { contributor: true } },
-        genres: { genre: true },
-        releaseStores: { store: true },
-        releaseLabels: { label: true },
-      },
+  /**
+   * A release in review may have been edited by an admin; it is approved
+   * only if it still holds. The date is not rechecked: time passing in the
+   * queue is not the artist's error.
+   */
+  private async blockingIssuesInReview(id: UUID): Promise<string[]> {
+    const manager = this.dataSource.manager;
+    const artist = await this.readiness.evaluate(id, manager, {
+      leadTimeDays: this.defaults.leadTimeDays,
     });
-
-    if (!release) {
-      throw new NotFoundException('Release not found');
-    }
-
-    const errors: string[] = [];
-
-    // --- Basic metadata ---
-    if (!release.title) {
-      errors.push('Title is required');
-    }
-
-    if (!release.type) {
-      errors.push('Release type is required');
-    }
-
-    if (!release.primaryLanguage) {
-      errors.push('Primary language is required');
-    } else if (!isValidIso639Language(release.primaryLanguage)) {
-      errors.push('Primary language must be a valid ISO 639-1 language code');
-    }
-
-    if (!release.metadataLanguage) {
-      errors.push('Metadata language is required');
-    } else if (!isValidIso639Language(release.metadataLanguage)) {
-      errors.push('Metadata language must be a valid ISO 639-1 language code');
-    }
-
-    if (!release.cLine?.year || !release.cLine?.owner) {
-      errors.push('C-line (year and owner) is required');
-    }
-
-    if (!release.pLine?.year || !release.pLine?.owner) {
-      errors.push('P-line (year and owner) is required');
-    }
-
-    // --- Cover art ---
-    if (!release.coverArtUrl) {
-      errors.push('Cover art is required');
-    }
-
-    if (!release.coverArtWidth || !release.coverArtHeight) {
-      errors.push('Cover art dimensions are required');
-    } else {
-      if (
-        release.coverArtWidth < ReleaseService.MIN_COVER_ART_DIMENSION
-        || release.coverArtHeight < ReleaseService.MIN_COVER_ART_DIMENSION
-      ) {
-        errors.push('Cover art must be at least 3000x3000 pixels');
-      }
-
-      if (release.coverArtWidth !== release.coverArtHeight) {
-        errors.push('Cover art must have a square aspect ratio');
-      }
-    }
-
-    if (release.coverArtUrl) {
-      const coverArtLower = release.coverArtUrl.toLowerCase();
-      const hasValidFormat =
-        coverArtLower.includes('.jpg') ||
-        coverArtLower.includes('.jpeg') ||
-        coverArtLower.includes('.png');
-      if (!hasValidFormat) {
-        errors.push('Cover art must be in JPEG or PNG format');
-      }
-    }
-
-    // --- Dates ---
-    if (!release.originalReleaseDate) {
-      errors.push('Original release date is required');
-    }
-
-    if (!release.digitalReleaseDate) {
-      errors.push('Digital release date is required');
-    }
-
-    if (release.digitalReleaseDate) {
-      const digitalDate = new Date(release.digitalReleaseDate);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      if (digitalDate <= today) {
-        errors.push('Digital release date must be in the future');
-      }
-    }
-
-    if (release.preorderDate && release.digitalReleaseDate) {
-      const preorderDate = new Date(release.preorderDate);
-      const digitalDate = new Date(release.digitalReleaseDate);
-
-      if (preorderDate >= digitalDate) {
-        errors.push('Preorder date must be before the digital release date');
-      }
-    }
-
-    if (release.originalReleaseDate && release.digitalReleaseDate) {
-      const originalDate = new Date(release.originalReleaseDate);
-      const digitalDate = new Date(release.digitalReleaseDate);
-
-      if (originalDate > digitalDate) {
-        errors.push('Original release date must not be after the digital release date');
-      }
-    }
-
-    if (!release.productionYear) {
-      errors.push('Production year is required');
-    }
-
-    // --- Territories & Stores ---
-    if (release.territories && release.territories.length > 0) {
-      for (const territory of release.territories) {
-        if (!isValidIso3166Alpha2(territory)) {
-          errors.push(`Invalid territory code: ${territory}`);
-        }
-      }
-    }
-
-    if (!release.releaseStores || release.releaseStores.length === 0) {
-      errors.push('At least one store is required');
-    }
-
-    if (release.grid && !isValidGRid(release.grid)) {
-      errors.push('GRid format is invalid (must be 18 alphanumeric characters)');
-    }
-
-    if (!release.coverArtChecksumSha256) {
-      errors.push('Cover art checksum is required');
-    }
-
-    if (release.coverArtUrl && release.coverArtFileSizeBytes == null) {
-      errors.push('Cover art file size is required');
-    }
-
-    // --- Tracks ---
-    if (!release.tracks || release.tracks.length === 0) {
-      errors.push('At least one track is required');
-    } else {
-      // Track count validation per release type
-      if (release.type) {
-        const limits = RELEASE_TYPE_TRACK_LIMITS[release.type];
-        if (limits) {
-          const trackCount = release.tracks.length;
-          if (trackCount < limits.min) {
-            errors.push(
-              `A ${release.type.toLowerCase()} must have at least ${limits.min} track(s), but has ${trackCount}`,
-            );
-          }
-          if (trackCount > limits.max) {
-            errors.push(
-              `A ${release.type.toLowerCase()} must have at most ${limits.max} track(s), but has ${trackCount}`,
-            );
-          }
-        }
-      }
-
-      for (const track of release.tracks) {
-        if (track.status !== TrackStatus.VALIDATED) {
-          errors.push(`Track "${track.title}" is not validated`);
-        }
-
-        // Songwriter/Composer/Lyricist required per track
-        const trackContributors = track.trackContributors || [];
-        const hasWritingCredit = trackContributors.some((tc) =>
-          ReleaseService.WRITING_ROLES.includes(tc.role),
-        );
-        if (!hasWritingCredit) {
-          errors.push(
-            `Track "${track.title}" must have at least one songwriter, composer, or lyricist`,
-          );
-        }
-
-        const hasMakingAvailableRight = await this.trackRightsControllerRepository.exist({
-          where: {
-            trackId: track.id,
-            rightType: RightType.MAKING_AVAILABLE_RIGHT,
-          },
-        });
-
-        if (!hasMakingAvailableRight) {
-          errors.push(
-            `Track "${track.title}" must have at least one rights controller with MAKING_AVAILABLE_RIGHT`,
-          );
-        }
-      }
-
-      // Parental advisory auto-derivation
-      const hasExplicitTrack = release.tracks.some(
-        (track) => track.parentalAdvisory === ReleaseParentalAdvisory.EXPLICIT,
-      );
-      if (
-        hasExplicitTrack &&
-        release.parentalAdvisory !== ReleaseParentalAdvisory.EXPLICIT
-      ) {
-        errors.push(
-          'Release must be marked as Explicit because it contains explicit tracks',
-        );
-      }
-    }
-
-    // --- Contributors ---
-    const primaryArtist = await this.releaseContributorRepository.findOne({
-      where: { releaseId: id, role: ContributorRole.PRIMARY_ARTIST },
-    });
-
-    if (!primaryArtist) {
-      errors.push('At least one primary artist contributor is required');
-    }
-
-    // --- Genres ---
-    const hasPrimaryGenre = (release.genres || []).some(
-      (releaseGenre) => releaseGenre.type === ReleaseGenreType.PRIMARY,
-    );
-
-    if (!hasPrimaryGenre) {
-      errors.push('A primary genre is required');
-    }
-
-    const deals = await this.dealRepository.find({
-      where: { releaseId: id, isActive: true },
-    });
-
-    if (deals.length === 0) {
-      errors.push('At least one active deal is required');
-    } else {
-      for (const deal of deals) {
-        const allTerritories = [...(deal.territories || []), ...(deal.excludedTerritories || [])];
-        for (const territory of allTerritories) {
-          if (!isValidIso3166Alpha2(territory)) {
-            errors.push(`Invalid deal territory code: ${territory}`);
-          }
-        }
-      }
-      if (release.releaseStores?.length) {
-        for (const rs of release.releaseStores) {
-          if (!releaseStoreHasDealCoverage(rs.storeId, deals)) {
-            const storeName = rs.store?.name ?? rs.storeId;
-            errors.push(
-              `No active deal covers store "${storeName}" (add a global deal or a deal for this store)`,
-            );
-          }
-        }
-      }
-    }
-
-    return { release, errors };
+    const system = await this.readiness.assertComplete(id, manager);
+    return [...artist.issues, ...system]
+      .filter((issue) => issue.severity === 'error' && issue.code !== 'releaseDate.past')
+      .map((issue) => issue.message);
   }
 
   private resetValidatedReleaseToDraft(release: Release): void {
