@@ -6,10 +6,12 @@ import { ReleaseDeliveryStatus } from '../../constants/store.constants';
 import { Release } from '../../entities/release.entity';
 import { ReleaseStore } from '../../entities/release-store.entity';
 import { Track } from '../../entities/track.entity';
+import { User } from '../../entities/user.entity';
 import { UUID } from '../../types/common.types';
 import {
   DashboardActionItemDto,
   DashboardReleaseDto,
+  DashboardReviewQueueDto,
   DashboardSummaryDto,
 } from './dto/dashboard-summary.dto';
 
@@ -41,7 +43,16 @@ export class DashboardService {
     private readonly releaseStoreRepository: Repository<ReleaseStore>,
   ) {}
 
-  async getSummary(userId: UUID): Promise<DashboardSummaryDto> {
+  /**
+   * The signed-in user's own catalogue, or the whole platform for someone who
+   * manages every release. The platform view also carries the review queue.
+   */
+  async getSummary(
+    userId: UUID,
+    options: { platform?: boolean } = {},
+  ): Promise<DashboardSummaryDto> {
+    const platform = Boolean(options.platform);
+    const { ownerClause, ownerParams } = this.ownerScope(userId, platform);
     const today = new Date();
     const upcomingEnd = new Date(today);
     upcomingEnd.setUTCDate(upcomingEnd.getUTCDate() + 30);
@@ -57,6 +68,7 @@ export class DashboardService {
       recentReleaseRows,
       reviewFeedbackRows,
       failedDeliveryRows,
+      reviewQueue,
     ] = await Promise.all([
       this.releaseRepository
         .createQueryBuilder('release')
@@ -71,7 +83,7 @@ export class DashboardService {
           )`,
           'upcomingReleases',
         )
-        .where('release.createdById = :userId', { userId })
+        .where(ownerClause, ownerParams)
         .setParameters({
           liveStatus: ReleaseStatus.LIVE,
           todayDate,
@@ -85,13 +97,13 @@ export class DashboardService {
       this.trackRepository
         .createQueryBuilder('track')
         .innerJoin('track.release', 'release')
-        .where('release.createdById = :userId', { userId })
+        .where(ownerClause, ownerParams)
         .getCount(),
       this.releaseRepository
         .createQueryBuilder('release')
         .select('release.status', 'status')
         .addSelect('COUNT(release.id)', 'count')
-        .where('release.createdById = :userId', { userId })
+        .where(ownerClause, ownerParams)
         .groupBy('release.status')
         .getRawMany<CountRow<ReleaseStatus>>(),
       this.releaseStoreRepository
@@ -99,17 +111,17 @@ export class DashboardService {
         .innerJoin('releaseStore.release', 'release')
         .select('releaseStore.deliveryStatus', 'status')
         .addSelect('COUNT(releaseStore.id)', 'count')
-        .where('release.createdById = :userId', { userId })
+        .where(ownerClause, ownerParams)
         .groupBy('releaseStore.deliveryStatus')
         .getRawMany<CountRow<ReleaseDeliveryStatus>>(),
-      this.getRecentReleases(userId),
+      this.getRecentReleases(userId, platform),
       this.releaseRepository
         .createQueryBuilder('release')
         .select('release.id', 'releaseId')
         .addSelect('release.title', 'releaseTitle')
         .addSelect('release.reviewNotes', 'reviewNotes')
         .addSelect('release.updatedAt', 'updatedAt')
-        .where('release.createdById = :userId', { userId })
+        .where(ownerClause, ownerParams)
         .andWhere('release.status = :status', { status: ReleaseStatus.DRAFT })
         .andWhere("release.reviewNotes IS NOT NULL AND BTRIM(release.reviewNotes) <> ''")
         .orderBy('release.updatedAt', 'DESC')
@@ -127,7 +139,7 @@ export class DashboardService {
         .addSelect('release.title', 'releaseTitle')
         .addSelect('COUNT(releaseStore.id)', 'failedCount')
         .addSelect('MAX(releaseStore.updatedAt)', 'updatedAt')
-        .where('release.createdById = :userId', { userId })
+        .where(ownerClause, ownerParams)
         .andWhere('releaseStore.deliveryStatus = :status', {
           status: ReleaseDeliveryStatus.FAILED,
         })
@@ -141,6 +153,7 @@ export class DashboardService {
           failedCount: string;
           updatedAt: Date | string;
         }>(),
+      platform ? this.getReviewQueue() : Promise.resolve(null),
     ]);
 
     const releasePipeline = this.zeroFillCounts(
@@ -189,6 +202,8 @@ export class DashboardService {
 
     return {
       generatedAt: new Date().toISOString(),
+      scope: platform ? 'platform' : 'own',
+      reviewQueue,
       totals: {
         releases: Number(totals?.releases ?? 0),
         tracks: trackTotal,
@@ -211,7 +226,53 @@ export class DashboardService {
     };
   }
 
-  private getRecentReleases(userId: UUID): Promise<RecentReleaseRow[]> {
+  private ownerScope(userId: UUID, platform: boolean) {
+    return platform
+      ? { ownerClause: 'TRUE', ownerParams: {} }
+      : { ownerClause: 'release.createdById = :userId', ownerParams: { userId } };
+  }
+
+  private async getReviewQueue(): Promise<DashboardReviewQueueDto> {
+    const query = this.releaseRepository
+      .createQueryBuilder('release')
+      .where('release.status = :status', { status: ReleaseStatus.REVIEW });
+    const [count, rows] = await Promise.all([
+      query.clone().getCount(),
+      query
+        .clone()
+        .leftJoin(User, 'submitter', 'submitter.id = release.submittedById')
+        .select('release.id', 'releaseId')
+        .addSelect('release.title', 'releaseTitle')
+        .addSelect('submitter.name', 'submittedByName')
+        .addSelect(
+          'COALESCE(release.submittedAt, release.updatedAt)',
+          'submittedAt',
+        )
+        .orderBy('COALESCE(release.submittedAt, release.updatedAt)', 'ASC')
+        .limit(6)
+        .getRawMany<{
+          releaseId: string;
+          releaseTitle: string;
+          submittedByName: string | null;
+          submittedAt: Date | string;
+        }>(),
+    ]);
+    return {
+      count,
+      items: rows.map((row) => ({
+        releaseId: row.releaseId,
+        releaseTitle: row.releaseTitle,
+        submittedByName: row.submittedByName,
+        submittedAt: this.toIsoString(row.submittedAt),
+      })),
+    };
+  }
+
+  private getRecentReleases(
+    userId: UUID,
+    platform: boolean,
+  ): Promise<RecentReleaseRow[]> {
+    const { ownerClause, ownerParams } = this.ownerScope(userId, platform);
     return this.releaseRepository
       .createQueryBuilder('release')
       .leftJoin('release.tracks', 'track')
@@ -225,7 +286,7 @@ export class DashboardService {
       .addSelect('COUNT(DISTINCT track.id)', 'trackCount')
       .addSelect('COUNT(DISTINCT releaseStore.id)', 'storeCount')
       .addSelect('release.updatedAt', 'updatedAt')
-      .where('release.createdById = :userId', { userId })
+      .where(ownerClause, ownerParams)
       .groupBy('release.id')
       .orderBy('release.updatedAt', 'DESC')
       .limit(6)

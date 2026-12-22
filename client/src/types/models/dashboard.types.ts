@@ -24,8 +24,21 @@ export interface DashboardActionItem {
   updatedAt: string;
 }
 
+export interface DashboardReviewQueue {
+  count: number;
+  items: Array<{
+    releaseId: string;
+    releaseTitle: string;
+    submittedByName: string | null;
+    submittedAt: string;
+  }>;
+}
+
 export interface DashboardSummary {
   generatedAt: string;
+  /** `platform` when the figures cover every user's releases. */
+  scope: 'own' | 'platform';
+  reviewQueue: DashboardReviewQueue | null;
   totals: {
     releases: number;
     tracks: number;

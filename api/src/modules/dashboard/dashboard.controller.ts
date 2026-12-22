@@ -17,7 +17,11 @@ export class DashboardController {
   @Get('summary')
   @Permissions(PERMISSIONS.READ_RELEASE)
   async getSummary(@CurrentUser() user: AuthUser) {
-    const summary = await this.dashboardService.getSummary(user.id);
+    const summary = await this.dashboardService.getSummary(user.id, {
+      platform: Boolean(
+        user.permissions?.includes(PERMISSIONS.MANAGE_ALL_RELEASES),
+      ),
+    });
     return {
       message: 'Dashboard summary fetched successfully',
       data: summary,
