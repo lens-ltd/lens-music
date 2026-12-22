@@ -71,7 +71,7 @@
   "devDependencies": {
     "@nestjs/testing": "^10.4.22",
     "@testcontainers/postgresql": "^12.1.0",
-    "@types/archiver": "^8.0.0",
+    "@types/archiver": "^6.0.4",
     "@types/cors": "^2.8.17",
     "@types/jest": "^29.5.14",
     "@types/jsonwebtoken": "^9.0.6",

@@ -45,6 +45,10 @@ export const envValidationSchema = Joi.object({
   // The legal name Lens sends messages under.
   DDEX_SENDER_NAME: Joi.string().optional().allow(''),
 
+  // Where built delivery packages are kept. Defaults to a folder in the
+  // system temp directory, which does not survive a redeploy.
+  DELIVERY_PACKAGE_DIR: Joi.string().optional().allow(''),
+
   // The Lens ISRC registrant (ID-2). Without both, tracks keep the ISRC the
   // artist typed or none, and a release without codes is held before delivery.
   ISRC_COUNTRY: Joi.string().length(2).optional().allow(''),
