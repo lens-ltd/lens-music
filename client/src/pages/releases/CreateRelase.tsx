@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/i18n';
 import Button from '@/components/inputs/Button';
 import Combobox from '@/components/inputs/Combobox';
 import Input from '@/components/inputs/Input';
@@ -13,6 +14,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 const CreateRelase = () => {
+  const { t } = useI18n();
   // STATE VARIABLES
   const dispatch: AppDispatch = useDispatch();
   const { createReleaseModal } = useSelector(
@@ -58,24 +60,23 @@ const CreateRelase = () => {
     <Modal
       isOpen={createReleaseModal}
       onClose={closeModal}
-      heading="Create release"
-      className="min-w-[60vw]"
+      heading={t('pages.releases.create')}
     >
       <form
         className="w-full flex flex-col gap-4"
         onSubmit={handleSubmit(onSubmit)}
       >
-        <fieldset className="w-full grid grid-cols-2 gap-5 justify-between">
+        <fieldset className="grid w-full gap-4">
           <Controller
             name="title"
             control={control}
-            rules={{ required: 'Title is required' }}
+            rules={{ required: t('pages.releases.new.titleRequired') }}
             render={({ field }) => {
               return (
                 <Input
                   {...field}
-                  placeholder="Enter release title"
-                  label="Title"
+                  placeholder={t('pages.releases.new.titlePlaceholder')}
+                  label={t('table.title')}
                   required
                   errorMessage={errors?.title?.message}
                 />
@@ -85,13 +86,13 @@ const CreateRelase = () => {
           <Controller
             name="type"
             control={control}
-            rules={{ required: 'Please select the type' }}
+            rules={{ required: t('pages.releases.new.typeRequired') }}
             render={({ field }) => {
               return (
                 <Combobox
                   {...field}
-                  placeholder="Please select the type"
-                  label="Type"
+                  placeholder={t('pages.releases.new.typePlaceholder')}
+                  label={t('table.type')}
                   required
                   options={Object.entries(ReleaseType).map(([key, value]) => ({
                     label: capitalizeString(key),
@@ -103,8 +104,17 @@ const CreateRelase = () => {
             }}
           />
         </fieldset>
-        <Button primary submit isLoading={isLoading} className='self-end'>
-          Continue
+        <Button primary submit isLoading={isLoading} className="w-full">
+          {t('pages.releases.new.continue')}
+        </Button>
+        <Button
+          className="w-full"
+          onClick={(event) => {
+            event.preventDefault();
+            closeModal();
+          }}
+        >
+          {t('common.cancel')}
         </Button>
       </form>
     </Modal>
