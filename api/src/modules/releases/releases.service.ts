@@ -47,6 +47,7 @@ import { RightType } from '../../constants/ddex.constants';
 import { BinaryLike, createHash } from 'crypto';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
 import { canTransition, describeReleaseStatus, transition } from './release-transitions';
+import { DeliveryService } from '../delivery/delivery.service';
 import { IdentifiersService } from '../identifiers/identifiers.service';
 import { earliestReleaseDate, ReleaseDefaultsService } from './release-defaults.service';
 import {
@@ -99,6 +100,7 @@ export class ReleaseService {
     private readonly readiness: ReleaseReadinessService,
     private readonly saver: ReleaseSaveService,
     private readonly identifiers: IdentifiersService,
+    private readonly delivery: DeliveryService,
   ) { }
 
   private readonly logger = new Logger(ReleaseService.name);
@@ -238,6 +240,7 @@ export class ReleaseService {
     release.coverArtChecksumSha256 = createHash('sha256')
       .update(coverBytes)
       .digest('hex');
+    release.coverArtChecksumMd5 = createHash('md5').update(coverBytes).digest('hex');
 
     if (uploadedCoverArt.colorMode && uploadedCoverArt.colorMode.toLowerCase() !== 'rgb') {
       throw new BadRequestException('Cover art must use RGB color mode');
@@ -422,6 +425,18 @@ export class ReleaseService {
     release.lastUpdatedById = user?.id;
 
     const savedRelease = await this.releaseRepository.save(release);
+    // Approval queues the deliveries and returns; the work runs in jobs. A
+    // release that cannot be queued stays approved and is delivered by hand.
+    try {
+      const deliveries = await this.delivery.enqueueForRelease(savedRelease.id, 'RELEASE', user);
+      if (deliveries.length > 0) savedRelease.status = ReleaseStatus.DELIVERING;
+    } catch (error) {
+      this.logger.error(
+        `Release ${savedRelease.id} was approved but its delivery could not be queued: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
     await this.notifyReleaseReviewOutcome(savedRelease, 'APPROVED');
     return savedRelease;
   }
