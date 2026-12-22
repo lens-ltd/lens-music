@@ -97,6 +97,10 @@ export class Deal extends AbstractEntity {
   @Column({ name: "is_active", type: "boolean", nullable: false, default: true })
   isActive!: boolean;
 
+  // GENERATED (made from the release's settings; replaced when they change)
+  @Column({ name: "generated", type: "boolean", nullable: false, default: false })
+  generated!: boolean;
+
   /**
    * RELATIONS
    */

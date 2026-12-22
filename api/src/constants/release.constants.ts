@@ -25,6 +25,26 @@ export enum ReleaseStatus {
 }
 
 
+/** How `Release.territories` is read. */
+export enum ReleaseTerritoryMode {
+  /** Everywhere; no country list is stored. */
+  WORLDWIDE = 'WORLDWIDE',
+  /** Only the listed countries. */
+  INCLUDE = 'INCLUDE',
+  /** Everywhere except the listed countries. */
+  EXCLUDE = 'EXCLUDE',
+}
+
+/** The version of the artist agreement a submitter confirms rights under. */
+export const ARTIST_AGREEMENT_VERSION = '2026-09';
+
+/** The release type that fits a number of tracks. */
+export function releaseTypeForTrackCount(count: number): ReleaseType {
+  if (count >= 7) return ReleaseType.ALBUM;
+  if (count >= 4) return ReleaseType.EP;
+  return ReleaseType.SINGLE;
+}
+
 export enum ReleaseGenreType {
   PRIMARY = 'PRIMARY',
   SECONDARY = 'SECONDARY',

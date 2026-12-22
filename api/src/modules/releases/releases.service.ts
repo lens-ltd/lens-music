@@ -80,7 +80,6 @@ export class ReleaseService {
       type: dto.type,
       createdById: userId,
       catalogNumber: generateCatalogNumber(),
-      upc: generateCatalogNumber(6, 'UPC'),
     });
 
     return this.releaseRepository.save(release);
