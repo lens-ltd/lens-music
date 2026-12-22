@@ -1,3 +1,4 @@
+import { isValidIsrc } from '../../helpers/tracks.helper';
 import {
   BadRequestException,
   ConflictException,
@@ -216,7 +217,18 @@ export class DeliveryService {
       );
       this.generator.blockers(data, group.partner, deals).forEach(add);
     }
-    return [...issues.values()];
+    // A missing code is no blocker when Lens will assign one as the delivery
+    // is built (ensureCodes). A code that is present but wrong still is.
+    const codes = await this.identifiers.getSummary();
+    const willAssignUpc = !data.release.upc?.trim() && codes.upcs.available > 0;
+    const willAssignIsrcs =
+      codes.isrc.configured &&
+      data.tracks.every((track) => !track.isrc?.trim() || isValidIsrc(track.isrc));
+    return [...issues.values()].filter(
+      (issue) =>
+        !(issue.code === 'upc.missing' && willAssignUpc) &&
+        !(issue.code === 'isrc.missing' && willAssignIsrcs),
+    );
   }
 
   // ---------------------------------------------------------------- queueing
