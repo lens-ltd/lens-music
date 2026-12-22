@@ -1,13 +1,11 @@
 import {
   Column,
   Entity,
-  Unique,
 } from 'typeorm';
 import { countriesList } from '../constants/location.constant';
 import { AbstractEntity } from './abstract.entity';
 
 @Entity('labels')
-@Unique(['id'])
 export class Label extends AbstractEntity {
   // NAME
   @Column({ name: 'name', length: 255, type: 'varchar', nullable: false })

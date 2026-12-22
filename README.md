@@ -170,6 +170,21 @@ npm run seed
 
 This runs the seed pipeline defined in the backend package and can populate initial reference data used by the application.
 
+## Database Migrations
+
+The schema is owned by TypeORM migrations in `api/src/migrations/`; `synchronize` is off. The API applies pending migrations when it boots, and `npm run seed` applies them before seeding, so a fresh database needs no manual step.
+
+After changing an entity, from `api/`:
+
+```bash
+npm run migration:generate -- src/migrations/DescribeTheChange   # writes a migration from the entity diff
+npm run migration:run                                           # applies pending migrations
+npm run migration:revert                                        # undoes the last one
+npm run migration:show                                          # lists applied and pending
+```
+
+Read a generated migration before committing it, and never edit one that has shipped. The API also validates its environment at boot (`api/src/config/env.validation.ts`) and refuses to start when a required variable is missing.
+
 ## Project Structure
 
 ```text

@@ -1,0 +1,47 @@
+import * as Joi from 'joi';
+
+const requiredInProduction = Joi.string().when('NODE_ENV', {
+  is: 'production',
+  then: Joi.required(),
+  otherwise: Joi.optional().allow(''),
+});
+
+/**
+ * Every environment variable the API reads (OPS-2). The app refuses to boot
+ * when a required one is missing, instead of failing on the first request
+ * that needs it.
+ */
+export const envValidationSchema = Joi.object({
+  NODE_ENV: Joi.string().valid('development', 'test', 'staging', 'production').default('development'),
+  PORT: Joi.number().port().default(8080),
+  LOG_LEVEL: Joi.string().optional(),
+
+  DB_HOST: Joi.string().required(),
+  DB_PORT: Joi.number().port().default(5432),
+  DB_USER: Joi.string().required(),
+  DB_PASSWORD: Joi.string().allow('').default(''),
+  DB_NAME: Joi.string().required(),
+  DB_SSL: Joi.string().valid('true', 'false').optional(),
+
+  JWT_SECRET: Joi.string().min(8).required(),
+  APP_URL: Joi.string().uri().required(),
+  LOGO_URL: Joi.string().uri().optional().allow(''),
+
+  CLOUDINARY_CLOUD_NAME: requiredInProduction,
+  CLOUDINARY_API_KEY: requiredInProduction,
+  CLOUDINARY_API_SECRET: requiredInProduction,
+
+  RESEND_API_KEY: requiredInProduction,
+  RESEND_FROM_EMAIL: requiredInProduction,
+
+  INVITATION_EXPIRES_IN_DAYS: Joi.number().integer().positive().default(7),
+  PASSWORD_RESET_EXPIRES_IN_MINUTES: Joi.number().integer().positive().default(60),
+
+  ADMIN_EMAIL: Joi.string().email().optional().allow(''),
+
+  // The Lens DDEX party id. Optional until a DDEX recipient is onboarded
+  // (DDEX-8); without it, generating a message fails with a clear error.
+  DDEX_SENDER_DPID: Joi.string().optional().allow(''),
+});
+
+export const envValidationOptions = { allowUnknown: true, abortEarly: false };
