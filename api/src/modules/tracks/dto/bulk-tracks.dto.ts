@@ -1,0 +1,39 @@
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+export class UploadedAudioDto {
+  @IsUrl()
+  secureUrl!: string;
+
+  @IsString() @IsNotEmpty() @MaxLength(512)
+  publicId!: string;
+
+  @Type(() => Number) @IsInt() @Min(1)
+  bytes!: number;
+
+  /** The name of the file on the uploader's computer; the track title comes from it. */
+  @IsString() @IsNotEmpty() @MaxLength(512)
+  originalFilename!: string;
+
+  @IsOptional() @IsString() @MaxLength(500)
+  title?: string;
+}
+
+/** Files already uploaded to storage, in the order they should appear. */
+export class BulkCreateTracksDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100)
+  @ValidateNested({ each: true }) @Type(() => UploadedAudioDto)
+  files!: UploadedAudioDto[];
+}
