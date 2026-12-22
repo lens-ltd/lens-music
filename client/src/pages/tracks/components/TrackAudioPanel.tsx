@@ -102,7 +102,7 @@ const TrackAudioPanel = ({
           track.audioFiles.map((audioFile) => (
             <li
               key={audioFile.id}
-              className="rounded-(--radius-control) bg-(--surface) p-3"
+              className="rounded-md bg-(--surface) p-3"
             >
               <header className="flex items-start justify-between gap-3">
                 <section className="space-y-1">
@@ -139,7 +139,7 @@ const TrackAudioPanel = ({
             </li>
           ))
         ) : (
-          <li className="rounded-(--radius-control) bg-(--surface) p-3 type-body text-(--muted)">
+          <li className="rounded-md bg-(--surface) p-3 type-body text-(--muted)">
             No audio uploaded yet.
           </li>
         )}

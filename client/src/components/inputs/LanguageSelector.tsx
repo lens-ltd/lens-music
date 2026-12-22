@@ -65,7 +65,7 @@ export default function LanguageSelector({
                   aria-selected={active}
                   onClick={() => setLanguage(code)}
                   className={cn(
-                    'flex w-full items-center justify-between gap-3 rounded-(--radius-control) border px-4 py-3 text-left transition-colors duration-(--dur-state)',
+                    'flex w-full items-center justify-between gap-3 rounded-md border px-4 py-3 text-left transition-colors duration-(--dur-state)',
                     active
                       ? 'border-(--signal) bg-(--signal) text-white'
                       : 'border-(--line) bg-(--paper) text-(--ink) hover:border-(--line-hover) hover:bg-(--surface)',

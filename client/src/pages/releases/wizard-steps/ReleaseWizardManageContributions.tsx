@@ -315,7 +315,7 @@ const ReleaseWizardManageContributions = ({
                   prefixIcon={LuSearch}
                 />
                 {contributorSearchTerm?.trim()?.length > 0 && (
-                  <aside className="mt-2 animate-in fade-in duration-150 rounded-(--radius-control) bg-(--paper) shadow-(--shadow-menu)">
+                  <aside className="mt-2 animate-in fade-in duration-150 rounded-md bg-(--paper) shadow-(--shadow-menu)">
                     {isSearchingContributors || isContributorSearchPending ? (
                       <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
                         <Loader
@@ -407,7 +407,7 @@ const ReleaseWizardManageContributions = ({
             releaseContributors?.map((releaseContributor) => (
               <li
                 key={releaseContributor?.id}
-                className="flex items-start justify-between gap-3 rounded-(--radius-control) border border-(--line-soft) p-3"
+                className="flex items-start justify-between gap-3 rounded-md border border-(--line-soft) p-3"
               >
                 <section className="flex flex-col gap-0.5">
                   <p className="type-body font-normal text-(--ink)">
@@ -459,7 +459,7 @@ const ReleaseWizardManageContributions = ({
               </li>
             ))
           ) : releaseContributorsIsFetching ? (
-            <li className="rounded-(--radius-control) bg-(--surface) p-3 type-body text-(--muted)">
+            <li className="rounded-md bg-(--surface) p-3 type-body text-(--muted)">
               Loading contributors…
             </li>
           ) : releaseContributorsIsError ? (
@@ -475,7 +475,7 @@ const ReleaseWizardManageContributions = ({
               />
             </li>
           ) : (
-            <li className="rounded-(--radius-control) bg-(--surface) p-3 type-body text-(--muted)">
+            <li className="rounded-md bg-(--surface) p-3 type-body text-(--muted)">
               No contributors added yet.
             </li>
           )}

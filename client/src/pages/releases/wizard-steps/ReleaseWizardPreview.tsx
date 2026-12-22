@@ -172,7 +172,7 @@ const ReleaseWizardPreview = ({
       </header>
 
       {release.status === ReleaseStatus.DRAFT && release.reviewNotes && (
-        <aside className="rounded-(--radius-control) border border-(--line-soft) p-4">
+        <aside className="rounded-md border border-(--line-soft) p-4">
           <p className="type-body font-normal text-(--ink)">
             Changes requested by the review team
           </p>

@@ -57,7 +57,7 @@ const Navbar = ({ className, public: isPublic }: NavbarProps) => {
         } ${className ?? ''}`}
         aria-label={t('nav.main')}
       >
-        <Link to="/dashboard" className="rounded-(--radius-control)">
+        <Link to="/dashboard" className="rounded-md">
           <img src={LensLogo} alt="Lens Music" className="h-5 w-auto" />
         </Link>
 
@@ -67,7 +67,7 @@ const Navbar = ({ className, public: isPublic }: NavbarProps) => {
             <button
               type="button"
               onClick={toggleDropdown}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-(--radius-control) bg-(--paper) px-2 py-1.5 transition-colors hover:bg-(--surface)"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-(--paper) px-2 py-1.5 transition-colors hover:bg-(--surface)"
               aria-haspopup="menu"
               aria-expanded={dropdownOpen}
               aria-controls="user-menu"
@@ -119,7 +119,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
     <ul
       id="user-menu"
       role="menu"
-      className={`absolute right-0 z-10 mt-2 w-60 rounded-(--radius-control) bg-(--paper) p-1 shadow-(--shadow-menu) transition-[opacity,transform] duration-(--dur-menu) ${isOpen
+      className={`absolute right-0 z-10 mt-2 w-60 rounded-md bg-(--paper) p-1 shadow-(--shadow-menu) transition-[opacity,transform] duration-(--dur-menu) ${isOpen
         ? 'translate-y-0 opacity-100 pointer-events-auto'
         : 'translate-y-[-4px] opacity-0 pointer-events-none'
         }`}
@@ -128,7 +128,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
         <Link
           to="/profile"
           role="menuitem"
-          className="flex h-9 items-center gap-2 rounded-(--radius-control) px-2 type-body text-(--ink) transition-colors hover:bg-(--surface)"
+          className="flex h-9 items-center gap-2 rounded-md px-2 type-body text-(--ink) transition-colors hover:bg-(--surface)"
         >
           <LuUser className="size-4 text-(--muted)" aria-hidden="true" />
           {t('nav.profile')}
@@ -138,7 +138,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
         <button
           type="button"
           role="menuitem"
-          className="flex h-9 w-full items-center gap-2 rounded-(--radius-control) px-2 text-left type-body text-(--ink) transition-colors hover:bg-(--surface)"
+          className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left type-body text-(--ink) transition-colors hover:bg-(--surface)"
           onClick={() => {
             dispatch(clearSession());
             navigate('/');

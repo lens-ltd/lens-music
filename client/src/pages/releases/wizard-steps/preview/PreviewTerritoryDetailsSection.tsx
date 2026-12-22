@@ -41,7 +41,7 @@ const PreviewTerritoryDetailsSection = ({ releaseId }: { releaseId: string }) =>
               return (
                 <li
                   key={detail.id}
-                  className="rounded-(--radius-control) bg-(--surface) p-3 type-body"
+                  className="rounded-md bg-(--surface) p-3 type-body"
                 >
                   <p className="font-normal text-(--ink)">
                     {countryName}

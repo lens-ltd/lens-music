@@ -192,7 +192,7 @@ const ReleaseWizardStores = ({
         <menu className="grid grid-cols-1 gap-3">
           <label
             htmlFor="select-all-stores"
-            className="flex cursor-pointer items-center gap-2 rounded-(--radius-control) bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
+            className="flex cursor-pointer items-center gap-2 rounded-md bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
           >
             <UiInput
               type="checkbox"
@@ -218,7 +218,7 @@ const ReleaseWizardStores = ({
         </span>
       </section>
 
-      <section className="grid grid-cols-1 gap-3 rounded-(--radius-control) bg-(--surface) p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 rounded-md bg-(--surface) p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {storesIsFetching || releaseStoresIsFetching ? (
           <p className="type-body text-(--muted)">
             Loading stores...
@@ -242,7 +242,7 @@ const ReleaseWizardStores = ({
               <label
                 key={store.id}
                 htmlFor={`store-${store.id}`}
-                className="flex cursor-pointer items-center gap-2 rounded-(--radius-control) bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
+                className="flex cursor-pointer items-center gap-2 rounded-md bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
               >
                 <UiInput
                   type="checkbox"

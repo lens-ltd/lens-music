@@ -19,7 +19,7 @@ const TrackAudioSummary = ({ track }: TrackAudioSummaryProps) => {
           {audioFiles.map((audioFile) => (
             <li
               key={audioFile.id}
-              className="rounded-(--radius-control) bg-(--surface) p-3"
+              className="rounded-md bg-(--surface) p-3"
             >
               <header className="flex items-start justify-between gap-3">
                 <section className="space-y-1">

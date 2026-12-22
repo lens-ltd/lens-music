@@ -256,7 +256,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
                 prefixIcon={LuSearch}
               />
               {labelSearchTerm?.trim()?.length > 0 && (
-                <aside className="mt-2 animate-in fade-in duration-150 rounded-(--radius-control) bg-(--paper) shadow-(--shadow-menu)">
+                <aside className="mt-2 animate-in fade-in duration-150 rounded-md bg-(--paper) shadow-(--shadow-menu)">
                   {isLabelSearchPending || isSearchingLabels ? (
                     <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
                       <Loader
@@ -360,7 +360,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
               {releaseLabels.map((releaseLabel) => (
                 <li
                   key={releaseLabel.id}
-                  className="flex items-start justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3 type-body"
+                  className="flex items-start justify-between gap-3 rounded-md bg-(--surface) p-3 type-body"
                 >
                   <div className="space-y-0.5">
                     <p className="font-normal text-(--ink)">

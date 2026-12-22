@@ -497,7 +497,7 @@ const ManageReleaseTrack = () => {
                 {sortTrackLyricsByNewest(track.lyrics).map((lyric) => (
                   <li
                     key={lyric.id}
-                    className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3"
+                    className="flex items-center justify-between gap-3 rounded-md bg-(--surface) p-3"
                   >
                     <p className="type-body text-(--ink)">
                       {formatTrackLyricsLabel(lyric)}
@@ -549,7 +549,7 @@ const ManageReleaseTrack = () => {
 
         {validationResult && (
           <aside
-            className={`relative rounded-(--radius-control) px-4 py-3 type-body ${
+            className={`relative rounded-md px-4 py-3 type-body ${
               validationResult.valid
                 ? "bg-(--success-soft) text-(--success)"
                 : "bg-(--danger-soft) text-(--danger)"

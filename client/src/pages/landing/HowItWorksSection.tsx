@@ -227,7 +227,7 @@ export default function HowItWorksSection() {
                         type="button"
                         onClick={() => goTo(index)}
                         aria-expanded={isActive}
-                        className="col-span-2 grid cursor-pointer grid-cols-subgrid items-center rounded-(--radius-control) text-left"
+                        className="col-span-2 grid cursor-pointer grid-cols-subgrid items-center rounded-md text-left"
                       >
                         <motion.span
                           className={`grid size-14 place-items-center rounded-full text-xl tabular transition-colors duration-300 ${

@@ -317,7 +317,7 @@ const ContributorDetailsPage = () => {
               ))}
           </KeyValueList>
         ) : (
-          <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--muted)">
+          <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--muted)">
             {emptyState}
           </p>
         )}
@@ -519,7 +519,7 @@ const ContributorDetailsPage = () => {
                   {managersIsFetching ? (
                     <p className="type-body text-(--muted)">Loading managers…</p>
                   ) : managersList.length === 0 ? (
-                    <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--muted)">
+                    <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--muted)">
                       No managers assigned yet. The creator is auto-assigned on
                       create; assign additional users as needed.
                     </p>

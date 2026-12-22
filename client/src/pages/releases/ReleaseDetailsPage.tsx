@@ -121,7 +121,7 @@ const ReleaseDetailsPage = () => {
 
               {current.reviewNotes && (
                 <SectionCard title={t("pages.releaseDetails.feedback")}>
-                  <p className="type-body whitespace-pre-line rounded-(--radius-control) bg-(--surface) px-4 py-3 text-(--ink)">
+                  <p className="type-body whitespace-pre-line rounded-md bg-(--surface) px-4 py-3 text-(--ink)">
                     {current.reviewNotes}
                   </p>
                 </SectionCard>

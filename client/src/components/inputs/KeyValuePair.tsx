@@ -89,13 +89,13 @@ export const KeyValuePair = ({
     return (
         <div
             className={cn(
-                'grid min-w-0 gap-1 rounded-(--radius-control) bg-(--surface) px-3 py-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline sm:gap-3',
+                'grid min-w-0 gap-1 rounded-md bg-(--surface) px-3 py-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline sm:gap-3',
                 icon && 'sm:grid-cols-[32px_minmax(0,2fr)_minmax(0,3fr)] sm:items-center',
                 className
             )}
         >
             {icon && (
-                <span className="hidden size-8 items-center justify-center rounded-(--radius-control) bg-(--signal-soft) text-(--signal) sm:flex">
+                <span className="hidden size-8 items-center justify-center rounded-md bg-(--signal-soft) text-(--signal) sm:flex">
                     <Icon icon={icon} className="size-4" />
                 </span>
             )}

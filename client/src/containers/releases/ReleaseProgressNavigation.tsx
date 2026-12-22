@@ -107,7 +107,7 @@ const ReleaseProgressNavigation = ({
                 targetStep && onActivateStep(targetStep?.stepName);
               }}
               aria-current={navigationTab.active ? 'step' : undefined}
-              className={`group min-w-[150px] flex-1 cursor-pointer rounded-(--radius-control) px-3 py-2 text-left transition-colors duration-(--dur-state) ${navigationTab.active
+              className={`group min-w-[150px] flex-1 cursor-pointer rounded-md px-3 py-2 text-left transition-colors duration-(--dur-state) ${navigationTab.active
                   ? 'bg-(--signal) text-white'
                   : navigationTab.completed
                     ? 'bg-(--signal-soft) text-(--signal) hover:bg-(--signal-soft)/70'

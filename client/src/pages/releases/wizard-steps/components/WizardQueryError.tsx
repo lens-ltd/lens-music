@@ -22,7 +22,7 @@ const WizardQueryError = ({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-start gap-3 rounded-(--radius-control) border border-(--danger) p-4 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col items-start gap-3 rounded-md border border-(--danger) p-4 sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >

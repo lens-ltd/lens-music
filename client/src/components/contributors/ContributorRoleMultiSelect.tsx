@@ -33,7 +33,7 @@ const ContributorRoleMultiSelect = ({
       <legend className="field-label">
         Roles
       </legend>
-      <div className="mt-1.5 grid max-h-52 grid-cols-1 gap-2 overflow-y-auto rounded-(--radius-control) bg-(--surface) p-2 sm:grid-cols-2">
+      <div className="mt-1.5 grid max-h-52 grid-cols-1 gap-2 overflow-y-auto rounded-md bg-(--surface) p-2 sm:grid-cols-2">
         {roles.map((role) => {
           const isUnavailable = unavailable.has(role);
           const isSelected = selected.has(role);
@@ -41,7 +41,7 @@ const ContributorRoleMultiSelect = ({
           return (
             <label
               key={role}
-              className={`flex items-center gap-2 rounded-(--radius-control) px-3 py-2 type-body-sm transition-colors ${
+              className={`flex items-center gap-2 rounded-md px-3 py-2 type-body-sm transition-colors ${
                 isUnavailable
                   ? "cursor-not-allowed text-(--muted) opacity-60"
                   : isSelected

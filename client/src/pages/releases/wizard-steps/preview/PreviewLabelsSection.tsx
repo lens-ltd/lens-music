@@ -33,7 +33,7 @@ const PreviewLabelsSection = ({ releaseId }: { releaseId: string }) => {
             {releaseLabels.map((releaseLabel) => (
               <li
                 key={releaseLabel.id}
-                className="rounded-(--radius-control) bg-(--surface) p-3 type-body"
+                className="rounded-md bg-(--surface) p-3 type-body"
               >
                 <p className="font-normal text-(--ink)">
                   {releaseLabel.label?.name || "Unknown label"}

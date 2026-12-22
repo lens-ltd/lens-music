@@ -38,7 +38,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
         <Link
           to="/"
           aria-label={t('nav.home')}
-          className="rounded-(--radius-control) outline-none"
+          className="rounded-md outline-none"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         >
           <img
@@ -75,7 +75,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
                 <li key={label}>
                   <a
                     href={href}
-                    className="inline-flex h-(--control-md) items-center rounded-(--radius-control) px-3 type-body text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
+                    className="inline-flex h-(--control-md) items-center rounded-md px-3 type-body text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
                   >
                     {label}
                   </a>
@@ -87,7 +87,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
               <li>
                 <Link
                   to="/auth/login"
-                  className="inline-flex h-(--control-md) items-center rounded-(--radius-control) px-3 type-body text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
+                  className="inline-flex h-(--control-md) items-center rounded-md px-3 type-body text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
                 >
                   {t('nav.signIn')}
                 </Link>
@@ -112,12 +112,12 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
               }}
             >
               <summary
-                className="grid size-(--control-md) cursor-pointer list-none place-items-center rounded-(--radius-control) hover:bg-(--surface) [&::-webkit-details-marker]:hidden"
+                className="grid size-(--control-md) cursor-pointer list-none place-items-center rounded-md hover:bg-(--surface) [&::-webkit-details-marker]:hidden"
                 aria-label={t('nav.openMenu')}
               >
                 <LuMenu className="size-5" aria-hidden="true" />
               </summary>
-              <div className="absolute top-full right-0 mt-2 w-64 rounded-(--radius-control) bg-(--paper) p-2 shadow-(--shadow-menu) animate-in fade-in-0 slide-in-from-top-1 duration-150">
+              <div className="absolute top-full right-0 mt-2 w-64 rounded-md bg-(--paper) p-2 shadow-(--shadow-menu) animate-in fade-in-0 slide-in-from-top-1 duration-150">
                 <ul
                   className="flex flex-col gap-1 list-none m-0 p-0"
                   role="list"
@@ -126,7 +126,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
                     <li key={label}>
                       <a
                         href={href}
-                        className="flex h-10 items-center rounded-(--radius-control) px-3 type-body text-(--ink) hover:bg-(--surface)"
+                        className="flex h-10 items-center rounded-md px-3 type-body text-(--ink) hover:bg-(--surface)"
                       >
                         {label}
                       </a>
@@ -135,7 +135,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
                   <li>
                     <Link
                       to="/auth/login"
-                      className="flex h-10 items-center rounded-(--radius-control) px-3 type-body text-(--ink) hover:bg-(--surface)"
+                      className="flex h-10 items-center rounded-md px-3 type-body text-(--ink) hover:bg-(--surface)"
                     >
                       {t('nav.signIn')}
                     </Link>

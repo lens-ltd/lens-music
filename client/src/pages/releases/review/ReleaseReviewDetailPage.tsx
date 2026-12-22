@@ -144,7 +144,7 @@ const ReleaseReviewDetailPage = () => {
                     : ""
                 }`}
               >
-                <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--ink) whitespace-pre-line">
+                <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--ink) whitespace-pre-line">
                   {release.reviewNotes}
                 </p>
               </SectionCard>

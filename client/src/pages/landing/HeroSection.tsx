@@ -161,7 +161,7 @@ export default function HeroSection() {
               alt={t('landing.hero.coverAlt', { title: featuredRelease.title })}
               width={152}
               height={152}
-              className="relative size-[152px] rounded-(--radius-control) object-cover"
+              className="relative size-[152px] rounded-md object-cover"
             />
           </div>
 
@@ -179,7 +179,7 @@ export default function HeroSection() {
               return (
                 <li
                   key={name}
-                  className="relative flex h-11 items-center gap-3 overflow-hidden rounded-(--radius-control) bg-(--paper) px-3"
+                  className="relative flex h-11 items-center gap-3 overflow-hidden rounded-md bg-(--paper) px-3"
                 >
                   <StoreMark className="size-[18px] shrink-0 text-(--ink)" aria-hidden="true" />
                   <span className="flex-1 type-body text-(--ink)">{name}</span>
@@ -223,7 +223,7 @@ export default function HeroSection() {
               <motion.button
                 type="button"
                 onClick={replay}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-control) text-xs text-(--signal) hover:text-(--signal-hover)"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md text-xs text-(--signal) hover:text-(--signal-hover)"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6, duration: 0.4 }}

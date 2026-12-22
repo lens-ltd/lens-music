@@ -204,7 +204,7 @@ const ReleaseWizardRegions = ({
             <label
               key={country.code}
               htmlFor={`country-${country.code}`}
-              className={`flex items-center gap-2 rounded-(--radius-control) border border-(--line-soft) p-3 cursor-pointer transition-colors hover:bg-(--surface)`}
+              className={`flex items-center gap-2 rounded-md border border-(--line-soft) p-3 cursor-pointer transition-colors hover:bg-(--surface)`}
             >
               <UiInput
                 type="checkbox"

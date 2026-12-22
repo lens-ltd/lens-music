@@ -314,7 +314,7 @@ const ReleaseWizardDealsSection = () => {
             {deals.map((deal) => (
               <li
                 key={deal.id}
-                className="flex items-start justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3 type-body"
+                className="flex items-start justify-between gap-3 rounded-md bg-(--surface) p-3 type-body"
               >
                 <div className="space-y-0.5">
                   <p className="font-normal text-(--ink)">

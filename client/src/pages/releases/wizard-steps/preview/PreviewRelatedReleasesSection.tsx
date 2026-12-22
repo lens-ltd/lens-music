@@ -35,7 +35,7 @@ const PreviewRelatedReleasesSection = ({ releaseId }: { releaseId: string }) => 
             {relatedReleases.map((row) => (
               <li
                 key={row.id}
-                className="rounded-(--radius-control) bg-(--surface) p-3 type-body"
+                className="rounded-md bg-(--surface) p-3 type-body"
               >
                 <p className="font-normal text-(--ink)">
                   {row.relatedRelease?.title || row.externalId || "External release"}

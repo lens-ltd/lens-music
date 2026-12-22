@@ -59,7 +59,7 @@ const SyncLyricsLinesPanel = ({
           return (
             <section
               key={line.index}
-              className={`rounded-(--radius-control) p-3 transition-colors ${
+              className={`rounded-md p-3 transition-colors ${
                 isActive
                   ? "bg-(--signal-soft)"
                   : "bg-(--surface)"

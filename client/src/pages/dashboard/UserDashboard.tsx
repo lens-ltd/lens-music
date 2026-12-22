@@ -372,7 +372,7 @@ const RecentReleaseRow = ({ release }: { release: DashboardRelease }) => {
     <li>
       <Link
         to={`/releases/${release.id}/wizard`}
-        className="group -mx-3 grid min-h-[76px] grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-(--radius-control) px-3 py-3 transition-colors hover:bg-(--surface) lg:grid-cols-[52px_minmax(160px,1.3fr)_0.45fr_0.45fr_0.8fr_auto] lg:gap-5"
+        className="group -mx-3 grid min-h-[76px] grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-3 py-3 transition-colors hover:bg-(--surface) lg:grid-cols-[52px_minmax(160px,1.3fr)_0.45fr_0.45fr_0.8fr_auto] lg:gap-5"
       >
         {release.coverArtUrl ? (
           <img

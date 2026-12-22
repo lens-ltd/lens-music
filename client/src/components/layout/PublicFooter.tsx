@@ -30,7 +30,7 @@ const PublicFooter: FC = () => {
         <Link
           to="/"
           aria-label={t('nav.home')}
-          className="block w-fit rounded-(--radius-control)"
+          className="block w-fit rounded-md"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
           <img src={LensLogo} alt="Lens Music" className="h-5 w-auto" />

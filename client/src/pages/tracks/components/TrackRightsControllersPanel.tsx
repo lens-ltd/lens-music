@@ -211,7 +211,7 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
             {rows.map((row) => (
               <li
                 key={row.id}
-                className="flex items-start justify-between gap-2 rounded-(--radius-control) bg-(--surface) p-2 type-body"
+                className="flex items-start justify-between gap-2 rounded-md bg-(--surface) p-2 type-body"
               >
                 <div>
                   <p className="font-normal text-(--ink)">

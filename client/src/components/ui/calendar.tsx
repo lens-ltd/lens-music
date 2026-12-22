@@ -31,7 +31,7 @@ function Calendar({
         table: "w-full border-collapse space-x-1",
         head_row: "flex",
         head_cell:
-          "text-(--muted) rounded-(--radius-control) w-8 font-normal type-meta",
+          "text-(--muted) rounded-md w-8 font-normal type-meta",
         row: "flex w-full mt-2",
         cell: cn(
           "relative p-0 text-center type-body-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-(--signal-soft) [&:has([aria-selected].day-range-end)]:rounded-r-md",

@@ -31,7 +31,7 @@ const TrackLyricsSummary = ({ track }: TrackLyricsSummaryProps) => {
           {sortByNewest(lyrics).map((lyric) => (
             <li
               key={lyric.id}
-              className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3"
+              className="flex items-center justify-between gap-3 rounded-md bg-(--surface) p-3"
             >
               <p className="type-body text-(--ink)">
                 {formatLyricsLabel(lyric)}

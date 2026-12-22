@@ -93,14 +93,14 @@ const RoleDetailsPage = () => {
               {role.permissions.map((permission) => (
                 <li
                   key={permission.id}
-                  className="inline-flex items-center rounded-(--radius-control) bg-(--surface) px-2 py-1 type-body text-(--ink)"
+                  className="inline-flex items-center rounded-md bg-(--surface) px-2 py-1 type-body text-(--ink)"
                 >
                   {capitalizeString(permission.permission?.name)}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--muted)">
+            <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--muted)">
               No permissions assigned.
             </p>
           )}

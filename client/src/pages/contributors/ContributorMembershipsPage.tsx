@@ -269,7 +269,7 @@ const ContributorMembershipsPage = () => {
           </div>
 
           {showAddMember && (
-            <div className="flex items-end gap-3 rounded-(--radius-control) bg-(--surface) p-4">
+            <div className="flex items-end gap-3 rounded-md bg-(--surface) p-4">
               <div className="flex-1">
                 <label className="flex w-full flex-col gap-2">
                   <span className="pl-0.5 type-body leading-none text-(--ink)">
@@ -285,7 +285,7 @@ const ContributorMembershipsPage = () => {
                       prefixIcon={LuSearch}
                     />
                     {memberSearchTerm.trim().length > 0 && (
-                      <div className="mt-2 animate-in fade-in duration-150 rounded-(--radius-control) bg-(--paper) shadow-(--shadow-menu)">
+                      <div className="mt-2 animate-in fade-in duration-150 rounded-md bg-(--paper) shadow-(--shadow-menu)">
                         {isMemberSearchPending ? (
                           <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
                             <Loader size="small" className="text-(--muted)" />
@@ -382,7 +382,7 @@ const ContributorMembershipsPage = () => {
               ))}
             </div>
           ) : contributorMembershipsList.length === 0 ? (
-            <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--muted)">
+            <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--muted)">
               No members have been added to this group yet.
             </p>
           ) : (

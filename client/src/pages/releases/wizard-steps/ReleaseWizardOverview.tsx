@@ -256,7 +256,7 @@ const ReleaseWizardOverview = ({
           <article className="w-full card-framed p-5">
             {release?.coverArtUrl ? (
               <section className="flex flex-col gap-4">
-                <figure className="mx-auto w-1/2 max-w-[20vw] overflow-hidden rounded-(--radius-control) bg-(--surface)">
+                <figure className="mx-auto w-1/2 max-w-[20vw] overflow-hidden rounded-md bg-(--surface)">
                   <img
                     src={release.coverArtUrl}
                     alt={`${release?.title || "Release"} cover art`}
@@ -694,7 +694,7 @@ const ReleaseWizardOverview = ({
           />
 
           {selectedFileName && (
-            <menu className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-(--surface) px-3 py-2">
+            <menu className="flex items-center justify-between gap-3 rounded-md bg-(--surface) px-3 py-2">
               <p className="truncate type-body text-(--ink)">
                 {selectedFileName}
               </p>
