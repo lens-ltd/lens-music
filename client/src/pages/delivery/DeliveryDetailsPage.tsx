@@ -104,7 +104,10 @@ const DeliveryDetailsPage = () => {
   const manual = delivery.partner.kind === 'MANUAL';
   const waitingForUpload = manual && delivery.status === 'SENDING';
   const canRetry = delivery.status === 'FAILED';
-  const canCancel = ['QUEUED', 'BUILDING', 'FAILED'].includes(delivery.status);
+  // A manual package waiting for upload has not gone anywhere: it can still
+  // be cancelled, or built again when the stored package is gone or out of date.
+  const canCancel =
+    ['QUEUED', 'BUILDING', 'FAILED'].includes(delivery.status) || waitingForUpload;
   const canRecord = ['SENT', 'ACKNOWLEDGED'].includes(delivery.status);
   const title = delivery.release?.title || t('delivery.unknownRelease');
   const typeLabel = t(`delivery.type.${delivery.type.toLowerCase()}`);
@@ -161,6 +164,20 @@ const DeliveryDetailsPage = () => {
                   }
                 >
                   {t('delivery.cancel.action')}
+                </Button>
+              )}
+              {waitingForUpload && (
+                <Button
+                  isLoading={retrying.isLoading}
+                  onClick={() =>
+                    void run(
+                      () => retryDelivery({ id: delivery.id }).unwrap(),
+                      'delivery.retry.done',
+                      'delivery.retry.error',
+                    )
+                  }
+                >
+                  {t('delivery.rebuild.action')}
                 </Button>
               )}
               {delivery.hasPackage && (
