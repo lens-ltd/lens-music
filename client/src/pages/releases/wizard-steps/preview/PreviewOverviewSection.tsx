@@ -67,7 +67,7 @@ const PreviewOverviewSection = ({
             </figure>
           )}
 
-          <KeyValueList className="w-full md:grid-cols-2 lg:grid-cols-3">
+          <KeyValueList className="w-full">
             <KeyValuePair keyText="Title" label="Title" valueText={release.title || ""} />
             <KeyValuePair keyText="Display Artist" label="Display Artist" valueText={displayArtist} />
             <KeyValuePair keyText="Title Version" label="Title Version" valueText={release.titleVersion || "—"} />
@@ -90,7 +90,7 @@ const PreviewOverviewSection = ({
           </KeyValueList>
         </section>
 
-        <KeyValueList className="mt-3 md:grid-cols-2 lg:grid-cols-4">
+        <KeyValueList className="mt-3">
           <KeyValuePair keyText="© line year" label="© line year" valueText={release.cLine?.year || "—"} />
           <KeyValuePair keyText="© line owner" label="© line owner" valueText={release.cLine?.owner || "—"} />
           <KeyValuePair keyText="℗ line year" label="℗ line year" valueText={release.pLine?.year || "—"} />
