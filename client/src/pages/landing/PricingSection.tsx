@@ -63,7 +63,7 @@ export default function PricingSection() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
             <label htmlFor={sliderId} className="type-body-lg">
               {t('landing.pricing.whenEarns')}{' '}
-              <span className="font-medium tabular">{formatUsd(earned, locale)}</span>
+              <span className="type-emphasis tabular">{formatUsd(earned, locale)}</span>
             </label>
             <input
               id={sliderId}
@@ -93,7 +93,7 @@ export default function PricingSection() {
               animate={{ width: drawn ? `${ARTIST_SHARE * 100}%` : '0%' }}
               transition={{ duration: 1.1, ease: glide }}
             >
-              <span className="pl-5 text-lg font-medium whitespace-nowrap tabular">
+              <span className="pl-5 text-lg type-emphasis whitespace-nowrap tabular">
                 <Amount value={yours} locale={locale} />
               </span>
             </motion.div>
@@ -103,12 +103,12 @@ export default function PricingSection() {
               animate={{ opacity: drawn ? 1 : 0 }}
               transition={{ delay: drawn && !reduced ? 0.9 : 0, duration: 0.4 }}
             >
-              <span className="text-lg font-medium whitespace-nowrap tabular max-sm:text-sm">
+              <span className="text-lg type-emphasis whitespace-nowrap tabular max-sm:type-body">
                 <Amount value={lens} locale={locale} />
               </span>
             </motion.div>
           </div>
-          <figcaption className="mt-3 flex justify-between gap-4 text-sm">
+          <figcaption className="mt-3 flex justify-between gap-4 type-body">
             <span>{t('landing.pricing.paidToYou')}</span>
             <span className="text-(--signal)">Lens</span>
           </figcaption>

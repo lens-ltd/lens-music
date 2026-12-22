@@ -217,10 +217,10 @@ const ReleaseWizardDealsSection = () => {
   return (
     <section className="mt-8 card-framed p-5">
       <header className="mb-4 space-y-1">
-        <h3 className="text-sm text-(--ink)">
+        <h3 className="type-body text-(--ink)">
           Commercial deals (DDEX)
         </h3>
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           At least one active deal is required before validation. Use a global
           deal (all stores) or add a deal per DSP. Leave territories empty for
           worldwide, or enter ISO 3166-1 alpha-2 codes comma-separated.
@@ -289,11 +289,11 @@ const ReleaseWizardDealsSection = () => {
       </div>
 
       <div className="mt-6 pt-4">
-        <h4 className="text-[13px] text-(--ink)">
+        <h4 className="type-body text-(--ink)">
           Active deals
         </h4>
         {isFetching ? (
-          <p className="mt-2 text-[13px] text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             Loading…
           </p>
         ) : isError ? (
@@ -306,7 +306,7 @@ const ReleaseWizardDealsSection = () => {
             }}
           />
         ) : deals.length === 0 ? (
-          <p className="mt-2 text-[13px] text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             No deals yet. Add one above.
           </p>
         ) : (
@@ -314,7 +314,7 @@ const ReleaseWizardDealsSection = () => {
             {deals.map((deal) => (
               <li
                 key={deal.id}
-                className="flex items-start justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3 text-[13px]"
+                className="flex items-start justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3 type-body"
               >
                 <div className="space-y-0.5">
                   <p className="font-normal text-(--ink)">

@@ -265,10 +265,10 @@ const ReleaseWizardOverview = ({
                 </figure>
                 <menu className="flex items-center justify-between gap-3">
                   <menu className="flex flex-col gap-1">
-                    <p className="text-sm font-normal text-(--ink)">
+                    <p className="type-body font-normal text-(--ink)">
                       Current cover art
                     </p>
-                    <p className="text-[13px] text-(--muted) font-normal">
+                    <p className="type-body text-(--muted) font-normal">
                       This image will represent the release in the overview.
                     </p>
                   </menu>
@@ -288,10 +288,10 @@ const ReleaseWizardOverview = ({
             ) : (
               <section className="flex flex-col gap-4 rounded-(--radius-card) border border-dashed border-(--line-hover) bg-(--surface) p-5">
                 <menu className="flex flex-col gap-1">
-                  <p className="text-sm font-normal text-(--ink)">
+                  <p className="type-body font-normal text-(--ink)">
                     No cover art uploaded
                   </p>
-                  <p className="text-[13px] text-(--muted) font-normal">
+                  <p className="type-body text-(--muted) font-normal">
                     Upload a release cover image to make it visible at the top
                     of this overview.
                   </p>
@@ -677,7 +677,7 @@ const ReleaseWizardOverview = ({
         className="min-w-[min(92vw,32rem)]"
       >
         <section className="flex w-full flex-col gap-4">
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             Choose an image file and save it to update the release cover art.
           </p>
 
@@ -695,7 +695,7 @@ const ReleaseWizardOverview = ({
 
           {selectedFileName && (
             <menu className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-(--surface) px-3 py-2">
-              <p className="truncate text-[13px] text-(--ink)">
+              <p className="truncate type-body text-(--ink)">
                 {selectedFileName}
               </p>
               <button
@@ -713,7 +713,7 @@ const ReleaseWizardOverview = ({
           )}
 
           {coverArtError && (
-            <p className="text-[13px] text-(--ink)">{coverArtError}</p>
+            <p className="type-body text-(--ink)">{coverArtError}</p>
           )}
 
           <menu className="flex items-center justify-between gap-3">

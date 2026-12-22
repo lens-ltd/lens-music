@@ -27,13 +27,13 @@ const PreviewTerritoriesSection = ({
       <DashboardSection title="Territories" label="Distribution">
         {territories.length > 0 ? (
           <section>
-            <p className="text-[13px] text-(--muted)">
+            <p className="type-body text-(--muted)">
               {isWorldwide ? (
                 <span className="rounded-full bg-(--success-soft) px-2.5 py-0.5 text-xs font-normal text-(--success)">
                   Worldwide
                 </span>
               ) : (
-                <span className="text-[13px] text-(--muted)">
+                <span className="type-body text-(--muted)">
                   {territories.length} territor{territories.length === 1 ? "y" : "ies"} selected
                 </span>
               )}
@@ -52,7 +52,7 @@ const PreviewTerritoriesSection = ({
             )}
           </section>
         ) : (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             No territories selected.
           </p>
         )}

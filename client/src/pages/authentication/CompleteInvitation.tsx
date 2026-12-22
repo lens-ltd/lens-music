@@ -79,24 +79,24 @@ const CompleteInvitation = () => {
 
   return (
     <AuthLayout widthClassName="max-w-[560px]">
-          <h1 className="type-page-title text-2xl">
+          <h1 className="type-page-title">
             {t('auth.invitation.completeTitle')}
           </h1>
-          <p className="mt-2 text-[13px] leading-5 text-(--muted)">
+          <p className="mt-2 type-body leading-5 text-(--muted)">
             {t('auth.invitation.completeDescription')}
           </p>
 
           {validationState.isLoading ? (
             <div className="mt-8 flex justify-center"><Loader /></div>
           ) : invitationUnavailable ? (
-            <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 text-[13px] text-(--danger)">
+            <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 type-body text-(--danger)">
               {t('auth.invitation.invalid')}
             </div>
           ) : (
             <>
               <div className="mt-6 card-quiet p-4">
                 <p className="type-meta">{t('auth.invitation.invitedEmail')}</p>
-                <p className="mt-2 text-[14px] text-(--ink) font-normal">{validationState.data?.data?.email}</p>
+                <p className="mt-2 type-card-title text-(--ink) font-normal">{validationState.data?.data?.email}</p>
               </div>
 
               <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
@@ -167,7 +167,7 @@ const CompleteInvitation = () => {
                   )}
                 />
 
-                <Button primary submit disabled={completionState.isLoading} isLoading={completionState.isLoading} className="w-full py-3 text-[13px] font-normal">
+                <Button primary submit disabled={completionState.isLoading} isLoading={completionState.isLoading} className="w-full py-3 type-body font-normal">
                   {t('auth.invitation.complete')}
                 </Button>
               </form>

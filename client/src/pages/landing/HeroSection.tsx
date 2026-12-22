@@ -168,7 +168,7 @@ export default function HeroSection() {
           <div className="mt-5 flex items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="type-card-title truncate">{featuredRelease.title}</p>
-              <p className="text-sm text-(--ink)">{featuredRelease.artist}</p>
+              <p className="type-body text-(--ink)">{featuredRelease.artist}</p>
               <p className="mt-1 type-meta">{t('landing.hero.albumDetails')}</p>
             </div>
           </div>
@@ -182,12 +182,12 @@ export default function HeroSection() {
                   className="relative flex h-11 items-center gap-3 overflow-hidden rounded-(--radius-control) bg-(--paper) px-3"
                 >
                   <StoreMark className="size-[18px] shrink-0 text-(--ink)" aria-hidden="true" />
-                  <span className="flex-1 text-sm text-(--ink)">{name}</span>
+                  <span className="flex-1 type-body text-(--ink)">{name}</span>
                   <span
                     className={
                       state === 'live'
-                        ? 'inline-flex items-center gap-1.5 text-sm font-medium text-(--signal)'
-                        : 'text-sm text-(--muted)'
+                        ? 'inline-flex items-center gap-1.5 type-body text-(--signal)'
+                        : 'type-body text-(--muted)'
                     }
                   >
                     {state === 'live' && (
@@ -223,7 +223,7 @@ export default function HeroSection() {
               <motion.button
                 type="button"
                 onClick={replay}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-control) text-xs font-medium text-(--signal) hover:text-(--signal-hover)"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-control) text-xs text-(--signal) hover:text-(--signal-hover)"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6, duration: 0.4 }}
@@ -242,7 +242,7 @@ export default function HeroSection() {
           {stores.map(({ name, icon: StoreMark }) => (
             <li key={name} className="flex items-center gap-2 text-(--ink)">
               <StoreMark className="size-5" aria-hidden="true" />
-              <span className="text-sm font-medium">{name}</span>
+              <span className="type-body">{name}</span>
             </li>
           ))}
         </ul>

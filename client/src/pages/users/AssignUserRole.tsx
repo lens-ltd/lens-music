@@ -82,7 +82,7 @@ const AssignUserRole = () => {
       heading="Assign role"
     >
       <article className="w-full flex flex-col gap-4">
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           Select a role to assign to{" "}
           <strong>
             {selectedUser?.name || selectedUser?.email || "this user"}

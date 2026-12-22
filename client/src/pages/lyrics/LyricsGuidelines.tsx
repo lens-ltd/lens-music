@@ -26,17 +26,17 @@ const LyricsGuidelines = () => {
         rehypePlugins={[rehypeRaw]}
         components={{
           h2: ({ children }) => (
-            <h2 className="mb-2 mt-5 pb-1 text-sm text-(--ink) first:mt-0">
+            <h2 className="mb-2 mt-5 pb-1 type-body text-(--ink) first:mt-0">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mb-1 mt-4 text-[13px] text-(--ink)">
+            <h3 className="mb-1 mt-4 type-body text-(--ink)">
               {children}
             </h3>
           ),
           p: ({ children }) => (
-            <p className="mb-2 text-[13px] leading-relaxed text-(--muted)">
+            <p className="mb-2 type-body leading-relaxed text-(--muted)">
               {children}
             </p>
           ),
@@ -46,7 +46,7 @@ const LyricsGuidelines = () => {
             </ul>
           ),
           li: ({ children }) => (
-            <li className="text-[13px] leading-relaxed text-(--muted)">
+            <li className="type-body leading-relaxed text-(--muted)">
               {children}
             </li>
           ),

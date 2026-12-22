@@ -65,14 +65,14 @@ const TrackContributorsPanel = ({
   return (
     <section className="card-framed p-5">
       <header className="space-y-1">
-        <h2 className="text-sm font-normal text-(--ink)">
+        <h2 className="type-body font-normal text-(--ink)">
           Contributors
         </h2>
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           Select a contributor once, then add every role they have on this
           track.
         </p>
-        <p className="text-[13px] text-(--muted) mt-2">
+        <p className="type-body text-(--muted) mt-2">
           Can't find the contributor you're looking for?{" "}
           <ExternalLink href="/contributors/create?redirect=CLOSE_TAB">
               Create a new contributor
@@ -86,7 +86,7 @@ const TrackContributorsPanel = ({
       >
         <section className="grid w-full gap-4">
           <label className="flex flex-col gap-2">
-            <span className="pl-0.5 text-[13px] leading-none text-(--ink)">
+            <span className="pl-0.5 type-body leading-none text-(--ink)">
               Contributor
             </span>
             <search className="relative">
@@ -101,7 +101,7 @@ const TrackContributorsPanel = ({
               {contributorSearchTerm?.trim()?.length > 0 && (
                 <aside className="mt-2 animate-in fade-in duration-150 rounded-(--radius-control) bg-(--paper) shadow-(--shadow-menu)">
                   {isSearchingContributors ? (
-                    <span className="flex items-center gap-2 px-3 py-2 text-[13px] text-(--muted)">
+                    <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
                       <Loader
                         size="small"
                         className="text-(--muted)"
@@ -110,7 +110,7 @@ const TrackContributorsPanel = ({
                     </span>
                   ) : contributorSearchTerm?.trim()?.length <
                     MIN_CONTRIBUTOR_SEARCH_CHARS ? (
-                    <p className="px-3 py-2 text-[13px] text-(--muted)">
+                    <p className="px-3 py-2 type-body text-(--muted)">
                       Type at least {MIN_CONTRIBUTOR_SEARCH_CHARS} characters to
                       search.
                     </p>
@@ -127,7 +127,7 @@ const TrackContributorsPanel = ({
                               className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left transition-colors hover:bg-(--surface)`}
                             >
                               <p className="flex flex-col items-start">
-                                <span className="text-[13px] text-(--ink)">
+                                <span className="type-body text-(--ink)">
                                   {getContributorSearchName(contributor)}
                                 </span>
                                 <span className="text-xs text-(--muted)">
@@ -150,7 +150,7 @@ const TrackContributorsPanel = ({
                     </ul>
                   ) : (
                     !(isSearchingContributors || selectedContributorId) && (
-                      <p className="px-3 py-2 text-[13px] text-(--muted)">
+                      <p className="px-3 py-2 type-body text-(--muted)">
                         No contributors found.
                       </p>
                     )
@@ -192,7 +192,7 @@ const TrackContributorsPanel = ({
               className="flex items-start justify-between gap-3 rounded-(--radius-control) border border-(--line-soft) p-3"
             >
               <section className="flex flex-col gap-0.5">
-                <p className="text-[13px] font-normal text-(--ink)">
+                <p className="type-body font-normal text-(--ink)">
                   {getContributorCreditName(
                     trackContributor?.contributor,
                     trackContributor.role,
@@ -240,7 +240,7 @@ const TrackContributorsPanel = ({
             </li>
           ))
         ) : (
-          <li className="rounded-(--radius-control) bg-(--surface) p-3 text-[13px] text-(--muted)">
+          <li className="rounded-(--radius-control) bg-(--surface) p-3 type-body text-(--muted)">
             No contributors added yet.
           </li>
         )}

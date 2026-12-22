@@ -73,7 +73,7 @@ const ReleaseReviewDetailPage = () => {
           <Heading isLoading={isFetching}>
             {release?.title || "Release review"}
           </Heading>
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             Everything submitted for this release, along with any prior
             feedback, to help you decide whether to approve it.
           </p>
@@ -84,7 +84,7 @@ const ReleaseReviewDetailPage = () => {
             <Heading type="h3" className="!text-(--ink)">
               Release not found
             </Heading>
-            <p className="mt-2 text-[13px] text-(--muted)">
+            <p className="mt-2 type-body text-(--muted)">
               This release could not be loaded or does not exist.
             </p>
             <menu className="mt-5 flex justify-center">
@@ -144,7 +144,7 @@ const ReleaseReviewDetailPage = () => {
                     : ""
                 }`}
               >
-                <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 text-[13px] text-(--ink) whitespace-pre-line">
+                <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--ink) whitespace-pre-line">
                   {release.reviewNotes}
                 </p>
               </SectionCard>

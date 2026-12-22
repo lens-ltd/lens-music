@@ -25,7 +25,7 @@ const DashboardCard = ({
         <span className="type-meta">
           {title}
         </span>
-        <span className="text-lg text-(--muted)">
+        <span className="type-h3 text-(--muted)">
           <Icon icon={icon} />
         </span>
       </header>

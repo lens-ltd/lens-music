@@ -70,7 +70,7 @@ const EditRolePage = () => {
       <main className="w-full flex flex-col gap-4">
         <header className="w-full flex flex-col gap-1">
           <Heading>Edit role</Heading>
-          <p className="text-[13px] text-(--muted) font-normal">
+          <p className="type-body text-(--muted) font-normal">
             Update role information and permissions.
           </p>
         </header>

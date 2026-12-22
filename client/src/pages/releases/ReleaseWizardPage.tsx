@@ -242,17 +242,17 @@ const ReleaseWizard = ({ id }: { id: UUID }) => {
         <p className="text-xs text-(--muted)">
           Step unavailable
         </p>
-        <h2 className="mt-3 text-xl text-(--ink)">
+        <h2 className="mt-3 type-h3 text-(--ink)">
           {capitalizeString(stepName)}
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-(--muted)">
+        <p className="mt-3 max-w-2xl type-body leading-6 text-(--muted)">
           This release step is not supported by this version of the workspace.
           Return to the previous step to continue editing safely.
         </p>
         {previousStepName ? (
           <button
             type="button"
-            className="mt-5 text-[13px] text-(--signal) underline-offset-4 hover:underline"
+            className="mt-5 type-body text-(--signal) underline-offset-4 hover:underline"
             onClick={() => activateStep(previousStepName)}
           >
             Return to previous step

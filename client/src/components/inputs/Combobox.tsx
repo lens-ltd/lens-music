@@ -208,7 +208,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                                     placeholder={resolvedSearchPlaceholder}
                                     aria-label={resolvedSearchPlaceholder}
                                     className={cn(
-                                        'flex h-(--control-md) w-full bg-transparent text-sm outline-none placeholder:text-(--placeholder) disabled:cursor-not-allowed disabled:opacity-50',
+                                        'flex h-(--control-md) w-full bg-transparent type-body outline-none placeholder:text-(--placeholder) disabled:cursor-not-allowed disabled:opacity-50',
                                         inputClassName,
                                     )}
                                 />
@@ -216,7 +216,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                             <CommandList className="w-full">
                                 <CommandEmpty
                                     className={cn(
-                                        'w-full py-4 text-center text-sm text-(--muted)',
+                                        'w-full py-4 text-center type-body text-(--muted)',
                                         optionsClassName,
                                     )}
                                 >

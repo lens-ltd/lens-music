@@ -54,7 +54,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
             <li className="hidden sm:block">
               <Link
                 to="/"
-                className="link-sweep text-sm text-(--muted) hover:text-(--ink)"
+                className="link-sweep type-body text-(--muted) hover:text-(--ink)"
               >
                 {t('nav.backHome')}
               </Link>
@@ -75,7 +75,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
                 <li key={label}>
                   <a
                     href={href}
-                    className="inline-flex h-(--control-md) items-center rounded-(--radius-control) px-3 text-sm text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
+                    className="inline-flex h-(--control-md) items-center rounded-(--radius-control) px-3 type-body text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
                   >
                     {label}
                   </a>
@@ -87,7 +87,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
               <li>
                 <Link
                   to="/auth/login"
-                  className="inline-flex h-(--control-md) items-center rounded-(--radius-control) px-3 text-sm text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
+                  className="inline-flex h-(--control-md) items-center rounded-(--radius-control) px-3 type-body text-(--ink) transition-colors duration-(--dur-state) hover:bg-(--surface)"
                 >
                   {t('nav.signIn')}
                 </Link>
@@ -126,7 +126,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
                     <li key={label}>
                       <a
                         href={href}
-                        className="flex h-10 items-center rounded-(--radius-control) px-3 text-sm text-(--ink) hover:bg-(--surface)"
+                        className="flex h-10 items-center rounded-(--radius-control) px-3 type-body text-(--ink) hover:bg-(--surface)"
                       >
                         {label}
                       </a>
@@ -135,7 +135,7 @@ const PublicNavbar: FC<PublicNavbarProps> = ({
                   <li>
                     <Link
                       to="/auth/login"
-                      className="flex h-10 items-center rounded-(--radius-control) px-3 text-sm text-(--ink) hover:bg-(--surface)"
+                      className="flex h-10 items-center rounded-(--radius-control) px-3 type-body text-(--ink) hover:bg-(--surface)"
                     >
                       {t('nav.signIn')}
                     </Link>

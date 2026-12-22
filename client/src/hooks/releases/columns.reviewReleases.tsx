@@ -90,7 +90,7 @@ export const useReviewReleaseColumns = () => {
                 {canApprove && (
                   <TableActionButton
                     icon={LuCircleCheck}
-                    iconClassName="text-(--success) text-[13px]"
+                    iconClassName="text-(--success) type-body"
                     onClick={(e) => {
                       e.preventDefault();
                       if (row?.original?.id) {
@@ -105,7 +105,7 @@ export const useReviewReleaseColumns = () => {
                 {canReject && (
                   <TableActionButton
                     icon={LuCircleX}
-                    iconClassName="text-(--danger) text-[13px]"
+                    iconClassName="text-(--danger) type-body"
                     onClick={(e) => {
                       e.preventDefault();
                       if (row?.original?.id) {

@@ -41,12 +41,12 @@ const TrackDetailsPage = () => {
               Track details
             </p>
             <h1
-              className="text-[18px] leading-tight text-(--ink)"
+              className="type-page-title leading-tight text-(--ink)"
             >
               {track?.title || "Loading..."}
             </h1>
             {release?.title && (
-              <p className="text-[13px] text-(--muted)">
+              <p className="type-body text-(--muted)">
                 {release.title}
               </p>
             )}

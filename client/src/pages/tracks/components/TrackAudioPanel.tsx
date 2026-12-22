@@ -46,8 +46,8 @@ const TrackAudioPanel = ({
       <header className="space-y-1">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-normal text-(--ink)">Audio</h2>
-            <p className="text-[13px] text-(--muted)">
+            <h2 className="type-body font-normal text-(--ink)">Audio</h2>
+            <p className="type-body text-(--muted)">
               Uploading a new file makes it the primary audio.
             </p>
           </div>
@@ -91,7 +91,7 @@ const TrackAudioPanel = ({
           fileName={uploadFileName}
         />
         {isDeletingAudio && (
-          <p className="mt-2 text-[13px] text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             Updating audio...
           </p>
         )}
@@ -106,7 +106,7 @@ const TrackAudioPanel = ({
             >
               <header className="flex items-start justify-between gap-3">
                 <section className="space-y-1">
-                  <p className="text-[13px] font-normal text-(--ink)">
+                  <p className="type-body font-normal text-(--ink)">
                     {audioFile.fileType}
                   </p>
                   <p className="text-xs text-(--muted)">
@@ -133,13 +133,13 @@ const TrackAudioPanel = ({
                   <LuTrash2 className="size-4" aria-hidden="true" />
                 </button>
               </header>
-              <ExternalLink href={audioFile.storagePath} className="mt-2 text-[13px]">
+              <ExternalLink href={audioFile.storagePath} className="mt-2 type-body">
                   Open file
                 </ExternalLink>
             </li>
           ))
         ) : (
-          <li className="rounded-(--radius-control) bg-(--surface) p-3 text-[13px] text-(--muted)">
+          <li className="rounded-(--radius-control) bg-(--surface) p-3 type-body text-(--muted)">
             No audio uploaded yet.
           </li>
         )}

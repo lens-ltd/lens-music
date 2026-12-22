@@ -41,7 +41,7 @@ const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
       heading={`Delete ${selectedRole?.name || "role"}`}
     >
       <article className="flex w-full flex-col gap-4">
-        <p className="text-[13px] leading-6 text-(--muted)">
+        <p className="type-body leading-6 text-(--muted)">
           Delete {selectedRole?.name || "this role"}? People assigned to this
           role may lose access tied to its permissions. This action cannot be
           undone.

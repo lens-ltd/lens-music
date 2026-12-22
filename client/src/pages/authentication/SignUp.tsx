@@ -69,10 +69,10 @@ const SignUp = () => {
 
   return (
     <AuthLayout widthClassName="max-w-[560px]">
-          <h1 className="type-page-title text-2xl">
+          <h1 className="type-page-title">
             {t('auth.signup.title')}
           </h1>
-          <p className="mt-2 text-[13px] leading-5 text-(--muted)">
+          <p className="mt-2 type-body leading-5 text-(--muted)">
             {t('auth.signup.description')}
           </p>
 
@@ -156,7 +156,7 @@ const SignUp = () => {
               )}
             />
 
-            <Button primary submit disabled={registerState.isLoading} isLoading={registerState.isLoading} className="w-full py-3 text-[13px] font-normal">
+            <Button primary submit disabled={registerState.isLoading} isLoading={registerState.isLoading} className="w-full py-3 type-body font-normal">
               {t('nav.createAccount')}
             </Button>
           </form>
@@ -167,7 +167,7 @@ const SignUp = () => {
             </p>
             <Link
               to="/auth/login"
-              className="mt-2 inline-flex text-[13px] text-(--signal) hover:underline font-normal"
+              className="mt-2 inline-flex type-body text-(--signal) hover:underline font-normal"
             >
               {t('nav.signIn')}
             </Link>

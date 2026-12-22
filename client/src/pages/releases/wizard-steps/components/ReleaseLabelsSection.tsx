@@ -232,10 +232,10 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
     <>
       <section className="card-framed p-5">
         <header className="mb-4 space-y-1">
-          <h3 className="text-sm text-(--ink)">
+          <h3 className="type-body text-(--ink)">
             Release labels
           </h3>
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             Optionally assign labels to this release. If no label is set, the
             primary artist will be used as fallback in DDEX submissions.
           </p>
@@ -243,7 +243,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
 
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-2">
-            <span className="pl-0.5 text-[13px] leading-none text-(--ink)">
+            <span className="pl-0.5 type-body leading-none text-(--ink)">
               Label
             </span>
             <search className="relative">
@@ -258,7 +258,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
               {labelSearchTerm?.trim()?.length > 0 && (
                 <aside className="mt-2 animate-in fade-in duration-150 rounded-(--radius-control) bg-(--paper) shadow-(--shadow-menu)">
                   {isLabelSearchPending || isSearchingLabels ? (
-                    <span className="flex items-center gap-2 px-3 py-2 text-[13px] text-(--muted)">
+                    <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
                       <Loader
                         size="small"
                         className="text-(--muted)"
@@ -267,7 +267,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
                     </span>
                   ) : labelSearchTerm?.trim()?.length <
                     MIN_LABEL_SEARCH_CHARS ? (
-                    <p className="px-3 py-2 text-[13px] text-(--muted)">
+                    <p className="px-3 py-2 type-body text-(--muted)">
                       Type at least {MIN_LABEL_SEARCH_CHARS} characters to
                       search.
                     </p>
@@ -283,7 +283,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
                               className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left transition-colors hover:bg-(--surface)"
                             >
                               <p className="flex flex-col items-start">
-                                <span className="text-[13px] text-(--ink)">
+                                <span className="type-body text-(--ink)">
                                   {label.name}
                                 </span>
                                 <span className="text-xs text-(--muted)">
@@ -302,7 +302,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
                     </ul>
                   ) : (
                     !(isLabelSearchPending || selectedLabelId) && (
-                      <p className="px-3 py-2 text-[13px] text-(--muted)">
+                      <p className="px-3 py-2 type-body text-(--muted)">
                         No labels found.
                       </p>
                     )
@@ -344,7 +344,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
 
         <div className="mt-5 pt-4">
           {isFetching ? (
-            <p className="text-[13px] text-(--muted)">Loading labels...</p>
+            <p className="type-body text-(--muted)">Loading labels...</p>
           ) : isError ? (
             <WizardQueryError
               title="We couldn't load the labels."
@@ -352,7 +352,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
               onRetry={() => fetchReleaseLabels({ releaseId })}
             />
           ) : releaseLabels.length === 0 ? (
-            <p className="text-[13px] text-(--muted)">
+            <p className="type-body text-(--muted)">
               No labels assigned yet.
             </p>
           ) : (
@@ -360,7 +360,7 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
               {releaseLabels.map((releaseLabel) => (
                 <li
                   key={releaseLabel.id}
-                  className="flex items-start justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3 text-[13px]"
+                  className="flex items-start justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3 type-body"
                 >
                   <div className="space-y-0.5">
                     <p className="font-normal text-(--ink)">

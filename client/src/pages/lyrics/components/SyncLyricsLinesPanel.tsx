@@ -29,10 +29,10 @@ const SyncLyricsLinesPanel = ({
     <section className="card-framed p-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-normal text-(--ink)">
+          <h2 className="type-body font-normal text-(--ink)">
             Lyrics lines
           </h2>
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             Use ↑ and ↓ to move between lines, then press Space while the audio
             is playing to capture a timestamp.
           </p>
@@ -71,7 +71,7 @@ const SyncLyricsLinesPanel = ({
                     Line {line.index + 1}
                   </p>
                   <p
-                    className={`text-sm ${isSynced ? "font-normal text-(--ink)" : "text-(--muted)"}`}
+                    className={`type-body ${isSynced ? "font-normal text-(--ink)" : "text-(--muted)"}`}
                   >
                     {line.text || (
                       <span className="italic text-(--muted)">

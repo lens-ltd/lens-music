@@ -31,10 +31,10 @@ const TrackDetailsForm = ({
   <section className="card-framed p-5">
     <header className="flex items-center justify-between gap-3">
       <section>
-        <h2 className="text-sm font-normal text-(--ink)">
+        <h2 className="type-body font-normal text-(--ink)">
           Track details
         </h2>
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           Saved field by field when you leave an input.
         </p>
       </section>
@@ -149,7 +149,7 @@ const TrackDetailsForm = ({
         control={control}
         render={({ field }) => (
           <label className="flex w-full flex-col gap-2">
-            <span className="pl-0.5 text-[13px] leading-none text-(--ink)">
+            <span className="pl-0.5 type-body leading-none text-(--ink)">
               Parental advisory
             </span>
             <Combobox

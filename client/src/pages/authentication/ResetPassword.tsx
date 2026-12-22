@@ -71,10 +71,10 @@ const ResetPassword = () => {
 
   return (
     <AuthLayout widthClassName="max-w-[440px]">
-          <h1 className="type-page-title text-2xl">
+          <h1 className="type-page-title">
             {t('auth.reset.title')}
           </h1>
-          <p className="mt-2 text-[13px] leading-5 text-(--muted)">
+          <p className="mt-2 type-body leading-5 text-(--muted)">
             {t('auth.reset.description')}
           </p>
 
@@ -83,7 +83,7 @@ const ResetPassword = () => {
               <Loader />
             </div>
           ) : unavailable ? (
-            <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 text-[13px] text-(--danger)">
+            <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 type-body text-(--danger)">
               {t('auth.reset.invalid')}
             </div>
           ) : (
@@ -154,14 +154,14 @@ const ResetPassword = () => {
                 primary
                 submit
                 isLoading={confirmationState.isLoading}
-                className="w-full py-3 text-[13px] font-normal"
+                className="w-full py-3 type-body font-normal"
               >
                 {t('auth.reset.save')}
               </Button>
             </form>
           )}
 
-          <p className="mt-5 text-center text-[13px] text-(--muted) font-normal">
+          <p className="mt-5 text-center type-body text-(--muted) font-normal">
             <Link
               to="/auth/login"
               className="link-sweep type-body-sm text-(--signal)"

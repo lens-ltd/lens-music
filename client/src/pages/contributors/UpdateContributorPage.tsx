@@ -161,7 +161,7 @@ const UpdateContributorPage = () => {
               <Heading type="h3" id="contributor-personal-heading">
                 Personal information
               </Heading>
-              <p className="text-[13px] font-normal text-(--muted)">
+              <p className="type-body font-normal text-(--muted)">
                 Review and update the supported contributor details and profile
                 references.
               </p>
@@ -338,7 +338,7 @@ const UpdateContributorPage = () => {
               <Heading type="h3" id="contributor-group-heading">
                 Group membership
               </Heading>
-              <p className="text-[13px] font-normal text-(--muted)">
+              <p className="type-body font-normal text-(--muted)">
                 Optionally associate this contributor with a parent group.
               </p>
             </header>
@@ -350,7 +350,7 @@ const UpdateContributorPage = () => {
                 onChange={(e) => setBelongsToGroup(e.target.checked)}
                 className="size-4 accent-(--signal)"
               />
-              <span className="text-[13px] text-(--muted)">
+              <span className="type-body text-(--muted)">
                 This contributor belongs to a group
               </span>
             </label>
@@ -382,7 +382,7 @@ const UpdateContributorPage = () => {
               <Heading type="h3" id="contributor-social-heading">
                 Social media
               </Heading>
-              <p className="text-[13px] font-normal text-(--muted)">
+              <p className="type-body font-normal text-(--muted)">
                 Supported links are stored as contributor profile links.
               </p>
             </header>
@@ -413,7 +413,7 @@ const UpdateContributorPage = () => {
               <Heading type="h3" id="contributor-stores-heading">
                 Store IDs
               </Heading>
-              <p className="text-[13px] font-normal text-(--muted)">
+              <p className="type-body font-normal text-(--muted)">
                 Update supported store identifiers or profile URLs. Unsupported
                 services from the reference screen are intentionally excluded.
               </p>

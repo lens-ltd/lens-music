@@ -28,7 +28,7 @@ function UploadDetail() {
       {parts.map((part, i) => (
         <motion.li
           key={part}
-          className="inline-flex h-9 items-center gap-2 rounded-(--radius-pill) bg-(--canvas) px-3.5 text-sm"
+          className="inline-flex h-9 items-center gap-2 rounded-(--radius-pill) bg-(--canvas) px-3.5 type-body"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 + i * 0.12, duration: 0.4, ease: glide }}
@@ -230,7 +230,7 @@ export default function HowItWorksSection() {
                         className="col-span-2 grid cursor-pointer grid-cols-subgrid items-center rounded-(--radius-control) text-left"
                       >
                         <motion.span
-                          className={`grid size-14 place-items-center rounded-full text-xl font-medium tabular transition-colors duration-300 ${
+                          className={`grid size-14 place-items-center rounded-full text-xl tabular transition-colors duration-300 ${
                             index <= active ? 'bg-(--signal) text-white' : 'bg-(--surface) text-(--muted)'
                           }`}
                           initial={false}
@@ -240,7 +240,7 @@ export default function HowItWorksSection() {
                           {index + 1}
                         </motion.span>
                         <span
-                          className={`font-medium leading-tight transition-[font-size,color] duration-500 ease-(--ease-glide) ${
+                          className={`leading-tight transition-[font-size,color] duration-500 ease-(--ease-glide) ${
                             isActive
                               ? 'text-[clamp(1.5rem,1.1rem+1.2vw,2.25rem)] text-(--ink)'
                               : 'text-xl text-(--muted)'

@@ -77,7 +77,7 @@ export const useRoleColumns = () => {
                 </TableActionButton>
                 <TableActionButton
                   icon={LuTrash2}
-                  iconClassName="text-(--danger) text-[13px]"
+                  iconClassName="text-(--danger) type-body"
                   onClick={(e) => {
                     e.preventDefault();
                     if (row?.original?.id) {

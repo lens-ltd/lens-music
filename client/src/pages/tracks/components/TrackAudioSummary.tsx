@@ -23,7 +23,7 @@ const TrackAudioSummary = ({ track }: TrackAudioSummaryProps) => {
             >
               <header className="flex items-start justify-between gap-3">
                 <section className="space-y-1">
-                  <p className="text-[13px] font-normal text-(--ink)">
+                  <p className="type-body font-normal text-(--ink)">
                     {audioFile.fileType}
                   </p>
                   <p className="text-xs text-(--muted)">
@@ -40,7 +40,7 @@ const TrackAudioSummary = ({ track }: TrackAudioSummaryProps) => {
                 </section>
               </header>
               {audioFile.storagePath && (
-                <ExternalLink href={audioFile.storagePath} className="mt-2 text-[13px]">
+                <ExternalLink href={audioFile.storagePath} className="mt-2 type-body">
                   Open file
                 </ExternalLink>
               )}
@@ -48,7 +48,7 @@ const TrackAudioSummary = ({ track }: TrackAudioSummaryProps) => {
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           No audio files uploaded.
         </p>
       )}

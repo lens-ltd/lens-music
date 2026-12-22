@@ -54,12 +54,12 @@ const RejectRelease = () => {
       heading={`Request changes on ${selectedRelease?.title ?? "release"}`}
     >
       <article className="w-full flex flex-col gap-4">
-        <p className="text-sm text-(--muted)">
+        <p className="type-body text-(--muted)">
           Rejecting sends this release back to draft so the submitter can make
           changes. Your feedback is required and will be emailed to them.
         </p>
         <label className="flex flex-col gap-1">
-          <span className="text-[13px] font-medium text-(--ink)">
+          <span className="type-body text-(--ink)">
             Feedback <span className="text-(--danger)">*</span>
           </span>
           <textarea

@@ -45,7 +45,7 @@ const DeclineUserInvitation = ({
       heading="Decline request"
     >
       <article className="flex w-full flex-col gap-4">
-        <p className="text-[13px] leading-6 text-(--muted)">
+        <p className="type-body leading-6 text-(--muted)">
           Decline the access request from{" "}
           <span className="font-normal text-(--ink)">
             {selectedUserInvitation?.email || "this user"}

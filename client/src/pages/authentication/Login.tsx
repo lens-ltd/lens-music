@@ -68,10 +68,10 @@ const Login = () => {
 
   return (
     <AuthLayout widthClassName="max-w-[440px]">
-          <h1 className="type-page-title text-2xl">
+          <h1 className="type-page-title">
             {t('auth.login.title')}
           </h1>
-          <p className="mt-2 text-[13px] leading-5 text-(--muted)">
+          <p className="mt-2 type-body leading-5 text-(--muted)">
             {t('auth.login.description')}
           </p>
 

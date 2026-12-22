@@ -18,11 +18,11 @@ const TrackEditorHeader = ({
         <p className="text-xs text-(--muted)">
           Track editor
         </p>
-        <h1 className="text-lg font-normal text-(--ink)">
+        <h1 className="type-h3 font-normal text-(--ink)">
           {track?.title || "Manage track"}
         </h1>
         {release?.title && (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             {release.title}
           </p>
         )}

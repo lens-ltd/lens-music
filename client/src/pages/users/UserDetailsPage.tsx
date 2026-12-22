@@ -88,7 +88,7 @@ const UserDetailsPage = () => {
         <main className="flex w-full flex-col gap-4">
           <Heading>User details</Heading>
           <section className="w-full card-framed p-8 text-center">
-            <p className="text-[13px] text-(--muted)">{message}</p>
+            <p className="type-body text-(--muted)">{message}</p>
           </section>
           <PageFooter back={<BackButton route="/users">Back to users</BackButton>} />
         </main>
@@ -102,7 +102,7 @@ const UserDetailsPage = () => {
         <main className="flex w-full flex-col gap-4">
           <Heading>User details</Heading>
           <section className="w-full card-framed p-8 text-center">
-            <p className="text-[13px] text-(--muted)">
+            <p className="type-body text-(--muted)">
               User not found.
             </p>
           </section>
@@ -118,7 +118,7 @@ const UserDetailsPage = () => {
         <nav className="flex w-full items-center justify-between gap-3">
           <div>
             <Heading>User details</Heading>
-            <p className="mt-1 text-[13px] font-normal text-(--muted)">
+            <p className="mt-1 type-body font-normal text-(--muted)">
               Review identity, account status, and access context.
             </p>
           </div>
@@ -126,7 +126,7 @@ const UserDetailsPage = () => {
 
         <section className="flex w-full flex-col gap-5 card-framed p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-(--signal) text-xl font-medium text-white">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-(--signal) type-h3 text-white">
               {user.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
@@ -138,10 +138,10 @@ const UserDetailsPage = () => {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[20px] text-(--ink)">
+              <h2 className="type-h3 text-(--ink)">
                 {user.name || "Unnamed user"}
               </h2>
-              <p className="mt-1 truncate text-[13px] text-(--muted)">
+              <p className="mt-1 truncate type-body text-(--muted)">
                 {user.email || "No email provided"}
               </p>
             </div>

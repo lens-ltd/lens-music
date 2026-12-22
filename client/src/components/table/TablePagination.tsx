@@ -55,7 +55,7 @@ export function DataTablePagination<TData>({
   }, [t, totalCount]);
 
   return (
-    <footer className="flex flex-col gap-3 border-t border-(--line-soft) px-4 py-3 text-[13px] text-(--muted) sm:flex-row sm:items-center sm:justify-between">
+    <footer className="flex flex-col gap-3 border-t border-(--line-soft) px-4 py-3 type-body text-(--muted) sm:flex-row sm:items-center sm:justify-between">
       <span>
         {totalCount > 0 ? (
           <>{t(totalCount === 1 ? 'pagination.record' : 'pagination.records', { count: formatNumbers(totalCount, locale) })}</>

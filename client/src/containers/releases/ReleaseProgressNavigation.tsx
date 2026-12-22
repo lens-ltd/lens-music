@@ -127,7 +127,7 @@ const ReleaseProgressNavigation = ({
                     <LuCheck className='size-4' aria-hidden='true' />
                   ) : <p className="text-xs font-normal">{index + 1}</p>}
                 </span>
-                <p className="truncate text-sm font-normal">
+                <p className="truncate type-body font-normal">
                   {capitalizeString(navigationTab.tabName)}
                 </p>
               </span>

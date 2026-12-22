@@ -95,7 +95,7 @@ const StoreDetailsPage = () => {
         <main className="flex w-full flex-col gap-4">
           <Heading>Store details</Heading>
           <section className="w-full card-framed p-8 text-center">
-            <p className="text-[13px] text-(--muted)">{message}</p>
+            <p className="type-body text-(--muted)">{message}</p>
           </section>
           <PageFooter back={<BackButton route="/stores">Back to stores</BackButton>} />
         </main>
@@ -109,7 +109,7 @@ const StoreDetailsPage = () => {
         <main className="flex w-full flex-col gap-4">
           <Heading>Store details</Heading>
           <section className="w-full card-framed p-8 text-center">
-            <p className="text-[13px] text-(--muted)">
+            <p className="type-body text-(--muted)">
               Store not found.
             </p>
           </section>
@@ -148,7 +148,7 @@ const StoreDetailsPage = () => {
       <main className="flex w-full flex-col gap-5">
         <header className="flex w-full flex-col gap-1">
           <Heading>Store details</Heading>
-          <p className="text-[13px] font-normal text-(--muted)">
+          <p className="type-body font-normal text-(--muted)">
             Review store identity and configure DDEX delivery metadata.
           </p>
         </header>
@@ -156,10 +156,10 @@ const StoreDetailsPage = () => {
         <section className="flex w-full flex-col gap-5 card-framed p-5 sm:p-6">
           <div className="flex flex-col gap-3 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h2 className="text-[20px] text-(--ink)">
+              <h2 className="type-h3 text-(--ink)">
                 {store?.name || "Store"}
               </h2>
-              <p className="mt-1 font-mono text-[13px] text-(--muted)">
+              <p className="mt-1 font-mono type-body text-(--muted)">
                 {store?.slug || "—"}
               </p>
             </div>
@@ -169,10 +169,10 @@ const StoreDetailsPage = () => {
           </div>
 
           <div>
-            <Heading type="h3" className="!text-[15px]">
+            <Heading type="h3" className="type-card-title">
               Overview
             </Heading>
-            <p className="mt-1 text-[13px] text-(--muted)">
+            <p className="mt-1 type-body text-(--muted)">
               Identity fields are managed by seeds and are read-only here.
             </p>
             <KeyValueList className="mt-4">
@@ -191,10 +191,10 @@ const StoreDetailsPage = () => {
           </div>
 
           <div>
-            <Heading type="h3" className="!text-[15px]">
+            <Heading type="h3" className="type-card-title">
               Delivery
             </Heading>
-            <p className="mt-1 text-[13px] text-(--muted)">
+            <p className="mt-1 type-body text-(--muted)">
               Used during release validation and distribution routing.
             </p>
 

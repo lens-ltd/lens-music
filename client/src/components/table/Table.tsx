@@ -203,7 +203,7 @@ export default function Table<TData, TValue>({
                       <TableCell
                         className={`${
                           preventAction ? "!cursor-auto" : ""
-                        } text-[13px] ${cellClassName}`}
+                        } type-body ${cellClassName}`}
                         key={cell.id}
                         onClick={(e) => {
                           if (preventAction) {
@@ -227,10 +227,10 @@ export default function Table<TData, TValue>({
                   colSpan={columns.length}
                   className="px-4 py-10 text-center"
                 >
-                  <p className="text-sm font-normal text-(--ink)">
+                  <p className="type-body font-normal text-(--ink)">
                     {noDataMessage}
                   </p>
-                  <p className="mt-1 text-[13px] text-(--muted)">
+                  <p className="mt-1 type-body text-(--muted)">
                     Try adjusting the current filters.
                   </p>
                 </TableCell>

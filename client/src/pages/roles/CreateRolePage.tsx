@@ -39,7 +39,7 @@ const CreateRolePage = () => {
       <main className="w-full flex flex-col gap-4">
         <header className="w-full flex flex-col gap-1">
           <Heading>Create role</Heading>
-          <p className="text-[13px] text-(--muted) font-normal">
+          <p className="type-body text-(--muted) font-normal">
             Define a new role with specific permissions for dashboard users.
           </p>
         </header>

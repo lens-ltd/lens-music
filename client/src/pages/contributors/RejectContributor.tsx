@@ -43,12 +43,12 @@ const RejectContributor = () => {
       }`}
     >
       <article className="w-full flex flex-col gap-4">
-        <p className="text-sm text-(--muted)">
+        <p className="type-body text-(--muted)">
           This marks the contributor as not verified. You can optionally include
           a note explaining why.
         </p>
         <label className="flex flex-col gap-1">
-          <span className="text-[13px] font-medium text-(--ink)">
+          <span className="type-body text-(--ink)">
             Note (optional)
           </span>
           <textarea

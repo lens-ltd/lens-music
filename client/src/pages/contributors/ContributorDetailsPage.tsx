@@ -317,7 +317,7 @@ const ContributorDetailsPage = () => {
               ))}
           </KeyValueList>
         ) : (
-          <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 text-[13px] text-(--muted)">
+          <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--muted)">
             {emptyState}
           </p>
         )}
@@ -335,7 +335,7 @@ const ContributorDetailsPage = () => {
                 contributorDetails?.name ||
                 "Contributor details"}
             </Heading>
-            <p className="mt-2 text-[13px] text-(--muted)">
+            <p className="mt-2 type-body text-(--muted)">
               Review the contributor record, supported profile links, and
               current verification metadata.
             </p>
@@ -376,7 +376,7 @@ const ContributorDetailsPage = () => {
             <Heading type="h3" className="!text-(--ink)">
               Contributor not found
             </Heading>
-            <p className="mt-2 text-[13px] text-(--muted)">
+            <p className="mt-2 type-body text-(--muted)">
               The contributor record could not be loaded or does not exist.
             </p>
             <menu className="mt-5 flex justify-center">
@@ -398,7 +398,7 @@ const ContributorDetailsPage = () => {
                   <p className="text-xs text-(--muted)">
                     Contributor overview
                   </p>
-                  <h2 className="mt-2 text-lg text-(--ink)">
+                  <h2 className="mt-2 type-h3 text-(--ink)">
                     {isFetching
                       ? "Loading contributor..."
                       : contributorDetails?.displayName ||
@@ -406,20 +406,20 @@ const ContributorDetailsPage = () => {
                         "Contributor details"}
                   </h2>
                   {!isFetching && (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-(--muted)">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 type-body text-(--muted)">
                       {contributorDetails?.email && (
-                        <span className="text-(--signal) text-[13px]">
+                        <span className="text-(--signal) type-body">
                           {contributorDetails?.email}
                         </span>
                       )}
                       {contributorDetails?.phoneNumber && (
-                        <span className="text-(--signal) text-[13px]">
+                        <span className="text-(--signal) type-body">
                           {formatPhone(contributorDetails?.phoneNumber)}
                         </span>
                       )}
                       {!contributorDetails?.email &&
                         !contributorDetails?.phoneNumber && (
-                          <span className="text-[13px] text-(--muted)">
+                          <span className="type-body text-(--muted)">
                             No direct contact details available.
                           </span>
                         )}
@@ -517,9 +517,9 @@ const ContributorDetailsPage = () => {
                 bodyClassName="flex flex-col gap-2"
               >
                   {managersIsFetching ? (
-                    <p className="text-[13px] text-(--muted)">Loading managers…</p>
+                    <p className="type-body text-(--muted)">Loading managers…</p>
                   ) : managersList.length === 0 ? (
-                    <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 text-[13px] text-(--muted)">
+                    <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 type-body text-(--muted)">
                       No managers assigned yet. The creator is auto-assigned on
                       create; assign additional users as needed.
                     </p>
@@ -530,10 +530,10 @@ const ContributorDetailsPage = () => {
                         className="flex flex-col gap-2 rounded-md bg-(--surface) p-3 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0">
-                          <p className="text-[13px] font-normal text-(--ink)">
+                          <p className="type-body font-normal text-(--ink)">
                             {manager.user?.name || "User"}
                           </p>
-                          <p className="truncate text-[13px] text-(--muted)">
+                          <p className="truncate type-body text-(--muted)">
                             {manager.user?.email || manager.userId}
                           </p>
                           <p className="mt-1 text-xs text-(--muted)">

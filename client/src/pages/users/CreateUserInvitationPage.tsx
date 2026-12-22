@@ -25,14 +25,14 @@ const CreateUserInvitationPage = () => {
       <main className="w-full flex flex-col gap-4">
         <header className="w-full flex flex-col gap-1">
           <Heading>Invite a user</Heading>
-          <p className="text-[13px] text-(--muted) font-normal">
+          <p className="type-body text-(--muted) font-normal">
             Send access invitations to teammates one by one or in bulk.
           </p>
         </header>
 
         <section className="grid w-full gap-5 xl:grid-cols-2">
           <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <h2 className="text-[14px] text-(--ink)">
+            <h2 className="type-card-title text-(--ink)">
               Send invitation
             </h2>
             <div className="flex flex-col gap-2">
@@ -59,7 +59,7 @@ const CreateUserInvitationPage = () => {
           </div>
 
           <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <h2 className="text-[14px] text-(--ink)">
+            <h2 className="type-card-title text-(--ink)">
               Bulk invite (max 50)
             </h2>
             <TextArea

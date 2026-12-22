@@ -25,11 +25,11 @@ const PreviewTerritoryDetailsSection = ({ releaseId }: { releaseId: string }) =>
     >
       <DashboardSection title="Territory Overrides" label="Metadata">
         {isFetching ? (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             Loading territory overrides...
           </p>
         ) : details.length === 0 ? (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             No territory-specific overrides configured.
           </p>
         ) : (
@@ -41,7 +41,7 @@ const PreviewTerritoryDetailsSection = ({ releaseId }: { releaseId: string }) =>
               return (
                 <li
                   key={detail.id}
-                  className="rounded-(--radius-control) bg-(--surface) p-3 text-[13px]"
+                  className="rounded-(--radius-control) bg-(--surface) p-3 type-body"
                 >
                   <p className="font-normal text-(--ink)">
                     {countryName}

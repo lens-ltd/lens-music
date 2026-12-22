@@ -36,10 +36,10 @@ const ForgotPassword = () => {
 
   return (
     <AuthLayout widthClassName="max-w-[440px]">
-          <h1 className="type-page-title text-2xl" >
+          <h1 className="type-page-title" >
             {t('auth.forgot.title')}
           </h1>
-          <p className="mt-2 text-[13px] leading-5 text-(--muted)">
+          <p className="mt-2 type-body leading-5 text-(--muted)">
             {t('auth.forgot.description')}
           </p>
 
@@ -54,17 +54,17 @@ const ForgotPassword = () => {
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
                   <Input label={t('auth.email')} required placeholder={t('auth.emailPlaceholder')} {...field} />
-                  {errors.email && <p className="text-(--danger) text-[13px] font-normal">{String(errors.email.message)}</p>}
+                  {errors.email && <p className="text-(--danger) type-body font-normal">{String(errors.email.message)}</p>}
                 </div>
               )}
             />
 
-            <Button primary submit isLoading={requestState.isLoading} className="w-full py-3 text-[13px] font-normal">
+            <Button primary submit isLoading={requestState.isLoading} className="w-full py-3 type-body font-normal">
               {t('auth.forgot.send')}
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-[13px] text-(--muted) font-normal">
+          <p className="mt-5 text-center type-body text-(--muted) font-normal">
             {t('auth.forgot.remembered')}{' '}
             <Link to="/auth/login" className="link-sweep type-body-sm text-(--signal)">
               {t('auth.forgot.return')}

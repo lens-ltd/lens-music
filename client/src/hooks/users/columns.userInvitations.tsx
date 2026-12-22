@@ -85,7 +85,7 @@ export const useUserInvitationColumns = ({
                     disabled={isApproving}
                     onClick={() => onApprove(invitation.id)}
                   >
-                    <LuCircleCheck className="text-[13px]" />
+                    <LuCircleCheck className="type-body" />
                   </button>
                 </CustomTooltip>
               )}
@@ -97,7 +97,7 @@ export const useUserInvitationColumns = ({
                     disabled={isRevoking}
                     onClick={() => onDecline(invitation.id)}
                   >
-                    <LuBan className="text-[13px]" />
+                    <LuBan className="type-body" />
                   </button>
                 </CustomTooltip>
               )}
@@ -109,7 +109,7 @@ export const useUserInvitationColumns = ({
                     disabled={isRevoking}
                     onClick={() => onRevoke(invitation.id)}
                   >
-                    <LuBan className="text-[13px]" />
+                    <LuBan className="type-body" />
                   </button>
                 </CustomTooltip>
               )}
@@ -123,7 +123,7 @@ export const useUserInvitationColumns = ({
                   >
                     <LuRotateCw
                      
-                      className="text-[13px]" />
+                      className="type-body" />
                   </button>
                 </CustomTooltip>
               )}

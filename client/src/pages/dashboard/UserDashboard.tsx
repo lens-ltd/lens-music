@@ -217,7 +217,7 @@ const ReleasePipeline = ({
                     {meta.label}
                   </span>
                 <strong
-                  className="type-metric text-[1.5rem] text-(--ink) transition-colors group-hover:text-(--signal)"
+                  className="type-metric text-(--ink) transition-colors group-hover:text-(--signal)"
                 >
                   {formatNumbers(item.count)}
                 </strong>
@@ -388,7 +388,7 @@ const RecentReleaseRow = ({ release }: { release: DashboardRelease }) => {
           />
         )}
         <span className="min-w-0">
-          <strong className="block truncate type-body-sm font-medium text-(--ink)">
+          <strong className="block truncate type-body-sm text-(--ink)">
             {release.title}
           </strong>
           <span className="mt-1 block type-meta capitalize">
@@ -458,7 +458,7 @@ const DashboardEmptyState = ({ onCreateRelease }: { onCreateRelease: () => void 
         <li key={title} className="grid grid-cols-[32px_1fr] gap-3">
           <span className="type-card-title text-(--signal) tabular">{index + 1}</span>
           <span>
-            <strong className="block type-card-title font-medium text-(--ink)">{title}</strong>
+            <strong className="block type-card-title text-(--ink)">{title}</strong>
             <span className="mt-1 block type-body-sm text-(--muted)">{description}</span>
           </span>
         </li>

@@ -162,10 +162,10 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
   return (
     <section className="card-framed p-5">
       <header className="space-y-1">
-        <h2 className="text-sm font-normal text-(--ink)">
+        <h2 className="type-body font-normal text-(--ink)">
           DDEX rights controllers
         </h2>
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           Each track needs at least one row with &quot;Making available&quot;
           before release validation. Use the label or licensor name as
           controller when unsure.
@@ -201,9 +201,9 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
 
       <div className="mt-4 pt-3">
         {isFetching ? (
-          <p className="text-[13px] text-(--muted)">Loading…</p>
+          <p className="type-body text-(--muted)">Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             No rights controllers yet.
           </p>
         ) : (
@@ -211,7 +211,7 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
             {rows.map((row) => (
               <li
                 key={row.id}
-                className="flex items-start justify-between gap-2 rounded-(--radius-control) bg-(--surface) p-2 text-[13px]"
+                className="flex items-start justify-between gap-2 rounded-(--radius-control) bg-(--surface) p-2 type-body"
               >
                 <div>
                   <p className="font-normal text-(--ink)">

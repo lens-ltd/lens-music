@@ -4,7 +4,7 @@ import LensLogo from '/logo-mark.png';
 import LanguageSelector from '@/components/inputs/LanguageSelector';
 import { useI18n } from '@/i18n/i18n';
 
-const linkClassName = 'link-sweep text-sm text-(--muted) hover:text-(--ink)';
+const linkClassName = 'link-sweep type-body text-(--muted) hover:text-(--ink)';
 
 const PublicFooter: FC = () => {
   const { t } = useI18n();

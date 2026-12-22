@@ -52,7 +52,7 @@ const SyncLyrics = () => {
               <Heading className="!text-(--ink)">
                 {page.track?.title || "Track lyrics sync"}
               </Heading>
-              <p className="text-[13px] text-(--muted)">
+              <p className="type-body text-(--muted)">
                 Sync lyrics against the uploaded primary audio and overwrite the
                 selected lyrics record when you save.
               </p>

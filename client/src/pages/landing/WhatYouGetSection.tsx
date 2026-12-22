@@ -52,7 +52,7 @@ export default function WhatYouGetSection() {
               <p className="type-meta">{t('landing.value.statement')}</p>
               <p className="mt-2 type-price tabular">$2,055</p>
             </div>
-            <span className="inline-flex h-6 items-center rounded-(--radius-pill) bg-(--success-soft) px-2.5 text-xs font-medium text-(--success)">
+            <span className="inline-flex h-6 items-center rounded-(--radius-pill) bg-(--success-soft) px-2.5 text-xs text-(--success)">
               {t('landing.value.paid')}
             </span>
           </div>
@@ -66,11 +66,11 @@ export default function WhatYouGetSection() {
           <dl className="mt-6 grid grid-cols-2 gap-4">
             <div>
               <dt className="type-meta">{t('landing.value.topStore')}</dt>
-              <dd className="mt-1 text-sm font-medium">Spotify</dd>
+              <dd className="mt-1 type-body">Spotify</dd>
             </div>
             <div>
               <dt className="type-meta">{t('landing.value.sinceJanuary')}</dt>
-              <dd className="mt-1 text-sm font-medium text-(--signal) tabular">+11.7%</dd>
+              <dd className="mt-1 type-body text-(--signal) tabular">+11.7%</dd>
             </div>
           </dl>
         </figure>

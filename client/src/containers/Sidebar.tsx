@@ -114,7 +114,7 @@ const Sidebar = () => {
 
   const itemClass = (isActive: boolean, extra?: string) =>
     cn(
-      'group relative flex h-10 items-center gap-3 overflow-hidden rounded-(--radius-control) text-sm transition-colors duration-(--dur-state) focus-visible:outline-white',
+      'group relative flex h-10 items-center gap-3 overflow-hidden rounded-(--radius-control) type-body transition-colors duration-(--dur-state) focus-visible:outline-white',
       sidebarOpen ? 'px-3' : 'justify-center px-2',
       navStateClass(isActive),
       extra,
@@ -252,7 +252,7 @@ const Sidebar = () => {
                               <Link
                                 to={subCategory.path}
                                 className={cn(
-                                  'relative flex h-9 items-center gap-2.5 rounded-(--radius-control) px-3 text-sm transition-colors duration-(--dur-state) focus-visible:outline-white',
+                                  'relative flex h-9 items-center gap-2.5 rounded-(--radius-control) px-3 type-body transition-colors duration-(--dur-state) focus-visible:outline-white',
                                   navStateClass(isSubActive),
                                 )}
                                 aria-current={isSubActive ? 'page' : undefined}

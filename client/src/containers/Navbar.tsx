@@ -128,7 +128,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
         <Link
           to="/profile"
           role="menuitem"
-          className="flex h-9 items-center gap-2 rounded-(--radius-control) px-2 text-sm text-(--ink) transition-colors hover:bg-(--surface)"
+          className="flex h-9 items-center gap-2 rounded-(--radius-control) px-2 type-body text-(--ink) transition-colors hover:bg-(--surface)"
         >
           <LuUser className="size-4 text-(--muted)" aria-hidden="true" />
           {t('nav.profile')}
@@ -138,7 +138,7 @@ export const DropdownMenu = ({ isOpen }: { isOpen: boolean }) => {
         <button
           type="button"
           role="menuitem"
-          className="flex h-9 w-full items-center gap-2 rounded-(--radius-control) px-2 text-left text-sm text-(--ink) transition-colors hover:bg-(--surface)"
+          className="flex h-9 w-full items-center gap-2 rounded-(--radius-control) px-2 text-left type-body text-(--ink) transition-colors hover:bg-(--surface)"
           onClick={() => {
             dispatch(clearSession());
             navigate('/');

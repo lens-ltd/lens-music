@@ -18,7 +18,7 @@ const columns: ColumnDef<TrackContributor, string>[] = [
     cell: ({ row }) => {
       const contributor = row.original.contributor;
       return (
-        <span className="text-[13px]">
+        <span className="type-body">
           {getContributorCreditName(contributor, row.original.role)}
         </span>
       );
@@ -59,7 +59,7 @@ const TrackContributorsSummary = ({
           isLoading={isFetching}
         />
       ) : (
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           No contributors added.
         </p>
       )}

@@ -79,7 +79,7 @@ const UserProfilePage = () => {
         <nav className="w-full flex items-center gap-3 justify-between">
           <div>
             <Heading>Profile</Heading>
-            <p className="text-[13px] text-(--muted) font-normal mt-1">
+            <p className="type-body text-(--muted) font-normal mt-1">
               Manage your account information and preferences.
             </p>
           </div>
@@ -96,16 +96,16 @@ const UserProfilePage = () => {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-(--signal) text-white text-2xl font-medium">
+                <div className="flex h-full w-full items-center justify-center bg-(--signal) text-white type-h3">
                   {user?.name?.charAt(0) || 'U'}
                 </div>
               )}
             </div>
             <div className="flex-1">
-              <h2 className="text-[20px] text-(--ink)">
+              <h2 className="type-h3 text-(--ink)">
                 {user?.name || 'User'}
               </h2>
-              <p className="text-[13px] text-(--muted) mt-1">
+              <p className="type-body text-(--muted) mt-1">
                 {user?.email || 'No email provided'}
               </p>
               <div className="flex items-center gap-2 mt-2">
@@ -125,7 +125,7 @@ const UserProfilePage = () => {
 
           {/* Profile Information */}
           <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-            <h3 className="text-[14px] text-(--ink) mb-2">
+            <h3 className="type-card-title text-(--ink) mb-2">
               Account information
             </h3>
 
@@ -211,13 +211,13 @@ const UserProfilePage = () => {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
                   <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuUser className="text-[13px] text-(--muted)" />
+                    <LuUser className="type-body text-(--muted)" />
                   </div>
                   <div className="flex-1">
                     <p className="text-xs text-(--muted)">
                       Full name
                     </p>
-                    <p className="text-[13px] text-(--ink) mt-0.5">
+                    <p className="type-body text-(--ink) mt-0.5">
                       {user?.name || '—'}
                     </p>
                   </div>
@@ -225,13 +225,13 @@ const UserProfilePage = () => {
 
                 <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
                   <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuMail className="text-[13px] text-(--muted)" />
+                    <LuMail className="type-body text-(--muted)" />
                   </div>
                   <div className="flex-1">
                     <p className="text-xs text-(--muted)">
                       Email address
                     </p>
-                    <p className="text-[13px] text-(--ink) mt-0.5">
+                    <p className="type-body text-(--ink) mt-0.5">
                       {user?.email || '—'}
                     </p>
                   </div>
@@ -239,13 +239,13 @@ const UserProfilePage = () => {
 
                 <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
                   <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuPhone className="text-[13px] text-(--muted)" />
+                    <LuPhone className="type-body text-(--muted)" />
                   </div>
                   <div className="flex-1">
                     <p className="text-xs text-(--muted)">
                       Phone number
                     </p>
-                    <p className="text-[13px] text-(--ink) mt-0.5">
+                    <p className="type-body text-(--ink) mt-0.5">
                       {formatPhone(user?.phoneNumber) || '—'}
                     </p>
                   </div>
@@ -253,13 +253,13 @@ const UserProfilePage = () => {
 
                 <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
                   <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                    <LuGlobe className="text-[13px] text-(--muted)" />
+                    <LuGlobe className="type-body text-(--muted)" />
                   </div>
                   <div className="flex-1">
                     <p className="text-xs text-(--muted)">
                       Country
                     </p>
-                    <p className="text-[13px] text-(--ink) mt-0.5">
+                    <p className="type-body text-(--ink) mt-0.5">
                       {user?.country || '—'}
                     </p>
                   </div>
@@ -268,13 +268,13 @@ const UserProfilePage = () => {
                 {user?.dateOfBirth && (
                   <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
                     <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                      <LuCalendar className="text-[13px] text-(--muted)" />
+                      <LuCalendar className="type-body text-(--muted)" />
                     </div>
                     <div className="flex-1">
                       <p className="text-xs text-(--muted)">
                         Date of birth
                       </p>
-                      <p className="text-[13px] text-(--ink) mt-0.5">
+                      <p className="type-body text-(--ink) mt-0.5">
                         {new Date(user.dateOfBirth).toLocaleDateString()}
                       </p>
                     </div>
@@ -284,13 +284,13 @@ const UserProfilePage = () => {
                 {user?.gender && (
                   <div className="flex items-start gap-3 rounded-md bg-(--surface) p-4">
                     <div className="flex h-8 w-8 items-center justify-center rounded-md bg-(--paper)">
-                      <LuUser className="text-[13px] text-(--muted)" />
+                      <LuUser className="type-body text-(--muted)" />
                     </div>
                     <div className="flex-1">
                       <p className="text-xs text-(--muted)">
                         Gender
                       </p>
-                      <p className="text-[13px] text-(--ink) mt-0.5">
+                      <p className="type-body text-(--ink) mt-0.5">
                         {capitalizeString(user.gender)}
                       </p>
                     </div>
@@ -303,7 +303,7 @@ const UserProfilePage = () => {
           {/* Permissions Section */}
           {user?.permissions && user.permissions.length > 0 && (
             <div className="flex w-full flex-col gap-4 card-framed p-5 sm:p-6">
-              <h3 className="text-[14px] text-(--ink) mb-2">
+              <h3 className="type-card-title text-(--ink) mb-2">
                 Your Permissions
               </h3>
               <div className="flex flex-wrap gap-2">

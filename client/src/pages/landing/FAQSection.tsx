@@ -19,7 +19,7 @@ export default function FAQSection() {
           {faqs.map(([question, answer]) => (
             <details key={question} className="group">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 [&::-webkit-details-marker]:hidden">
-                <span className="type-body-lg font-medium">{question}</span>
+                <span className="type-body-lg">{question}</span>
                 <LuPlus
                   className="size-5 shrink-0 text-(--muted) transition-transform duration-(--dur-state) group-open:rotate-45"
                   aria-hidden="true"

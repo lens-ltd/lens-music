@@ -28,12 +28,12 @@ const TrackUploadProgress = ({
   return (
     <figure className="mt-3 rounded-md bg-(--surface) p-4">
       <figcaption className="flex items-center justify-between gap-3">
-        <p className="text-[13px] text-(--ink) truncate">
+        <p className="type-body text-(--ink) truncate">
           {fileName}
         </p>
-        <output className="text-[13px] font-normal text-(--muted) shrink-0">
+        <output className="type-body font-normal text-(--muted) shrink-0">
           {isComplete ? (
-            <p className="flex text-[13px] font-normal items-center gap-1.5 bg-transparent text-(--success)">
+            <p className="flex type-body font-normal items-center gap-1.5 bg-transparent text-(--success)">
               <LuCheck className="text-xs" />
               Uploaded
             </p>
