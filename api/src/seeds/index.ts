@@ -8,6 +8,7 @@ import { seedRoles } from './role.seeds';
 import { seedStaticReleaseNavigation } from './static-release-navigation.seeds';
 import { seedStores } from './store.seeds';
 import { seedGenres } from './genre.seeds';
+import { seedDeliveryRoutes } from './delivery.seeds';
 
 /** Users before roles so SUPER_ADMIN seed can attach permissions and assign the admin user. */
 const seeds = [
@@ -16,6 +17,8 @@ const seeds = [
   seedRoles,
   seedStaticReleaseNavigation,
   seedStores,
+  // After stores: every active store gets a route.
+  seedDeliveryRoutes,
   seedGenres,
 ];
 

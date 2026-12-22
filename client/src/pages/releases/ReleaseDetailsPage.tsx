@@ -21,6 +21,7 @@ import PreviewRelatedReleasesSection from "./wizard-steps/preview/PreviewRelated
 import PreviewStoresSection from "./wizard-steps/preview/PreviewStoresSection";
 import PreviewTerritoriesSection from "./wizard-steps/preview/PreviewTerritoriesSection";
 import PreviewTracksSection from "./wizard-steps/preview/PreviewTracksSection";
+import ReleaseDeliveryPanel from "./ReleaseDeliveryPanel";
 
 /**
  * Read-only view of one release (CAT-5): what it is, where it stands, and
@@ -238,11 +239,15 @@ const ReleaseDetailsPage = () => {
               </dl>
             </section>
             <section className="mt-6 border-t border-(--line) pt-6">
-              <PreviewStoresSection
-                releaseId={current.id}
-                showDeliveryStatus={!editable}
-                variant="open"
-              />
+              {editable ? (
+                <PreviewStoresSection releaseId={current.id} variant="open" />
+              ) : (
+                <ReleaseDeliveryPanel
+                  releaseId={current.id}
+                  title={current.title}
+                  onChanged={() => getRelease({ id: current.id })}
+                />
+              )}
             </section>
           </aside>
         )}

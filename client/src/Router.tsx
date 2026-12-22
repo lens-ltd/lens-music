@@ -45,6 +45,8 @@ import UserInvitationsPage from "./pages/users/UserInvitationsPage";
 import CreateUserInvitationPage from "./pages/users/CreateUserInvitationPage";
 import StoresPage from "./pages/stores/StoresPage";
 import StoreDetailsPage from "./pages/stores/StoreDetailsPage";
+import DeliveriesPage from "./pages/delivery/DeliveriesPage";
+import DeliveryDetailsPage from "./pages/delivery/DeliveryDetailsPage";
 import ReleaseReviewPage from "./pages/releases/review/ReleaseReviewPage";
 import ReleaseReviewDetailPage from "./pages/releases/review/ReleaseReviewDetailPage";
 import ContributorVerificationQueuePage from "./pages/contributors/ContributorVerificationQueuePage";
@@ -84,14 +86,24 @@ const routeSeo = {
       "View and manage record label details connected to your Lens Music distribution workflow.",
   },
   stores: {
-    title: "Stores",
+    title: "Stores and partners",
     description:
-      "Configure store delivery metadata and DDEX destination settings for Lens Music distribution.",
+      "The stores Lens Music delivers to and the partners that carry releases to them.",
   },
   storeDetails: {
     title: "Store Details",
     description:
-      "View store identity and update DDEX delivery settings for a distribution destination.",
+      "A store and the partner that carries releases to it.",
+  },
+  delivery: {
+    title: "Delivery",
+    description:
+      "Every delivery to a partner, its status and what waits for a person.",
+  },
+  deliveryDetails: {
+    title: "Delivery Details",
+    description:
+      "One delivery: what was sent, to whom, and what came back.",
   },
   releases: {
     title: "Releases",
@@ -305,6 +317,17 @@ const Router = () => {
             <Route
               path=":id"
               element={withSeo(<StoreDetailsPage />, routeSeo.storeDetails)}
+            />
+          </Route>
+
+          <Route path="/delivery">
+            <Route
+              path=""
+              element={withSeo(<DeliveriesPage />, routeSeo.delivery)}
+            />
+            <Route
+              path=":id"
+              element={withSeo(<DeliveryDetailsPage />, routeSeo.deliveryDetails)}
             />
           </Route>
 

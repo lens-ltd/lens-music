@@ -1,18 +1,11 @@
-import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
-import { DeliveryProtocol } from '../../../constants/ddex.constants';
+import { IsBoolean, IsOptional } from 'class-validator';
 
+/**
+ * What an admin may change on a store. How a store is reached lives on its
+ * routes (`StoreRoute`), not on the store.
+ */
 export class UpdateStoreDto {
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  ddexPartyId?: string;
-
-  @IsOptional()
-  @IsEnum(DeliveryProtocol)
-  deliveryProtocol?: DeliveryProtocol;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(1024)
-  deliveryEndpoint?: string;
+  @IsBoolean()
+  isActive?: boolean;
 }

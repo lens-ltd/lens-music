@@ -34,7 +34,7 @@ export class DealsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Permissions(PERMISSIONS.MANAGE_DEALS)
   async create(
     @Param("releaseId") releaseId: string,
     @Body() dto: CreateDealDto,
@@ -67,7 +67,7 @@ export class DealsController {
   }
 
   @Patch(":dealId")
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Permissions(PERMISSIONS.MANAGE_DEALS)
   async update(
     @Param("releaseId") releaseId: string,
     @Param("dealId") dealId: string,
@@ -88,7 +88,7 @@ export class DealsController {
 
   @Delete(":dealId")
   @HttpCode(HttpStatus.OK)
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Permissions(PERMISSIONS.MANAGE_DEALS)
   async delete(
     @Param("releaseId") releaseId: string,
     @Param("dealId") dealId: string,

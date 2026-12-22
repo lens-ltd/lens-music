@@ -113,6 +113,8 @@ const setup = (release: Release) => {
     assignIsrcs: jest.fn().mockResolvedValue(undefined),
   };
 
+  const delivery = { enqueueForRelease: jest.fn().mockResolvedValue([]) };
+
   const service = new ReleaseService(
     releaseRepository as never,
     {} as never,
@@ -129,9 +131,10 @@ const setup = (release: Release) => {
     readiness as never,
     saver as never,
     identifiers as never,
+    delivery as never,
   );
 
-  return { service, releaseRepository, defaults, readiness, identifiers, saver };
+  return { service, releaseRepository, defaults, readiness, identifiers, saver, delivery };
 };
 
 const SUBMIT = { rightsConfirmed: true };
@@ -293,6 +296,26 @@ describe('ReleaseService review transitions', () => {
     expect(saved.reviewedById).toBe(USER.id);
     expect(saved.reviewedAt).toBeInstanceOf(Date);
     expect(saved.reviewNotes).toBeUndefined();
+    expect(notify).toHaveBeenCalledWith(saved, 'APPROVED');
+  });
+
+  it('queues the deliveries on approval and reports the release as delivering', async () => {
+    const { service, delivery } = setupInReview();
+    delivery.enqueueForRelease.mockResolvedValue([{ id: 'delivery-1' }]);
+
+    const saved = await service.approveRelease(RELEASE_ID, USER);
+
+    expect(delivery.enqueueForRelease).toHaveBeenCalledWith(RELEASE_ID, 'RELEASE', USER);
+    expect(saved.status).toBe(ReleaseStatus.DELIVERING);
+  });
+
+  it('keeps the approval when the deliveries cannot be queued', async () => {
+    const { service, delivery, notify } = setupInReview();
+    delivery.enqueueForRelease.mockRejectedValue(new Error('queue is down'));
+
+    const saved = await service.approveRelease(RELEASE_ID, USER);
+
+    expect(saved.status).toBe(ReleaseStatus.APPROVED);
     expect(notify).toHaveBeenCalledWith(saved, 'APPROVED');
   });
 

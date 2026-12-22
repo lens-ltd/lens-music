@@ -10,6 +10,8 @@ const TONES: Record<StatusTone, readonly string[]> = {
     'DRAFT',
     'TAKENDOWN',
     'TAKEN_DOWN',
+    'REMOVED',
+    'NOT_SENT',
     'QUEUED',
     'NOT_VERIFIED',
     'INACTIVE',
@@ -20,6 +22,7 @@ const TONES: Record<StatusTone, readonly string[]> = {
   // Orange: waiting on someone.
   pending: [
     'TAKEDOWN_REQUESTED',
+    'REMOVING',
     'NEEDS_ATTENTION',
     'NEEDS_INFO',
     'PENDING',

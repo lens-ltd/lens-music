@@ -35,12 +35,25 @@ export interface DashboardReviewQueueDto {
   }>;
 }
 
+/** Deliveries that wait for a person or are on their way (FIX-10). */
+export interface DashboardDeliveryQueueDto {
+  /** Failed and waiting for someone to look. */
+  needsAttention: number;
+  /** Packages built for a manual partner and not yet uploaded. */
+  waitingForUpload: number;
+  inProgress: number;
+  /** Takedowns an owner asked for that nobody has decided. */
+  takedownRequests: number;
+}
+
 export interface DashboardSummaryDto {
   generatedAt: string;
   /** `platform` when the figures cover every user's releases. */
   scope: 'own' | 'platform';
   /** Present only in the platform view. */
   reviewQueue: DashboardReviewQueueDto | null;
+  /** Present only in the platform view. */
+  deliveryQueue: DashboardDeliveryQueueDto | null;
   totals: {
     releases: number;
     tracks: number;

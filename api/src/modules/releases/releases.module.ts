@@ -14,6 +14,7 @@ import { TrackRightsController } from '../../entities/track-rights-controller.en
 import { EmailModule } from '../email/email.module';
 import { DealsModule } from '../deals/deals.module';
 import { IdentifiersModule } from '../identifiers/identifiers.module';
+import { DeliveryModule } from '../delivery/delivery.module';
 import { ReleaseDefaultsService } from './release-defaults.service';
 import { ReleaseReadinessService } from './release-readiness.service';
 import { ReleaseSaveService } from './release-save.service';
@@ -33,6 +34,7 @@ import { ReleaseSaveService } from './release-save.service';
     EmailModule,
     DealsModule,
     IdentifiersModule,
+    DeliveryModule,
   ],
   controllers: [ReleasesController],
   providers: [

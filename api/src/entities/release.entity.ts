@@ -234,6 +234,20 @@ export class Release extends AbstractEntity {
   @Column({ name: "cover_art_checksum_sha256", type: "char", length: 64, nullable: true })
   coverArtChecksumSha256?: string;
 
+  // COVER ART CHECKSUM MD5 (several stores ask for it in the delivery manifest)
+  @Column({ name: 'cover_art_checksum_md5', type: 'char', length: 32, nullable: true })
+  coverArtChecksumMd5?: string;
+
+  // TAKEDOWN REQUEST (LIFE-6): the owner asks, operations approves or declines.
+  @Column({ name: 'takedown_requested_at', type: 'timestamptz', nullable: true })
+  takedownRequestedAt?: Date | null;
+
+  @Column({ name: 'takedown_requested_by_id', type: 'uuid', nullable: true })
+  takedownRequestedById?: UUID | null;
+
+  @Column({ name: 'takedown_reason', type: 'text', nullable: true })
+  takedownReason?: string | null;
+
   // COVER ART FILE SIZE (BYTES)
   @Column({ name: "cover_art_file_size_bytes", type: "bigint", nullable: true })
   coverArtFileSizeBytes?: number;

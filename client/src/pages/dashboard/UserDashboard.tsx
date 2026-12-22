@@ -139,6 +139,9 @@ const UserDashboard = () => {
         ) : (
           <ActionQueue items={summary.actionItems} />
         )}
+        {isPlatform && summary.deliveryQueue && can(PERMISSIONS.READ_DELIVERY) && (
+          <DeliveryQueue queue={summary.deliveryQueue} />
+        )}
         <StatusBreakdown summary={summary} />
         {isPlatform && summary.actionItems.length > 0 && (
           <ActionQueue items={summary.actionItems} />
@@ -156,6 +159,40 @@ const EmptyLine = ({ children }: { children: React.ReactNode }) => (
 
 const rowLinkClass =
   'flex items-start justify-between gap-4 rounded-md px-2 py-2.5 -mx-2 transition-colors duration-(--dur-state) hover:bg-(--surface)';
+
+const DeliveryQueue = ({
+  queue,
+}: {
+  queue: NonNullable<DashboardSummary['deliveryQueue']>;
+}) => {
+  const { t } = useI18n();
+  const lines: Array<[string, number, string]> = [
+    ['delivery.tile.needsAttention', queue.needsAttention, '/delivery?status=FAILED'],
+    ['delivery.tile.waitingForUpload', queue.waitingForUpload, '/delivery?status=SENDING'],
+    ['delivery.tile.inProgress', queue.inProgress, '/delivery'],
+    ['delivery.tile.takedownRequests', queue.takedownRequests, '/delivery'],
+  ];
+  return (
+    <SectionCard
+      title={t('dashboard.deliveryQueue.title')}
+      description={t('dashboard.deliveryQueue.description')}
+      action={<Button route="/delivery">{t('dashboard.deliveryQueue.open')}</Button>}
+    >
+      <ul className="flex flex-col">
+        {lines.map(([key, count, to]) => (
+          <li key={key}>
+            <Link to={to} className={rowLinkClass}>
+              <span className="type-body text-(--ink)">{t(key)}</span>
+              <span className="type-body text-(--ink) tabular-nums">
+                {formatNumbers(count)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </SectionCard>
+  );
+};
 
 const ReviewQueue = ({
   queue,

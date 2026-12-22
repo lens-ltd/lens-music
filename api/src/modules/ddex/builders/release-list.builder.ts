@@ -1,274 +1,154 @@
 import { XMLBuilder } from 'xmlbuilder2/lib/interfaces';
-import { ErnContext } from '../interfaces/ern-context.interface';
-import {
-  formatDdexDate,
-  PARENTAL_ADVISORY_TO_DDEX,
-} from '../helpers/ern-xml.helper';
-import { RELEASE_TYPE_TO_DDEX_VALUE } from '../../../constants/ddex-release.constants';
 import { mapGenreNameToDdex } from '../../../constants/ddex-genre.constants';
-import { CONTRIBUTOR_ROLE_TO_DDEX_MAP } from '../../../constants/ddex.constants';
-import { ContributorRole } from '../../../constants/contributor.constants';
+import { RELEASE_TYPE_TO_DDEX_VALUE } from '../../../constants/ddex-release.constants';
 import { ReleaseGenreType } from '../../../constants/release.constants';
-import { ReleaseLabelType } from '../../../constants/release-label.constants';
+import {
+  displayArtistName,
+  releaseDisplayArtists,
+  releaseLabels,
+} from '../helpers/ern-artists.helper';
+import { normalizeTerritoryCode } from '../helpers/ern-territory.helper';
+import { formatDdexDate, PARENTAL_ADVISORY_TO_DDEX } from '../helpers/ern-xml.helper';
+import { ErnContext } from '../interfaces/ern-context.interface';
+import { hasPreOrder } from './deal-list.builder';
+import { COVER_RESOURCE_KEY } from './resource-list.builder';
 
-const DISPLAY_ARTIST_ROLES = new Set<ContributorRole>([
-  ContributorRole.PRIMARY_ARTIST,
-  ContributorRole.FEATURED_ARTIST,
-]);
+function genreElement(parent: XMLBuilder, ctx: ErnContext): void {
+  const named = ctx.genres.filter((item) => item.genre?.name);
+  const primary = named.find((item) => item.type === ReleaseGenreType.PRIMARY) ?? named[0];
+  const secondary = named.find((item) => item !== primary);
+  const node = parent.ele('Genre');
+  node.ele('GenreText').txt(primary ? mapGenreNameToDdex(primary.genre.name) : 'Unknown');
+  if (secondary) node.ele('SubGenre').txt(mapGenreNameToDdex(secondary.genre.name));
+}
 
-/**
- * Builds the <ReleaseList> section of the ERN NewReleaseMessage.
- * Contains the album-level release (R0) and per-track releases (R1, R2…).
- */
-export function buildReleaseList(parent: XMLBuilder, ctx: ErnContext): void {
-  const releaseList = parent.ele('ReleaseList');
-
-  buildAlbumRelease(releaseList, ctx);
-
-  for (let i = 0; i < ctx.tracks.length; i++) {
-    buildTrackRelease(releaseList, ctx, i);
+function labelReferences(parent: XMLBuilder, ctx: ErnContext): void {
+  for (const label of releaseLabels(ctx)) {
+    parent.ele('ReleaseLabelReference').txt(ctx.refs.partyRef(label.partyKey));
   }
 }
 
-function buildAlbumRelease(releaseList: XMLBuilder, ctx: ErnContext): void {
-  const release = ctx.release;
-  const rel = releaseList.ele('Release');
+function buildMainRelease(list: XMLBuilder, ctx: ErnContext): void {
+  const { release } = ctx;
+  const node = list.ele('Release');
+  node.ele('ReleaseReference').txt(ctx.refs.mainReleaseRef());
+  node.ele('ReleaseType').txt(release.type ? RELEASE_TYPE_TO_DDEX_VALUE[release.type] : 'Album');
 
-  // Release ID
-  const relId = rel.ele('ReleaseId');
-  if (release.upc) {
-    relId.ele('ICPN').txt(release.upc);
-  }
-  if (release.grid) {
-    relId.ele('GRid').txt(release.grid);
-  }
+  // The schema fixes this order.
+  const id = node.ele('ReleaseId');
+  if (release.grid) id.ele('GRid').txt(release.grid);
+  id.ele('ICPN').txt(release.upc ?? '');
   if (release.catalogNumber) {
-    relId
-      .ele('CatalogNumber')
-      .att('Namespace', `DPID:${ctx.senderDpid}`)
-      .txt(release.catalogNumber);
+    id.ele('CatalogNumber', { Namespace: `DPID:${ctx.sender.dpid}` }).txt(release.catalogNumber);
   }
 
-  rel.ele('ReleaseReference').txt(ctx.refs.getAlbumReleaseRef());
+  // A title or artist name that differs in a country is a repeated element
+  // with ApplicableTerritoryCode; there is no per-territory wrapper in ERN 4.
+  const titleOverrides = ctx.territoryDetails.filter((detail) => detail.title?.trim());
+  const artistOverrides = ctx.territoryDetails.filter((detail) => detail.displayArtistName?.trim());
+  const version = release.titleVersion || release.version;
+  const fullTitle = (title: string) => (version ? `${title} (${version})` : title);
 
-  const refTitle = rel.ele('ReferenceTitle');
-  refTitle.ele('TitleText').txt(release.title);
-  if (release.titleVersion) {
-    refTitle.ele('SubTitle').txt(release.titleVersion);
+  node
+    .ele('DisplayTitleText', titleOverrides.length > 0 ? { IsDefault: 'true' } : {})
+    .txt(fullTitle(release.title));
+  for (const detail of titleOverrides) {
+    node
+      .ele('DisplayTitleText', { ApplicableTerritoryCode: normalizeTerritoryCode(detail.territory) })
+      .txt(fullTitle(detail.title as string));
+  }
+  const title = node.ele('DisplayTitle', titleOverrides.length > 0 ? { IsDefault: 'true' } : {});
+  title.ele('TitleText').txt(release.title);
+  if (version) title.ele('SubTitle').txt(version);
+  for (const detail of titleOverrides) {
+    const local = node.ele('DisplayTitle', {
+      ApplicableTerritoryCode: normalizeTerritoryCode(detail.territory),
+    });
+    local.ele('TitleText').txt(detail.title as string);
+    if (version) local.ele('SubTitle').txt(version);
   }
 
-  // Resource references (all sound recordings + cover image)
-  const resRefList = rel.ele('ReleaseResourceReferenceList');
-  for (let i = 1; i <= ctx.tracks.length; i++) {
-    resRefList.ele('ReleaseResourceReference').txt(`A${i}`);
+  const artists = releaseDisplayArtists(ctx);
+  node
+    .ele('DisplayArtistName', artistOverrides.length > 0 ? { IsDefault: 'true' } : {})
+    .txt(displayArtistName(artists));
+  for (const detail of artistOverrides) {
+    node
+      .ele('DisplayArtistName', {
+        ApplicableTerritoryCode: normalizeTerritoryCode(detail.territory),
+      })
+      .txt(detail.displayArtistName as string);
   }
-  if (release.coverArtUrl) {
-    resRefList.ele('ReleaseResourceReference').txt('I1');
+  artists.forEach((artist, index) => {
+    const display = node.ele('DisplayArtist', { SequenceNumber: String(index + 1) });
+    display.ele('ArtistPartyReference').txt(ctx.refs.partyRef(artist.partyKey));
+    display.ele('DisplayArtistRole').txt(artist.role);
+  });
+
+  labelReferences(node, ctx);
+
+  if (release.pLine?.year && release.pLine?.owner) {
+    const line = node.ele('PLine');
+    line.ele('Year').txt(String(release.pLine.year));
+    line.ele('PLineText').txt(`(P) ${release.pLine.year} ${release.pLine.owner}`);
   }
-
-  // Release type
-  if (release.type) {
-    rel.ele('ReleaseType').txt(RELEASE_TYPE_TO_DDEX_VALUE[release.type]);
-  }
-
-  // Details by territory
-  const details = rel.ele('ReleaseDetailsByTerritory');
-  details.ele('TerritoryCode').txt('Worldwide');
-
-  // Display artist name (constructed from primary + featured artists)
-  const displayArtistName = buildDisplayArtistName(ctx);
-  if (displayArtistName) {
-    details.ele('DisplayArtistName').txt(displayArtistName);
-  }
-
-  // Display artists with references
-  const sortedContributors = [...ctx.releaseContributors].sort(
-    (a, b) => (a.sequenceNumber ?? 999) - (b.sequenceNumber ?? 999),
-  );
-
-  let displaySeq = 0;
-  for (const rc of sortedContributors) {
-    if (!rc.contributor || !DISPLAY_ARTIST_ROLES.has(rc.role)) continue;
-    displaySeq++;
-    const da = details.ele('DisplayArtist');
-    da.ele('PartyReference').txt(
-      ctx.refs.getOrCreatePartyRef(rc.contributorId),
-    );
-    da.ele('DisplayArtistRole').txt(CONTRIBUTOR_ROLE_TO_DDEX_MAP[rc.role]);
-    da.ele('SequenceNumber').txt(String(displaySeq));
+  if (release.cLine?.year && release.cLine?.owner) {
+    const line = node.ele('CLine');
+    line.ele('Year').txt(String(release.cLine.year));
+    line.ele('CLineText').txt(`(C) ${release.cLine.year} ${release.cLine.owner}`);
   }
 
-  // Label
-  const primaryLabel = ctx.releaseLabels.find(
-    rl => rl.type === ReleaseLabelType.PRIMARY,
-  );
-  if (primaryLabel?.label) {
-    details.ele('LabelName').txt(primaryLabel.label.name);
-  }
+  genreElement(node, ctx);
 
-  // Title
-  const formalTitle = details.ele('Title');
-  formalTitle.att('TitleType', 'FormalTitle');
-  formalTitle.ele('TitleText').txt(release.title);
+  const originalDate = release.originalReleaseDate || release.digitalReleaseDate;
+  if (originalDate) node.ele('OriginalReleaseDate').txt(formatDdexDate(originalDate));
+  if (hasPreOrder(ctx)) node.ele('ReleaseVisibilityReference').txt(ctx.refs.visibilityRef());
+  node.ele('ParentalWarningType').txt(PARENTAL_ADVISORY_TO_DDEX[release.parentalAdvisory]);
 
-  // Genre
-  const primaryGenre = ctx.genres.find(g => g.type === ReleaseGenreType.PRIMARY);
-  if (primaryGenre?.genre) {
-    const genre = details.ele('Genre');
-    genre.ele('GenreText').txt(mapGenreNameToDdex(primaryGenre.genre.name));
-  }
-  const secondaryGenre = ctx.genres.find(g => g.type === ReleaseGenreType.SECONDARY);
-  if (secondaryGenre?.genre) {
-    const genre = details.ele('Genre');
-    genre.ele('GenreText').txt(mapGenreNameToDdex(secondaryGenre.genre.name));
-  }
+  // One group per disc, tracks in order inside it; the cover hangs off the release.
+  const group = node.ele('ResourceGroup');
+  const discs = [...new Set(ctx.tracks.map((track) => track.discNumber ?? 1))].sort((a, b) => a - b);
+  discs.forEach((disc, discIndex) => {
+    const discGroup = group.ele('ResourceGroup', { ResourceGroupType: 'Component' });
+    discGroup.ele('SequenceNumber').txt(String(discIndex + 1));
+    ctx.tracks
+      .filter((track) => (track.discNumber ?? 1) === disc)
+      .forEach((track, trackIndex) => {
+        const item = discGroup.ele('ResourceGroupContentItem');
+        item.ele('SequenceNumber').txt(String(trackIndex + 1));
+        item.ele('ReleaseResourceReference').txt(ctx.refs.resourceRef(track.id));
+        if (track.isBonusTrack) item.ele('IsBonusResource').txt('true');
+      });
+  });
+  group
+    .ele('LinkedReleaseResourceReference', { LinkDescription: 'CoverArt' })
+    .txt(ctx.refs.resourceRef(COVER_RESOURCE_KEY));
 
-  // Parental warning
-  details.ele('ParentalWarningType').txt(
-    PARENTAL_ADVISORY_TO_DDEX[release.parentalAdvisory],
-  );
-
-  // Resource group (track sequencing)
-  const resourceGroup = details.ele('ResourceGroup');
-  for (let i = 0; i < ctx.tracks.length; i++) {
-    const track = ctx.tracks[i];
-    const item = resourceGroup.ele('ResourceGroupContentItem');
-    item.ele('SequenceNumber').txt(String(i + 1));
-    item.ele('ResourceType').txt('SoundRecording');
-    item.ele('ReleaseResourceReference').txt(`A${i + 1}`);
-
-    if (track.discNumber > 1) {
-      item.ele('GroupingInfo').txt(`Disc ${track.discNumber}`);
-    }
-  }
-  // Link cover image
-  if (release.coverArtUrl) {
-    resourceGroup.ele('LinkedReleaseResourceReference').txt('I1');
-  }
-
-  // P-Line
-  if (release.pLine) {
-    const pLine = rel.ele('PLine');
-    pLine.ele('Year').txt(String(release.pLine.year));
-    pLine.ele('PLineText').txt(release.pLine.owner);
-  }
-
-  // C-Line
-  if (release.cLine) {
-    const cLine = rel.ele('CLine');
-    cLine.ele('Year').txt(String(release.cLine.year));
-    cLine.ele('CLineText').txt(release.cLine.owner);
-  }
-
-  // Dates
-  if (release.digitalReleaseDate) {
-    rel.ele('GlobalReleaseDate').txt(formatDdexDate(release.digitalReleaseDate));
-  }
-  if (release.originalReleaseDate) {
-    rel.ele('GlobalOriginalReleaseDate').txt(
-      formatDdexDate(release.originalReleaseDate),
-    );
+  if (release.keywords?.length) node.ele('Keywords').txt(release.keywords.join(', '));
+  if (release.description?.trim()) node.ele('Synopsis').txt(release.description.trim());
+  if (release.marketingComment?.trim()) {
+    node.ele('MarketingComment').txt(release.marketingComment.trim());
   }
 }
 
-function buildTrackRelease(
-  releaseList: XMLBuilder,
-  ctx: ErnContext,
-  trackIndex: number,
-): void {
-  const track = ctx.tracks[trackIndex];
-  const trackReleaseRef = ctx.refs.getNextTrackReleaseRef();
-  const soundRecordingRef = `A${trackIndex + 1}`;
-
-  const rel = releaseList.ele('Release');
-
-  // Release ID (track-level uses ISRC)
-  if (track.isrc) {
-    const relId = rel.ele('ReleaseId');
-    relId.ele('ISRC').txt(track.isrc);
-  }
-
-  rel.ele('ReleaseReference').txt(trackReleaseRef);
-
-  const refTitle = rel.ele('ReferenceTitle');
-  refTitle.ele('TitleText').txt(track.title);
-  if (track.titleVersion) {
-    refTitle.ele('SubTitle').txt(track.titleVersion);
-  }
-
-  const resRefList = rel.ele('ReleaseResourceReferenceList');
-  resRefList.ele('ReleaseResourceReference').txt(soundRecordingRef);
-
-  rel.ele('ReleaseType').txt('TrackRelease');
-
-  // Details by territory
-  const details = rel.ele('ReleaseDetailsByTerritory');
-  details.ele('TerritoryCode').txt('Worldwide');
-
-  // Track-level display artist
-  const trackContributors = ctx.trackContributorsMap.get(track.id) || [];
-  const sorted = [...trackContributors].sort(
-    (a, b) => (a.sequenceNumber ?? 999) - (b.sequenceNumber ?? 999),
-  );
-
-  let displaySeq = 0;
-  for (const tc of sorted) {
-    if (!tc.contributor || !DISPLAY_ARTIST_ROLES.has(tc.role)) continue;
-    displaySeq++;
-    const da = details.ele('DisplayArtist');
-    da.ele('PartyReference').txt(
-      ctx.refs.getOrCreatePartyRef(tc.contributorId),
-    );
-    da.ele('DisplayArtistRole').txt(CONTRIBUTOR_ROLE_TO_DDEX_MAP[tc.role]);
-    da.ele('SequenceNumber').txt(String(displaySeq));
-  }
-
-  const formalTitle = details.ele('Title');
-  formalTitle.att('TitleType', 'FormalTitle');
-  formalTitle.ele('TitleText').txt(track.title);
-
-  details.ele('ParentalWarningType').txt(
-    PARENTAL_ADVISORY_TO_DDEX[track.parentalAdvisory],
-  );
-
-  // Track-level P-Line
-  if (track.pLineYear && track.pLineOwner) {
-    const pLine = rel.ele('PLine');
-    pLine.ele('Year').txt(String(track.pLineYear));
-    pLine.ele('PLineText').txt(track.pLineOwner);
-  }
-
-  // Track-level C-Line
-  if (track.cLineYear && track.cLineOwner) {
-    const cLine = rel.ele('CLine');
-    cLine.ele('Year').txt(String(track.cLineYear));
-    cLine.ele('CLineText').txt(track.cLineOwner);
+/** The slim <TrackRelease> ERN 4 uses in place of a full release per track. */
+function buildTrackReleases(list: XMLBuilder, ctx: ErnContext): void {
+  for (const track of ctx.tracks) {
+    const node = list.ele('TrackRelease');
+    node.ele('ReleaseReference').txt(ctx.refs.trackReleaseRef(track.id));
+    node
+      .ele('ReleaseId')
+      .ele('ProprietaryId', { Namespace: `DPID:${ctx.sender.dpid}` })
+      .txt(`${ctx.release.upc}_${track.isrc}`);
+    node.ele('ReleaseResourceReference').txt(ctx.refs.resourceRef(track.id));
+    labelReferences(node, ctx);
+    genreElement(node, ctx);
   }
 }
 
-/**
- * Construct display artist name from release contributors.
- * Format: "Artist1 feat. Artist2" for primary + featured artists.
- */
-function buildDisplayArtistName(ctx: ErnContext): string {
-  const sorted = [...ctx.releaseContributors]
-    .filter(rc => rc.contributor && DISPLAY_ARTIST_ROLES.has(rc.role))
-    .sort((a, b) => (a.sequenceNumber ?? 999) - (b.sequenceNumber ?? 999));
-
-  const primary = sorted.filter(rc => rc.role === ContributorRole.PRIMARY_ARTIST);
-  const featured = sorted.filter(rc => rc.role === ContributorRole.FEATURED_ARTIST);
-
-  const primaryNames = primary.map(
-    rc => rc.contributor.displayName || rc.contributor.name,
-  );
-  const featuredNames = featured.map(
-    rc => rc.contributor.displayName || rc.contributor.name,
-  );
-
-  let name = primaryNames.join(', ');
-  if (featuredNames.length > 0) {
-    name += ` feat. ${featuredNames.join(', ')}`;
-  }
-
-  return name;
+/** <ReleaseList>: the main release (R0), then one track release per track. */
+export function buildReleaseList(parent: XMLBuilder, ctx: ErnContext): void {
+  const list = parent.ele('ReleaseList');
+  buildMainRelease(list, ctx);
+  buildTrackReleases(list, ctx);
 }

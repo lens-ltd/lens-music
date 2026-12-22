@@ -30,6 +30,7 @@ import PreviewRelatedReleasesSection from "../wizard-steps/preview/PreviewRelate
 import PreviewTerritoryDetailsSection from "../wizard-steps/preview/PreviewTerritoryDetailsSection";
 import PreviewStoresSection from "../wizard-steps/preview/PreviewStoresSection";
 import PreviewDealsSection from "../wizard-steps/preview/PreviewDealsSection";
+import DeliveryBlockersSection from "./DeliveryBlockersSection";
 
 const ReleaseReviewDetailPage = () => {
   const dispatch = useAppDispatch();
@@ -178,6 +179,8 @@ const ReleaseReviewDetailPage = () => {
                     </p>
                   </aside>
                 )}
+
+                {canReview && <DeliveryBlockersSection releaseId={release.id} />}
 
                 <PreviewTracksSection
                   tracks={release.tracks ?? []}

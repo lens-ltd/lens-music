@@ -1,55 +1,76 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Repository, In } from 'typeorm';
-import { create } from 'xmlbuilder2';
-import { v4 as uuidv4 } from 'uuid';
-
-import { Release } from '../../entities/release.entity';
-import { Track } from '../../entities/track.entity';
-import { ReleaseContributor } from '../../entities/release-contributor.entity';
-import { TrackContributor } from '../../entities/track-contributor.entity';
-import { ReleaseLabel } from '../../entities/release-label.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, Repository } from 'typeorm';
+import { DPID_PATTERN } from '../../constants/ddex.constants';
+import { DeliveryType } from '../../constants/delivery.constants';
 import { Deal } from '../../entities/deal.entity';
-import { Store } from '../../entities/store.entity';
-import { ReleaseStore } from '../../entities/release-store.entity';
-import { TrackRightsController } from '../../entities/track-rights-controller.entity';
+import { DeliveryPartner } from '../../entities/delivery-partner.entity';
+import { Release } from '../../entities/release.entity';
+import { ReleaseContributor } from '../../entities/release-contributor.entity';
 import { ReleaseGenre } from '../../entities/release-genre.entity';
+import { ReleaseLabel } from '../../entities/release-label.entity';
 import { ReleaseTerritoryDetail } from '../../entities/release-territory-detail.entity';
-import { RelatedRelease } from '../../entities/related-release.entity';
-
-import { ReleaseStatus } from '../../constants/release.constants';
-import { ContributorRole } from '../../constants/contributor.constants';
-import { ReleaseLabelType } from '../../constants/release-label.constants';
-import { RELEASE_TYPE_TO_DDEX_VALUE } from '../../constants/ddex-release.constants';
-
-import { ErnContext } from './interfaces/ern-context.interface';
+import { Track } from '../../entities/track.entity';
+import { TrackContributor } from '../../entities/track-contributor.entity';
+import { TrackRightsController } from '../../entities/track-rights-controller.entity';
+import { isValidUpc } from '../../helpers/releases.helper';
+import { isValidIsrc } from '../../helpers/tracks.helper';
+import {
+  DeliveryBlockedError,
+  DeliveryIssue,
+} from '../delivery/adapters/delivery-adapter.interface';
+import { DdexValidatorService, ERN_AVS_VERSION_ID } from './ddex-validator.service';
+import { buildErnMessage } from './ern-message.builder';
+import { releaseDisplayArtists } from './helpers/ern-artists.helper';
 import { ErnReferenceManager } from './helpers/ern-reference-manager';
-import { buildMessageHeader } from './builders/message-header.builder';
-import { buildPartyList } from './builders/party-list.builder';
-import { buildResourceList } from './builders/resource-list.builder';
-import { buildReleaseList } from './builders/release-list.builder';
-import { buildDealList } from './builders/deal-list.builder';
+import {
+  ErnAudioFile,
+  ErnContext,
+  ErnImageFile,
+  ErnMessagingParty,
+} from './interfaces/ern-context.interface';
+import { PartnerProfileValidator } from './partner-profile.validator';
 
-const ALLOWED_STATUSES: ReleaseStatus[] = [
-  ReleaseStatus.VALIDATED,
-  ReleaseStatus.REVIEW,
-  ReleaseStatus.APPROVED,
-  ReleaseStatus.DELIVERED,
-  ReleaseStatus.LIVE,
-];
+/** Everything about a release that a message is built from. */
+export interface ErnReleaseData {
+  release: Release;
+  tracks: Track[];
+  releaseContributors: ReleaseContributor[];
+  trackContributorsMap: Map<string, TrackContributor[]>;
+  releaseLabels: ReleaseLabel[];
+  trackRightsControllersMap: Map<string, TrackRightsController[]>;
+  genres: ReleaseGenre[];
+  territoryDetails: ReleaseTerritoryDetail[];
+}
 
-const RELEASE_TYPE_TO_PROFILE: Record<string, string> = {
-  Album: 'CommonReleaseTypes/14/AudioAlbumMusicOnly',
-  EP: 'CommonReleaseTypes/14/AudioAlbumMusicOnly',
-  Single: 'CommonReleaseTypes/14/AudioSingle',
-  Compilation: 'CommonReleaseTypes/14/AudioAlbumMusicOnly',
-};
+export interface BuildMessageInput {
+  data: ErnReleaseData;
+  partner: DeliveryPartner;
+  deals: Deal[];
+  type: DeliveryType;
+  messageId: string;
+  takedownDate?: string;
+  audioFiles?: Map<string, ErnAudioFile>;
+  coverFile?: ErnImageFile;
+  now?: Date;
+}
 
+function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const list = groups.get(key(item)) ?? [];
+    list.push(item);
+    groups.set(key(item), list);
+  }
+  return groups;
+}
+
+/**
+ * Builds the ERN 4.3 message for one release and one partner (DDEX-6). One
+ * message per partner, not per store. Building a message records nothing: a
+ * message id or a sent time is only ever written by the delivery module.
+ */
 @Injectable()
 export class DdexErnGeneratorService {
   constructor(
@@ -63,261 +84,182 @@ export class DdexErnGeneratorService {
     private readonly trackContributorRepo: Repository<TrackContributor>,
     @InjectRepository(ReleaseLabel)
     private readonly releaseLabelRepo: Repository<ReleaseLabel>,
-    @InjectRepository(Deal)
-    private readonly dealRepo: Repository<Deal>,
-    @InjectRepository(Store)
-    private readonly storeRepo: Repository<Store>,
-    @InjectRepository(ReleaseStore)
-    private readonly releaseStoreRepo: Repository<ReleaseStore>,
     @InjectRepository(TrackRightsController)
     private readonly trackRightsControllerRepo: Repository<TrackRightsController>,
     @InjectRepository(ReleaseGenre)
     private readonly releaseGenreRepo: Repository<ReleaseGenre>,
     @InjectRepository(ReleaseTerritoryDetail)
     private readonly territoryDetailRepo: Repository<ReleaseTerritoryDetail>,
-    @InjectRepository(RelatedRelease)
-    private readonly relatedReleaseRepo: Repository<RelatedRelease>,
     private readonly configService: ConfigService,
+    private readonly validator: DdexValidatorService,
+    private readonly partnerProfile: PartnerProfileValidator,
   ) {}
 
-  async generateErn(
-    releaseId: string,
-    storeId: string,
-  ): Promise<{ xml: string; messageId: string }> {
-    const ctx = await this.buildContext(releaseId, storeId);
-
-    const ddexReleaseType = ctx.release.type
-      ? RELEASE_TYPE_TO_DDEX_VALUE[ctx.release.type]
-      : 'Album';
-    const profileId =
-      RELEASE_TYPE_TO_PROFILE[ddexReleaseType] ||
-      'CommonReleaseTypes/14/AudioAlbumMusicOnly';
-
-    // Build XML document
-    const doc = create({ version: '1.0', encoding: 'UTF-8' });
-    const root = doc.ele('ernm:NewReleaseMessage', {
-      'xmlns:ernm': 'http://ddex.net/xml/ern/43',
-      'xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
-      'xsi:schemaLocation':
-        'http://ddex.net/xml/ern/43 http://ddex.net/xml/ern/43/release-notification.xsd',
-      MessageSchemaVersionId: 'ern/43',
-      LanguageAndScriptCode: ctx.release.metadataLanguage || 'en',
-      ReleaseProfileVersionId: profileId,
-      UpdateIndicator: ctx.updateIndicator,
-    });
-
-    // Build sections in order — PartyList is built last but inserted
-    // in correct position using xmlbuilder2's insertion capabilities
-    buildMessageHeader(root, ctx);
-
-    // We need to build ResourceList, ReleaseList, DealList first to accumulate party refs,
-    // then build PartyList and insert it before ResourceList.
-    // Strategy: build into a temporary structure, then assemble.
-    const tempDoc = create();
-    const tempRoot = tempDoc.ele('temp');
-
-    buildResourceList(tempRoot, ctx);
-    buildReleaseList(tempRoot, ctx);
-    buildDealList(tempRoot, ctx);
-
-    // Now build PartyList with all accumulated refs
-    buildPartyList(root, ctx);
-
-    // Move ResourceList, ReleaseList, DealList from temp to root
-    for (const child of tempRoot.toArray()) {
-      root.import(child);
-    }
-
-    const xml = doc.end({ prettyPrint: true });
-
-    // Generating a message is not sending it. Only the delivery module records
-    // a message id or a sent time on ReleaseStore (FIX-5).
-    return { xml, messageId: ctx.messageId };
+  /** Lens as the sender of every message, or null while no party id is configured. */
+  sender(): ErnMessagingParty | null {
+    const dpid = this.configService.get<string>('DDEX_SENDER_DPID')?.trim();
+    if (!dpid || !DPID_PATTERN.test(dpid)) return null;
+    const name = this.configService.get<string>('DDEX_SENDER_NAME')?.trim() || 'Lens Music';
+    return { dpid, name };
   }
 
-  private async buildContext(
-    releaseId: string,
-    storeId: string,
-  ): Promise<ErnContext> {
-    // Load release
+  /**
+   * Who a message to this partner is addressed to. A sandbox partner without
+   * a party id of its own gets test messages addressed to Lens itself, so a
+   * manual package can be built before any recipient is onboarded.
+   */
+  recipient(partner: DeliveryPartner, sender: ErnMessagingParty): ErnMessagingParty | null {
+    const dpid = partner.recipientDpid?.trim();
+    if (dpid && DPID_PATTERN.test(dpid)) return { dpid, name: partner.name };
+    return partner.isSandbox ? { dpid: sender.dpid, name: partner.name } : null;
+  }
+
+  async loadReleaseData(releaseId: string): Promise<ErnReleaseData> {
     const release = await this.releaseRepo.findOne({ where: { id: releaseId } });
-    if (!release) {
-      throw new NotFoundException(`Release ${releaseId} not found`);
-    }
+    if (!release) throw new NotFoundException('Release not found');
 
-    if (!ALLOWED_STATUSES.includes(release.status)) {
-      throw new BadRequestException(
-        `Release status must be one of: ${ALLOWED_STATUSES.join(', ')}. Current: ${release.status}`,
-      );
-    }
-
-    if (!release.upc) {
-      throw new BadRequestException('Release must have a UPC');
-    }
-
-    if (!release.coverArtUrl) {
-      throw new BadRequestException('Release must have cover art');
-    }
-
-    // Load store
-    const store = await this.storeRepo.findOne({ where: { id: storeId } });
-    if (!store) {
-      throw new NotFoundException(`Store ${storeId} not found`);
-    }
-
-    if (!store.ddexPartyId) {
-      throw new BadRequestException(
-        `Store "${store.name}" does not have a DDEX Party ID configured`,
-      );
-    }
-
-    // Load release-store record
-    const releaseStore = await this.releaseStoreRepo.findOne({
-      where: { releaseId, storeId },
-    });
-    if (!releaseStore) {
-      throw new BadRequestException(
-        `Store "${store.name}" is not selected for this release`,
-      );
-    }
-
-    // Load tracks with audio files
     const tracks = await this.trackRepo.find({
       where: { releaseId },
-      relations: ['audioFiles'],
+      relations: { audioFiles: true },
       order: { discNumber: 'ASC', trackNumber: 'ASC' },
     });
-
-    if (tracks.length === 0) {
-      throw new BadRequestException('Release has no tracks');
-    }
-
-    // Validate all tracks have ISRC
-    const tracksWithoutIsrc = tracks.filter(t => !t.isrc);
-    if (tracksWithoutIsrc.length > 0) {
-      throw new BadRequestException(
-        `Tracks missing ISRC: ${tracksWithoutIsrc.map(t => t.title).join(', ')}`,
-      );
-    }
-
-    // Load release contributors with contributor relation
-    const releaseContributors = await this.releaseContributorRepo.find({
-      where: { releaseId },
-      relations: ['contributor'],
-      order: { sequenceNumber: 'ASC' },
-    });
-
-    // Load track contributors for all tracks
-    const trackIds = tracks.map(t => t.id);
-    const allTrackContributors = await this.trackContributorRepo.find({
-      where: { trackId: In(trackIds) },
-      relations: ['contributor'],
-      order: { sequenceNumber: 'ASC' },
-    });
-
-    const trackContributorsMap = new Map<string, TrackContributor[]>();
-    for (const tc of allTrackContributors) {
-      const existing = trackContributorsMap.get(tc.trackId) || [];
-      existing.push(tc);
-      trackContributorsMap.set(tc.trackId, existing);
-    }
-
-    // Load release labels with label relation
-    const releaseLabels = await this.releaseLabelRepo.find({
-      where: { releaseId },
-      relations: ['label'],
-    });
-
-    // Primary label (optional — fallback to artist/rights line if missing)
-    const primaryLabel = releaseLabels.find(
-      rl => rl.type === ReleaseLabelType.PRIMARY,
-    );
-
-    // Load deals (active, matching store or global)
-    const deals = await this.dealRepo
-      .createQueryBuilder('deal')
-      .where('deal.release_id = :releaseId', { releaseId })
-      .andWhere('deal.is_active = true')
-      .andWhere('(deal.store_id = :storeId OR deal.store_id IS NULL)', { storeId })
-      .getMany();
-
-    // Load track rights controllers
-    const allRightsControllers = await this.trackRightsControllerRepo.find({
-      where: { trackId: In(trackIds) },
-      relations: ['contributor', 'label'],
-    });
-
-    const trackRightsControllersMap = new Map<string, TrackRightsController[]>();
-    for (const trc of allRightsControllers) {
-      const existing = trackRightsControllersMap.get(trc.trackId) || [];
-      existing.push(trc);
-      trackRightsControllersMap.set(trc.trackId, existing);
-    }
-
-    // Load genres with genre relation
-    const genres = await this.releaseGenreRepo.find({
-      where: { releaseId },
-      relations: ['genre'],
-    });
-
-    // Load territory details
-    const territoryDetails = await this.territoryDetailRepo.find({
-      where: { releaseId },
-    });
-
-    // Load related releases
-    const relatedReleases = await this.relatedReleaseRepo.find({
-      where: { releaseId },
-    });
-
-    // Computed fields — derive sender identity with fallback chain
-    const senderDpid =
-      this.configService.get<string>('DDEX_SENDER_DPID')?.trim() ||
-      primaryLabel?.label?.ddexPartyId?.trim();
-    if (!senderDpid) {
-      throw new BadRequestException(
-        'No DDEX sender party id is configured (DDEX_SENDER_DPID), so a message cannot be generated',
-      );
-    }
-
-    const primaryArtist = releaseContributors.find(
-      rc => rc.role === ContributorRole.PRIMARY_ARTIST && rc.contributor,
-    );
-    const senderName =
-      primaryLabel?.label?.name ||
-      primaryArtist?.contributor?.displayName ||
-      primaryArtist?.contributor?.name ||
-      release.pLine?.owner ||
-      release.cLine?.owner ||
-      release.title;
-    const recipientDpid = store.ddexPartyId!;
-    const recipientName = store.name;
-    const messageId = `${senderDpid}:${Date.now()}:${uuidv4().slice(0, 8)}`;
-    // Set by the delivery module once a message has really been sent.
-    const updateIndicator = releaseStore.ddexMessageSentAt
-      ? ('UpdateMessage' as const)
-      : ('OriginalMessage' as const);
+    const trackIds = tracks.map((track) => track.id);
+    const [releaseContributors, trackContributors, releaseLabels, rightsControllers, genres, territoryDetails] =
+      await Promise.all([
+        this.releaseContributorRepo.find({ where: { releaseId }, relations: { contributor: true } }),
+        trackIds.length
+          ? this.trackContributorRepo.find({
+              where: { trackId: In(trackIds) },
+              relations: { contributor: true },
+            })
+          : Promise.resolve([]),
+        this.releaseLabelRepo.find({ where: { releaseId }, relations: { label: true } }),
+        trackIds.length
+          ? this.trackRightsControllerRepo.find({
+              where: { trackId: In(trackIds) },
+              relations: { contributor: true, label: true },
+              order: { createdAt: 'ASC' },
+            })
+          : Promise.resolve([]),
+        this.releaseGenreRepo.find({ where: { releaseId }, relations: { genre: true } }),
+        this.territoryDetailRepo.find({ where: { releaseId }, order: { territory: 'ASC' } }),
+      ]);
 
     return {
       release,
       tracks,
       releaseContributors,
-      trackContributorsMap,
+      trackContributorsMap: groupBy(trackContributors, (item) => item.trackId),
       releaseLabels,
-      deals,
-      store,
-      releaseStore,
-      trackRightsControllersMap,
+      trackRightsControllersMap: groupBy(rightsControllers, (item) => item.trackId),
       genres,
       territoryDetails,
-      relatedReleases,
-      senderDpid,
-      senderName,
-      recipientDpid,
-      recipientName,
-      messageId,
-      updateIndicator,
+    };
+  }
+
+  /**
+   * What stops this release from being delivered to this partner, in words an
+   * admin can act on. Empty means a message can be built.
+   */
+  blockers(data: ErnReleaseData, partner: DeliveryPartner, deals: Deal[]): DeliveryIssue[] {
+    const issues: DeliveryIssue[] = [];
+    const sender = this.sender();
+    if (!sender) {
+      issues.push({
+        code: 'sender.dpidMissing',
+        message:
+          'Lens has no DDEX party id configured (DDEX_SENDER_DPID), so no message can be built',
+      });
+    } else if (!this.recipient(partner, sender)) {
+      issues.push({
+        code: 'partner.dpidMissing',
+        message: `${partner.name} has no DDEX party id`,
+      });
+    }
+
+    const { release, tracks } = data;
+    if (!release.upc || !isValidUpc(release.upc)) {
+      issues.push({ code: 'upc.missing', message: 'The release has no valid UPC' });
+    }
+    if (tracks.length === 0) {
+      issues.push({ code: 'tracks.missing', message: 'The release has no tracks' });
+    }
+    const withoutIsrc = tracks.filter((track) => !track.isrc || !isValidIsrc(track.isrc));
+    if (withoutIsrc.length > 0) {
+      issues.push({
+        code: 'isrc.missing',
+        message: `No valid ISRC on: ${withoutIsrc.map((track) => track.title).join(', ')}`,
+      });
+    }
+    if (!release.coverArtUrl) {
+      issues.push({ code: 'cover.missing', message: 'The release has no cover art' });
+    }
+    if (!release.digitalReleaseDate) {
+      issues.push({ code: 'releaseDate.missing', message: 'The release has no release date' });
+    }
+    if (deals.length === 0) {
+      issues.push({ code: 'deals.missing', message: 'The release has no deals' });
+    }
+    const artists = releaseDisplayArtists({ ...data, refs: new ErnReferenceManager() } as ErnContext);
+    if (!artists.some((artist) => artist.role === 'MainArtist')) {
+      issues.push({ code: 'artist.missing', message: 'The release has no main artist' });
+    }
+    return issues;
+  }
+
+  /**
+   * Builds and validates the message. Throws `DeliveryBlockedError` when the
+   * release cannot be delivered or the message fails the schema; the error
+   * carries every line of the reason.
+   */
+  async build(input: BuildMessageInput): Promise<{ xml: string; messageId: string }> {
+    const { data, partner, deals } = input;
+    const blockers = this.blockers(data, partner, deals);
+    if (blockers.length > 0) {
+      throw new DeliveryBlockedError(
+        'The release cannot be delivered yet',
+        'validation',
+        blockers.map((issue) => issue.message),
+      );
+    }
+    const sender = this.sender() as ErnMessagingParty;
+    const ctx: ErnContext = {
+      ...data,
+      deals,
+      sender,
+      recipient: this.recipient(partner, sender) as ErnMessagingParty,
+      messageId: input.messageId,
+      createdAt: input.now ?? new Date(),
+      isTest: partner.isSandbox,
+      type: input.type,
+      takedownDate: input.takedownDate,
+      avsVersionId:
+        typeof partner.config?.avsVersionId === 'string'
+          ? partner.config.avsVersionId
+          : ERN_AVS_VERSION_ID,
+      audioFiles: input.audioFiles ?? new Map(),
+      coverFile: input.coverFile,
       refs: new ErnReferenceManager(),
     };
+
+    const profileIssues = this.partnerProfile.validate(partner.slug, ctx);
+    if (profileIssues.length > 0) {
+      throw new DeliveryBlockedError(
+        `The release does not meet what ${partner.name} asks for`,
+        'partner-profile',
+        profileIssues.map((issue) => issue.message),
+      );
+    }
+
+    const xml = buildErnMessage(ctx);
+    const result = await this.validator.validate(xml);
+    if (!result.valid) {
+      throw new DeliveryBlockedError(
+        'The generated message does not pass the ERN 4.3 schema',
+        'schema',
+        result.errors,
+      );
+    }
+    return { xml, messageId: ctx.messageId };
   }
 }

@@ -264,7 +264,8 @@ Findings:
   - The artist requests a takedown with a reason, and an admin approves it.
   - A takedown message is sent through the adapter (the ERN deal end date, or TakedownMessage per the aggregator's spec), and the status moves to TAKENDOWN.
   - Uses `Deal.takedownDate` and `takedownReason`.
-- Deps: DLV-1. Status: open.
+- Status: done (#21) for the manual partner: the owner asks with a reason, someone else in operations approves, a TAKEDOWN delivery end-dates the deals. The reason is kept on the release, not on `Deal`.
+- Deps: DLV-1.
 
 **LIFE-7 · P1 · Release history**
 - Acceptance: every transition is stored (who, when, from→to, notes) and shown as a timeline on the release page and the review page.
@@ -814,8 +815,8 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | FIX-7 | Wizard first-load time | 0 | done (#18); keeping the instance warm is hosting config, still open |
 | FIX-8 | Remove the dead Settings menu item | 0 | done (#18) |
 | FIX-9 | Sign-in accepts autofilled values | 0 | done (#18) |
-| FIX-10 | Platform-wide dashboard for admins | 1 | done (#19); the delivery queue joins it in phase 3 |
-| FIX-11 | Imported releases inside the model | 0, 3 | first half done (#18); delivery rows in phase 3 |
+| FIX-10 | Platform-wide dashboard for admins | 1 | done (#19); delivery queue added (#21) |
+| FIX-11 | Imported releases inside the model | 0, 3 | done (#18, #21); the stores of an imported release are assumed to be every active store |
 | UI-7 | Tokens and type utilities | 1 | done (#19) |
 | UI-8 | Button, field, table, status, section, modal | 1 | done (#19) |
 | UI-9 | Codemod arbitrary text sizes and weights | 1 | done (#19) |
@@ -832,12 +833,13 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | WIZ-36 | Details step | 2 | done (#20); territory title overrides are not in More options yet |
 | WIZ-37 | Review step, rights confirmation, confirmation page | 2 | done (#20) |
 | WIZ-38 | Remove the old wizard | 2 | done (#20); the `release_navigation_flows` table and its API stay until a later migration |
-| DLV-8 | Delivery entities and migrations | 3 | open |
-| DLV-9 | `DeliveryService` and status rules (replaces DLV-1, DLV-3) | 3 | open |
-| DLV-10 | Package builder and manual adapter (replaces DLV-2) | 3 | open |
-| DLV-11 | Admin delivery pages; artist per-store status (replaces DLV-6, DLV-7) | 3 | open |
-| DDEX-6 | ERN 4.3 rewrite (replaces DDEX-1) | 3 | open |
-| DDEX-7 | XSD validation and golden files (replaces DDEX-2) | 3 | open |
+| DLV-8 | Delivery entities and migrations | 3 | done (#21) |
+| DLV-9 | `DeliveryService` and status rules (replaces DLV-1, DLV-3) | 3 | done (#21); webhooks, polling and acknowledgement files come with their adapters |
+| DLV-10 | Package builder and manual adapter (replaces DLV-2) | 3 | done (#21); packages are kept on the API's disk, private object storage and the 90-day cleanup are open |
+| DLV-11 | Admin delivery pages; artist per-store status (replaces DLV-6, DLV-7) | 3 | done (#21); partners are edited but not created in the interface |
+| DDEX-6 | ERN 4.3 rewrite (replaces DDEX-1) | 3 | done (#21); release profile `Audio` for every release until a recipient asks otherwise |
+| DDEX-7 | XSD validation and golden files (replaces DDEX-2) | 3 | done (#21); validated against the XSD, not compared with DDEX's sample messages; partner profile rules are a skeleton |
+| LIFE-6 | Takedown request and approval | 3 | done (#21) through the manual adapter |
 | DDEX-8 to DDEX-12 | DPID, SFTP adapter, acknowledgements, first recipient, updates and takedowns | 5 | open |
 | REST-1 to REST-6 | REST adapter | 4 | open |
 | RPT-1 to RPT-5 | Reporting in | 6 | open |

@@ -32,6 +32,23 @@ export class ReleaseStore extends AbstractEntity {
 
 
   // DDEX MESSAGE ID
+  // The delivery that last changed this row.
+  @Column({ name: 'delivery_id', type: 'uuid', nullable: true })
+  deliveryId?: UUID;
+
+  // What went wrong at this store, in the partner's words.
+  @Column({ name: 'delivery_message', type: 'text', nullable: true })
+  deliveryMessage?: string;
+
+  @Column({ name: 'store_url', type: 'varchar', length: 1024, nullable: true })
+  storeUrl?: string;
+
+  @Column({ name: 'live_at', type: 'timestamptz', nullable: true })
+  liveAt?: Date;
+
+  @Column({ name: 'taken_down_at', type: 'timestamptz', nullable: true })
+  takenDownAt?: Date;
+
   @Column({ name: 'ddex_message_id', type: 'varchar', length: 255, nullable: true })
   ddexMessageId?: string;
 

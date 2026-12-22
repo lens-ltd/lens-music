@@ -1,21 +1,21 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { DdexErnGeneratorService } from './ddex-ern-generator.service';
-import { DdexErnGeneratorController } from './ddex-ern-generator.controller';
-
 import { Release } from '../../entities/release.entity';
-import { Track } from '../../entities/track.entity';
 import { ReleaseContributor } from '../../entities/release-contributor.entity';
-import { TrackContributor } from '../../entities/track-contributor.entity';
-import { ReleaseLabel } from '../../entities/release-label.entity';
-import { Deal } from '../../entities/deal.entity';
-import { Store } from '../../entities/store.entity';
-import { ReleaseStore } from '../../entities/release-store.entity';
-import { TrackRightsController } from '../../entities/track-rights-controller.entity';
 import { ReleaseGenre } from '../../entities/release-genre.entity';
+import { ReleaseLabel } from '../../entities/release-label.entity';
 import { ReleaseTerritoryDetail } from '../../entities/release-territory-detail.entity';
-import { RelatedRelease } from '../../entities/related-release.entity';
+import { Track } from '../../entities/track.entity';
+import { TrackContributor } from '../../entities/track-contributor.entity';
+import { TrackRightsController } from '../../entities/track-rights-controller.entity';
+import { DdexErnGeneratorService } from './ddex-ern-generator.service';
+import { DdexValidatorService } from './ddex-validator.service';
+import { PartnerProfileValidator } from './partner-profile.validator';
 
+/**
+ * Builds and validates DDEX messages. It has no endpoints of its own: a
+ * message is only ever built for a delivery.
+ */
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -24,17 +24,12 @@ import { RelatedRelease } from '../../entities/related-release.entity';
       ReleaseContributor,
       TrackContributor,
       ReleaseLabel,
-      Deal,
-      Store,
-      ReleaseStore,
       TrackRightsController,
       ReleaseGenre,
       ReleaseTerritoryDetail,
-      RelatedRelease,
     ]),
   ],
-  controllers: [DdexErnGeneratorController],
-  providers: [DdexErnGeneratorService],
-  exports: [DdexErnGeneratorService],
+  providers: [DdexErnGeneratorService, DdexValidatorService, PartnerProfileValidator],
+  exports: [DdexErnGeneratorService, DdexValidatorService],
 })
 export class DdexModule {}

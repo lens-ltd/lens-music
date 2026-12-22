@@ -65,4 +65,18 @@ export enum PERMISSIONS {
 
   // DDEX permissions
   GENERATE_DDEX = 'GENERATE_DDEX',
+
+  // Delivery permissions
+  /** See deliveries, their timeline and the partners. */
+  READ_DELIVERY = 'READ_DELIVERY',
+  /** Queue, retry, cancel and record the outcome of a delivery; download packages. */
+  MANAGE_DELIVERY = 'MANAGE_DELIVERY',
+  /** Change partners and which partner carries a store. */
+  MANAGE_PARTNERS = 'MANAGE_PARTNERS',
+  /** Write deals by hand in place of the generated ones. */
+  MANAGE_DEALS = 'MANAGE_DEALS',
+  /** Ask for one's own release to be taken down. */
+  REQUEST_TAKEDOWN = 'REQUEST_TAKEDOWN',
+  /** Approve or decline a takedown request. */
+  APPROVE_TAKEDOWN = 'APPROVE_TAKEDOWN',
 }
