@@ -1,4 +1,11 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Release } from '../../entities/release.entity';
@@ -39,6 +46,7 @@ import { TrackRightsController } from '../../entities/track-rights-controller.en
 import { RightType } from '../../constants/ddex.constants';
 import { BinaryLike, createHash } from 'crypto';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
+import { canTransition, describeReleaseStatus, transition } from './release-transitions';
 
 @Injectable()
 export class ReleaseService {
@@ -168,23 +176,42 @@ export class ReleaseService {
     return this.releaseRepository.save(release);
   }
 
-  // DELETE RELEASE
+  // DELETE RELEASE (drafts only, soft delete: LIFE-3)
   async deleteRelease(id: UUID, user: AuthUser): Promise<void> {
-    await this.catalogAccess.assertCanWriteRelease(id, user);
-    const result = await this.releaseRepository.delete(id);
-    if (result?.affected === 0) {
-      throw new NotFoundException('Release not found');
+    const release = await this.catalogAccess.assertCanWriteRelease(id, user, {
+      allowLocked: true,
+    });
+    if (release.status !== ReleaseStatus.DRAFT) {
+      throw new ConflictException(
+        `Only a draft can be deleted; this release is ${describeReleaseStatus(release.status)}`,
+      );
     }
+    await this.releaseRepository.softDelete(id);
   }
 
   async validateRelease(
     id: UUID,
     user: AuthUser,
   ): Promise<{ valid: boolean; errors: string[]; release?: Release }> {
-    const { release, errors } = await this.validateReleaseContent(id, user);
+    const current = await this.catalogAccess.assertCanWriteRelease(id, user, {
+      allowLocked: true,
+    });
+    // Re-validating a validated release is allowed; anything later is locked.
+    if (
+      current.status !== ReleaseStatus.VALIDATED &&
+      !canTransition(current.status, ReleaseStatus.VALIDATED)
+    ) {
+      throw new ConflictException(
+        `This release is ${describeReleaseStatus(current.status)} and cannot be validated again`,
+      );
+    }
+
+    const { release, errors } = await this.validateReleaseContent(id);
 
     if (errors.length === 0) {
-      release.status = ReleaseStatus.VALIDATED;
+      if (release.status !== ReleaseStatus.VALIDATED) {
+        transition(release, ReleaseStatus.VALIDATED, user);
+      }
       const savedRelease = await this.releaseRepository.save(release);
       return { valid: true, errors, release: savedRelease };
     }
@@ -196,10 +223,21 @@ export class ReleaseService {
     id: UUID,
     user: AuthUser,
   ): Promise<{ valid: boolean; errors: string[]; release?: Release }> {
-    const { release, errors } = await this.validateReleaseContent(id, user);
+    const current = await this.catalogAccess.assertCanWriteRelease(id, user, {
+      allowLocked: true,
+    });
+    if (!canTransition(current.status, ReleaseStatus.REVIEW)) {
+      throw new ConflictException(
+        `This release is ${describeReleaseStatus(current.status)} and cannot be submitted again`,
+      );
+    }
+
+    const { release, errors } = await this.validateReleaseContent(id);
 
     if (errors.length === 0) {
-      release.status = ReleaseStatus.REVIEW;
+      transition(release, ReleaseStatus.REVIEW, user);
+      release.submittedById = user.id;
+      release.submittedAt = new Date();
       const savedRelease = await this.releaseRepository.save(release);
       return { valid: true, errors, release: savedRelease };
     }
@@ -216,12 +254,25 @@ export class ReleaseService {
       throw new NotFoundException('Release not found');
     }
     if (release.status !== ReleaseStatus.REVIEW) {
-      throw new BadRequestException(
-        'Only releases in review can be approved',
+      throw new ConflictException('Only releases in review can be approved');
+    }
+    // Whoever sent the release to review cannot be the one to approve it.
+    const submitterId = release.submittedById ?? release.createdById;
+    if (submitterId && submitterId === user?.id) {
+      throw new ForbiddenException(
+        'You submitted this release, so someone else has to approve it',
       );
     }
+    // The release may have been edited in review; approve only what is valid now.
+    const { errors } = await this.validateReleaseContent(id);
+    if (errors.length > 0) {
+      throw new BadRequestException({
+        message: 'This release no longer passes validation and cannot be approved',
+        errors,
+      });
+    }
 
-    release.status = ReleaseStatus.APPROVED;
+    transition(release, ReleaseStatus.APPROVED, user);
     release.reviewNotes = undefined;
     release.reviewedById = user?.id;
     release.reviewedAt = new Date();
@@ -245,12 +296,10 @@ export class ReleaseService {
       throw new NotFoundException('Release not found');
     }
     if (release.status !== ReleaseStatus.REVIEW) {
-      throw new BadRequestException(
-        'Only releases in review can be rejected',
-      );
+      throw new ConflictException('Only releases in review can be rejected');
     }
 
-    release.status = ReleaseStatus.DRAFT;
+    transition(release, ReleaseStatus.DRAFT, user);
     release.reviewNotes = dto.reviewNotes;
     release.reviewedById = user?.id;
     release.reviewedAt = new Date();
@@ -369,12 +418,10 @@ export class ReleaseService {
     ContributorRole.LYRICIST,
   ];
 
+  /** Runs every content rule. Callers check access and status first. */
   private async validateReleaseContent(
     id: UUID,
-    user: AuthUser,
   ): Promise<{ release: Release; errors: string[] }> {
-    await this.getAuthorizedRelease(id, user);
-
     const release = await this.releaseRepository.findOne({
       where: { id },
       relations: {
@@ -503,15 +550,6 @@ export class ReleaseService {
 
     if (!release.releaseStores || release.releaseStores.length === 0) {
       errors.push('At least one store is required');
-    } else {
-      for (const rs of release.releaseStores) {
-        const storeName = rs.store?.name ?? 'Unknown store';
-        if (!rs.store?.ddexPartyId?.trim()) {
-          errors.push(
-            `Store "${storeName}" is missing a DDEX Party ID (required for delivery)`,
-          );
-        }
-      }
     }
 
     if (release.grid && !isValidGRid(release.grid)) {
@@ -642,7 +680,7 @@ export class ReleaseService {
 
   private resetValidatedReleaseToDraft(release: Release): void {
     if (release.status === ReleaseStatus.VALIDATED) {
-      release.status = ReleaseStatus.DRAFT;
+      transition(release, ReleaseStatus.DRAFT);
     }
   }
 

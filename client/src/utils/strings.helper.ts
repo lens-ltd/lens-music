@@ -119,7 +119,9 @@ export const getStatusTone = (status?: string): StatusTone => {
       return 'success';
     case 'REVIEW':
     case 'REQUESTED':
+    case 'DELIVERING':
     case 'DELIVERED':
+    case 'TAKEDOWN_REQUESTED':
       return 'active';
     case 'TAKENDOWN':
     case 'REVOKED':

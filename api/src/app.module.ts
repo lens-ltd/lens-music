@@ -24,11 +24,16 @@ import { RelatedReleasesModule } from './modules/related-releases/related-releas
 import { DdexModule } from './modules/ddex/ddex.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CatalogAccessModule } from './modules/catalog-access/catalog-access.module';
+import { envValidationOptions, envValidationSchema } from './config/env.validation';
 import { resolveDbSsl } from './helpers/database.helper';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: envValidationSchema,
+      validationOptions: envValidationOptions,
+    }),
     JwtModule.register({
       global: true,
       secret: process.env.JWT_SECRET,
@@ -41,7 +46,9 @@ import { resolveDbSsl } from './helpers/database.helper';
       username: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
-      synchronize: true,
+      // Schema changes go through migrations (OPS-1); pending ones run at boot.
+      synchronize: false,
+      migrationsRun: true,
       autoLoadEntities: true,
       entities: [`${__dirname}/**/entities/*.{ts,js}`],
       migrations: [`${__dirname}/**/migrations/*.{ts,js}`],

@@ -22,8 +22,21 @@ const Login = () => {
   const {
     handleSubmit,
     control,
+    getValues,
+    setValue,
     formState: { errors },
-  } = useForm();
+  } = useForm({ defaultValues: { email: '', password: '' } });
+
+  // Last line of defence for autofill that fires no event at all: read what
+  // the fields actually hold when the form is submitted (FIX-9).
+  const syncFromDom = (form: HTMLFormElement) => {
+    for (const name of ['email', 'password'] as const) {
+      const element = form.elements.namedItem(name);
+      if (element instanceof HTMLInputElement && element.value !== getValues(name)) {
+        setValue(name, element.value);
+      }
+    }
+  };
 
   const [login, { data, error, isLoading, isError, isSuccess }] = useLoginMutation();
   const dispatch: AppDispatch = useDispatch();
@@ -62,7 +75,14 @@ const Login = () => {
             {t('auth.login.description')}
           </p>
 
-          <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+          <form
+            className="mt-6 flex flex-col gap-4"
+            noValidate
+            onSubmit={(event) => {
+              syncFromDom(event.currentTarget);
+              return handleSubmit(onSubmit)(event);
+            }}
+          >
             <Controller
               control={control}
               name="email"
@@ -72,7 +92,14 @@ const Login = () => {
               }}
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
-                  <Input label={t('auth.email')} required placeholder={t('auth.emailPlaceholder')} {...field} />
+                  <Input
+                    type="email"
+                    autoComplete="username"
+                    label={t('auth.email')}
+                    required
+                    placeholder={t('auth.emailPlaceholder')}
+                    {...field}
+                  />
                   {errors?.email && (
                     <p className="type-meta text-(--danger)">{String(errors?.email?.message)}</p>
                   )}
@@ -88,6 +115,7 @@ const Login = () => {
                 <div className="flex flex-col gap-1.5">
                   <Input
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     required
                     placeholder={t('auth.passwordPlaceholder')}
                     label={t('auth.password')}

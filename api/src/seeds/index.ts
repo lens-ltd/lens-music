@@ -23,6 +23,8 @@ const runSeeds = async () => {
   logger.info('Connecting to database...');
   await AppDataSource.initialize();
   logger.info('Database connected.');
+  // The schema comes from migrations (OPS-1), so a fresh database is seedable.
+  await AppDataSource.runMigrations();
 
   for (const seed of seeds) {
     logger.info(`Running seed: ${seed.name}`);

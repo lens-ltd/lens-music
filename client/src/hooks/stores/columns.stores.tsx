@@ -2,10 +2,7 @@ import CustomPopover from "@/components/inputs/CustomPopover";
 import TableActionButton from "@/components/inputs/TableActionButton";
 import { ellipsisHClassName } from "@/constants/input.constants";
 import { Store } from "@/types/models/store.types";
-import {
-  capitalizeString,
-  formatDate,
-} from "@/utils/strings.helper";
+import { formatDate } from "@/utils/strings.helper";
 import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
@@ -32,21 +29,14 @@ export const useStoreColumns = () => {
         ),
       },
       {
-        header: "DDEX Party ID",
+        header: t('table.connection'),
         accessorKey: "ddexPartyId",
-        cell: ({ row }) => capitalizeString(row.original?.ddexPartyId) || "—",
-      },
-      {
-        header: t('table.protocol'),
-        accessorKey: "deliveryProtocol",
-        cell: ({ row }) => capitalizeString(row.original?.deliveryProtocol) || "—",
-      },
-      {
-        header: t('table.endpoint'),
-        accessorKey: "deliveryEndpoint",
+        // A store is reachable once it has a real delivery identity (FIX-4).
         cell: ({ row }) => (
-          <span className="block max-w-[180px] truncate" title={row.original?.deliveryEndpoint}>
-            {row.original?.deliveryEndpoint || "—"}
+          <span className={row.original?.ddexPartyId?.trim() ? "text-(--ink)" : "text-(--muted)"}>
+            {row.original?.ddexPartyId?.trim()
+              ? t('stores.connected')
+              : t('stores.notConnected')}
           </span>
         ),
       },

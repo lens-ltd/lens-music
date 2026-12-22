@@ -3,12 +3,17 @@ import { motion } from 'framer-motion';
 import DashboardSection from '@/pages/dashboard/components/DashboardSection';
 import { useFetchReleaseStores } from '@/hooks/releases/release-store.hooks';
 import { ReleaseStore } from '@/types/models/releaseStore.types';
+import StatusBadge from '@/components/feedbacks/StatusBadge';
+import { useI18n } from '@/i18n/i18n';
 
 interface PreviewStoresSectionProps {
   releaseId: string;
+  /** Show where the release stands at each store. Off while it is still a draft. */
+  showDeliveryStatus?: boolean;
 }
 
-const PreviewStoresSection = ({ releaseId }: PreviewStoresSectionProps) => {
+const PreviewStoresSection = ({ releaseId, showDeliveryStatus = false }: PreviewStoresSectionProps) => {
+  const { t } = useI18n();
   const { fetchReleaseStores, data, isFetching } = useFetchReleaseStores();
 
   useEffect(() => {
@@ -25,25 +30,29 @@ const PreviewStoresSection = ({ releaseId }: PreviewStoresSectionProps) => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.35, ease: 'easeOut' }}
     >
-      <DashboardSection title="Stores" label="Distribution">
+      <DashboardSection title={t('stores.delivery.title')}>
         {isFetching ? (
-          <p className="text-[13px] text-(--muted)">Loading stores...</p>
+          <p className="type-body text-(--muted)">{t('stores.delivery.loading')}</p>
         ) : releaseStores.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5">
+          // One line per store with where the release stands there. No partner
+          // names and no delivery vocabulary: this is what the artist reads.
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
             {releaseStores.map((releaseStore) => (
               <li
                 key={releaseStore.id}
-                className="rounded-full bg-(--surface) px-2.5 py-0.5 text-xs text-(--muted)"
+                className="flex items-center justify-between gap-3 border-b border-(--line-soft) py-2"
               >
-                {releaseStore.store?.name || 'Unknown store'} ·{' '}
-                {releaseStore.store?.ddexPartyId?.trim() ? 'DDEX ready' : 'Missing DDEX ID'}
+                <span className="type-body text-(--ink)">
+                  {releaseStore.store?.name || t('stores.delivery.unknown')}
+                </span>
+                {showDeliveryStatus && (
+                  <StatusBadge status={releaseStore.deliveryStatus} />
+                )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-(--muted)">
-            No stores selected yet.
-          </p>
+          <p className="type-body text-(--muted)">{t('stores.delivery.empty')}</p>
         )}
       </DashboardSection>
     </motion.article>

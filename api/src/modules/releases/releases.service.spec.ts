@@ -1,4 +1,9 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ReleaseService } from './releases.service';
 import { Release } from '../../entities/release.entity';
 import { TrackStatus } from '../../entities/track.entity';
@@ -59,6 +64,7 @@ const setup = (release: Release) => {
   const releaseRepository = {
     findOne: jest.fn().mockResolvedValue(release),
     save: jest.fn().mockImplementation(async (r: Release) => r),
+    softDelete: jest.fn().mockResolvedValue({ affected: 1 }),
   };
   const releaseContributorRepository = {
     findOne: jest.fn().mockResolvedValue({ role: ContributorRole.PRIMARY_ARTIST }),
@@ -259,7 +265,7 @@ describe('ReleaseService review transitions', () => {
       const { service } = setup(release);
 
       await expect(service.approveRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(
-        BadRequestException,
+        ConflictException,
       );
     },
   );
@@ -297,7 +303,7 @@ describe('ReleaseService review transitions', () => {
 
       await expect(
         service.rejectRelease(RELEASE_ID, { reviewNotes: 'No' }, USER),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toBeInstanceOf(ConflictException);
     },
   );
 
@@ -323,6 +329,79 @@ describe('ReleaseService review transitions', () => {
     );
   });
 
-  it.todo('only accepts submit from DRAFT or VALIDATED (LIFE-1)');
-  it.todo('blocks a reviewer from approving their own release (LIFE-1)');
+  const LOCKED = [
+    ReleaseStatus.REVIEW,
+    ReleaseStatus.APPROVED,
+    ReleaseStatus.DELIVERING,
+    ReleaseStatus.DELIVERED,
+    ReleaseStatus.LIVE,
+    ReleaseStatus.TAKEDOWN_REQUESTED,
+    ReleaseStatus.TAKENDOWN,
+  ];
+
+  it.each(LOCKED)('refuses to submit a release in %s (LIFE-1)', async (status) => {
+    const release = buildValidRelease();
+    release.status = status;
+    const { service, releaseRepository } = setup(release);
+
+    await expect(service.submitRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(ConflictException);
+    expect(releaseRepository.save).not.toHaveBeenCalled();
+  });
+
+  it.each(LOCKED)('refuses to validate a release in %s (LIFE-1)', async (status) => {
+    const release = buildValidRelease();
+    release.status = status;
+    const { service, releaseRepository } = setup(release);
+
+    await expect(service.validateRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(ConflictException);
+    expect(releaseRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('submits from VALIDATED and records who submitted', async () => {
+    const release = buildValidRelease();
+    release.status = ReleaseStatus.VALIDATED;
+    const { service } = setup(release);
+
+    const result = await service.submitRelease(RELEASE_ID, USER);
+
+    expect(result.release?.status).toBe(ReleaseStatus.REVIEW);
+    expect(result.release?.submittedById).toBe(USER.id);
+    expect(result.release?.submittedAt).toBeInstanceOf(Date);
+  });
+
+  it('blocks the submitter from approving their own release (LIFE-1)', async () => {
+    const { service, release } = setupInReview();
+    release.submittedById = USER.id;
+
+    await expect(service.approveRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(release.status).toBe(ReleaseStatus.REVIEW);
+  });
+
+  it('refuses to approve a release that no longer validates', async () => {
+    const { service, release } = setupInReview();
+    release.title = '';
+
+    await expect(service.approveRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(BadRequestException);
+    expect(release.status).toBe(ReleaseStatus.REVIEW);
+  });
+
+  it('soft-deletes a draft', async () => {
+    const { service, releaseRepository } = setup(buildValidRelease());
+
+    await service.deleteRelease(RELEASE_ID, USER);
+
+    expect(releaseRepository.softDelete).toHaveBeenCalledWith(RELEASE_ID);
+  });
+
+  it.each([ReleaseStatus.VALIDATED, ...LOCKED])(
+    'refuses to delete a release in %s (LIFE-3)',
+    async (status) => {
+      const release = buildValidRelease();
+      release.status = status;
+      const { service, releaseRepository } = setup(release);
+
+      await expect(service.deleteRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(ConflictException);
+      expect(releaseRepository.softDelete).not.toHaveBeenCalled();
+    },
+  );
 });

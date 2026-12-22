@@ -3,6 +3,8 @@ import {
   forwardRef,
   MouseEventHandler,
   ReactNode,
+  useCallback,
+  useEffect,
   useId,
   useRef,
 } from "react";
@@ -33,6 +35,8 @@ interface InputProps {
   defaultValue?: string | number | Date;
   submit?: boolean;
   type?: string;
+  /** Browser autofill hint, e.g. `username`, `current-password`, `email`. */
+  autoComplete?: string;
   value?: string | number | Date | boolean;
   suffixIcon?: IconType;
   prefixIcon?: IconType;
@@ -94,12 +98,51 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       onBlur,
       onKeyPress,
       errorMessage,
+      autoComplete,
     },
     ref,
   ) => {
     const generatedId = useId();
     const inputId = name || generatedId;
     const hiddenFileInput = useRef<HTMLInputElement>(null);
+
+    // Password managers, browser autofill and scripts can put a value in the
+    // field without React seeing a change: they assign `value` directly, which
+    // updates React's own record of the value, so its onChange never fires and
+    // the form still believes the field is empty (FIX-9). Listen to the native
+    // `input` and `change` events and report any value the form does not hold.
+    const elementRef = useRef<HTMLInputElement | null>(null);
+    const latest = useRef({ value, onChange });
+    latest.current = { value, onChange };
+
+    const setRefs = useCallback(
+      (element: HTMLInputElement | null) => {
+        elementRef.current = element;
+        if (typeof ref === "function") ref(element);
+        else if (ref) ref.current = element;
+      },
+      [ref],
+    );
+
+    useEffect(() => {
+      const element = elementRef.current;
+      if (!element) return;
+      const sync = () => {
+        const { value: held, onChange: report } = latest.current;
+        if (!report || element.value === String(held ?? "")) return;
+        report({
+          target: element,
+          currentTarget: element,
+          type: "change",
+        } as unknown as ChangeEvent<HTMLInputElement>);
+      };
+      element.addEventListener("input", sync);
+      element.addEventListener("change", sync);
+      return () => {
+        element.removeEventListener("input", sync);
+        element.removeEventListener("change", sync);
+      };
+    }, [type]);
     const normalizedDefaultValue =
       defaultValue instanceof Date ? defaultValue.toISOString() : defaultValue;
     const normalizedValue = value instanceof Date ? value.toISOString() : value;
@@ -236,7 +279,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       type: type || "text",
       readOnly,
       name,
-      ref,
+      autoComplete,
+      ref: setRefs,
       onChange,
       onBlur,
       onKeyPress,

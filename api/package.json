@@ -8,6 +8,11 @@
     "dev": "nodemon",
     "start": "node ./dist/main.js",
     "seed": "ts-node ./src/seeds/index.ts",
+    "typeorm": "typeorm-ts-node-commonjs -d ./src/data-source.ts",
+    "migration:generate": "npm run typeorm -- migration:generate",
+    "migration:run": "npm run typeorm -- migration:run",
+    "migration:revert": "npm run typeorm -- migration:revert",
+    "migration:show": "npm run typeorm -- migration:show",
     "phones:backfill": "ts-node ./src/scripts/backfill-phone-numbers.ts",
     "test": "jest",
     "test:e2e": "jest --config test/jest-e2e.config.js --runInBand",
@@ -56,6 +61,7 @@
     "ts-node": "^10.9.2",
     "typeorm": "^0.3.20",
     "typescript": "^5.4.5",
+    "uuid": "^9.0.1",
     "xmlbuilder2": "^4.0.3"
   },
   "devDependencies": {

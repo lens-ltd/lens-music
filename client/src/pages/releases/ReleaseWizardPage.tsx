@@ -20,7 +20,8 @@ import { UUID } from "@/types/common.types";
 import { capitalizeString } from "@/utils/strings.helper";
 import { getApiErrorMessage } from "@/utils/errors.helper";
 import { getAdjacentWizardStepNames } from "@/utils/navigations.helper";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
+import { isReleaseEditable } from "@/types/models/release.types";
 import ReleaseWizardOverview from "./wizard-steps/ReleaseWizardOverview";
 import ReleaseWizardUploadTracks from "./wizard-steps/ReleaseWizardUploadTracks";
 import ReleaseWizardManageContributions from "./wizard-steps/ReleaseWizardManageContributions";
@@ -53,11 +54,15 @@ const ReleaseWizard = ({ id }: { id: UUID }) => {
     fetchReleaseNavigationFlows,
     isFetching: releaseNavigationFlowsIsFetching,
     isSuccess: releaseNavigationFlowsIsSuccess,
+    isError: releaseNavigationFlowsIsError,
+    error: releaseNavigationFlowsError,
   } = useFetchReleaseNavigationFlows();
   const {
     fetchStaticReleaseNavigation,
     isFetching: staticReleaseNavigationIsFetching,
     isSuccess: staticReleaseNavigationIsSuccess,
+    isError: staticReleaseNavigationIsError,
+    error: staticReleaseNavigationError,
   } = useFetchStaticReleaseNavigation();
   const {
     createReleaseNavigationFlow,
@@ -95,6 +100,27 @@ const ReleaseWizard = ({ id }: { id: UUID }) => {
   const releaseLoadFailed =
     releaseIsError && !releaseIsFetching && !isCurrentRelease;
 
+  // The steps come from two more requests. If either fails there is nothing to
+  // render, and without this the page stayed on its skeleton for good.
+  const navigationLoadFailed =
+    !activeReleaseNavigationFlow &&
+    ((releaseNavigationFlowsIsError && !releaseNavigationFlowsIsFetching) ||
+      (staticReleaseNavigationIsError && !staticReleaseNavigationIsFetching));
+
+  const loadFailed = releaseLoadFailed || navigationLoadFailed;
+  const loadError =
+    (releaseLoadFailed && releaseError) ||
+    releaseNavigationFlowsError ||
+    staticReleaseNavigationError;
+
+  // Everything the wizard needs before its first paint, requested together
+  // (FIX-7). They used to run one after another, each waiting on the last.
+  const loadWizard = useCallback(() => {
+    getRelease({ id });
+    fetchReleaseNavigationFlows({ releaseId: id });
+    fetchStaticReleaseNavigation({});
+  }, [id, getRelease, fetchReleaseNavigationFlows, fetchStaticReleaseNavigation]);
+
   // Guards the one-time bootstrap of the initial OVERVIEW navigation flow so a
   // slow/duplicate render can't create it twice.
   const hasBootstrappedFirstFlow = useRef(false);
@@ -103,20 +129,8 @@ const ReleaseWizard = ({ id }: { id: UUID }) => {
     dispatch(resetNavigationState());
     dispatch(resetRelease());
     dispatch(setTracksList([]));
-    getRelease({ id });
-  }, [id, dispatch, getRelease]);
-
-  useEffect(() => {
-    if (isCurrentRelease) {
-      fetchReleaseNavigationFlows({ releaseId: id });
-      fetchStaticReleaseNavigation({});
-    }
-  }, [
-    id,
-    isCurrentRelease,
-    fetchReleaseNavigationFlows,
-    fetchStaticReleaseNavigation,
-  ]);
+    loadWizard();
+  }, [id, dispatch, loadWizard]);
 
   useEffect(() => {
     if (
@@ -253,13 +267,19 @@ const ReleaseWizard = ({ id }: { id: UUID }) => {
     staticSteps,
   ]);
 
-  if (releaseLoadFailed) {
+  // Once a release is submitted it is read on its own page, not edited here
+  // (LIFE-4). The API enforces the same lock.
+  if (isCurrentRelease && !isReleaseEditable(release?.status)) {
+    return <Navigate to={`/releases/${id}`} replace />;
+  }
+
+  if (loadFailed) {
     return (
       <UserLayout variant="canvas">
         <SectionCard
           title="We couldn't load this release"
           description={getApiErrorMessage(
-            releaseError,
+            loadError,
             "Something went wrong. Please try again.",
           )}
           action={
@@ -268,7 +288,7 @@ const ReleaseWizard = ({ id }: { id: UUID }) => {
               icon={LuRotateCw}
               onClick={(event) => {
                 event.preventDefault();
-                getRelease({ id });
+                loadWizard();
               }}
             >
               Retry
