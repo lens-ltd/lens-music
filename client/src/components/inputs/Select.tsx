@@ -16,6 +16,7 @@ import {
   FieldValues,
   Merge,
 } from 'react-hook-form';
+import OptionalMark from './OptionalMark';
 
 const EMPTY_SELECT_VALUE = '__lens_empty_select_value__';
 
@@ -66,11 +67,7 @@ const Select = ({
       {label ? (
         <span className="field-label">
           {label}{' '}
-          {required && (
-            <span className="field-required" aria-hidden="true">
-              *
-            </span>
-          )}
+          <OptionalMark required={required} />
         </span>
       ) : null}
       <SelectComponent

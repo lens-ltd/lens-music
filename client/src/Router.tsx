@@ -1,5 +1,5 @@
 import { Routes, Route } from "react-router-dom";
-import { ReactElement } from "react";
+import { ReactElement, Suspense, lazy } from "react";
 import { RouteErrorBoundary } from "./components/feedbacks/ErrorBoundary";
 import Login from "./pages/authentication/Login";
 import SignUp from "./pages/authentication/SignUp";
@@ -17,6 +17,11 @@ import ListLyrics from "./pages/lyrics/ListLyrics";
 import CreateLyrics from "./pages/lyrics/CreateLyrics";
 import SyncLyrics from "./pages/lyrics/SyncLyrics";
 import NotFoundPage from "./pages/common/NotFoundPage";
+
+// Left out of production bundles: the import only exists in development.
+const ComponentsDemo = import.meta.env.DEV
+  ? lazy(() => import("./pages/dev/ComponentsDemo"))
+  : null;
 import PrivacyPolicy from "./pages/legal/PrivacyPolicy";
 import TermsOfService from "./pages/legal/TermsOfService";
 import ArtistAgreement from "./pages/legal/ArtistAgreement";
@@ -233,6 +238,18 @@ const Router = () => {
     <>
       <Routes>
         {/* REDIRECT */}
+        {/* COMPONENT DEMO (development builds only) */}
+        {ComponentsDemo && (
+          <Route
+            path="/dev/components"
+            element={
+              <Suspense fallback={null}>
+                <ComponentsDemo />
+              </Suspense>
+            }
+          />
+        )}
+
         {/* LANDING PAGE */}
         <Route path="/" element={withSeo(<LandingPage />, routeSeo.landing)} />
 

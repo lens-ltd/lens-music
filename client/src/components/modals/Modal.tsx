@@ -29,7 +29,7 @@ const JSX_MODAL: FC<ModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className={`z-10000 w-[calc(100vw-32px)] max-w-2xl max-h-[90vh] overflow-y-auto ${className ?? ''}`}
+        className={`z-10000 w-[calc(100vw-32px)] max-h-[90vh] overflow-y-auto ${className ?? ''}`}
       >
         <DialogHeader>
           <DialogTitle

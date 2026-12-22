@@ -18,6 +18,7 @@ import { InputErrorMessage } from '../feedbacks/ErrorLabels';
 
 import { LuCheck, LuChevronsUpDown, LuSearch } from 'react-icons/lu';
 import { useOptionalI18n } from '@/i18n/i18n';
+import OptionalMark from './OptionalMark';
 
 type Option = {
     label: string;
@@ -133,11 +134,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                 {label ? (
                     <span className="field-label">
                         {label}{' '}
-                        {required && (
-                            <span className="field-required" aria-hidden="true">
-                                *
-                            </span>
-                        )}
+                        <OptionalMark required={required} />
                     </span>
                 ) : null}
                 <Popover

@@ -25,6 +25,7 @@ import { LuSearch, LuUpload } from 'react-icons/lu';
 import { buttonVariants } from '@/components/ui/button';
 import type { IconType } from 'react-icons';
 import { Icon } from '@/components/ui/icon';
+import OptionalMark from './OptionalMark';
 
 interface InputProps {
   label?: string;
@@ -151,11 +152,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     const labelNode = label ? (
       <span className="field-label">
         {label}{" "}
-        {required && (
-          <span className="field-required" aria-hidden="true">
-            *
-          </span>
-        )}
+        <OptionalMark required={required} readOnly={readOnly} />
       </span>
     ) : null;
 

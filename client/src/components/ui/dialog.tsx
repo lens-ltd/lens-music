@@ -84,7 +84,7 @@ const DialogContent = React.forwardRef<
         onInteractOutside?.(event);
       }}
       className={cn(
-        "pointer-events-auto relative grid w-full max-w-lg gap-5 rounded-(--radius-card) bg-(--paper) p-6 text-(--ink) shadow-(--shadow-modal) duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        "pointer-events-auto relative grid w-full max-w-[440px] gap-5 rounded-md bg-(--paper) p-6 text-(--ink) shadow-(--shadow-modal) duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className
       )}
       {...props}
@@ -92,7 +92,7 @@ const DialogContent = React.forwardRef<
       <DialogContainerContext.Provider value={container}>
         {children}
       </DialogContainerContext.Provider>
-      <DialogPrimitive.Close className="absolute right-4 top-4 grid size-(--control-sm) cursor-pointer place-items-center rounded-(--radius-control) text-(--muted) transition-colors hover:bg-(--surface) hover:text-(--ink) disabled:pointer-events-none">
+      <DialogPrimitive.Close className="absolute right-4 top-4 grid size-(--control-sm) cursor-pointer place-items-center rounded-md text-(--muted) transition-colors hover:bg-(--surface) hover:text-(--ink) disabled:pointer-events-none">
         <LuX className="size-4" aria-hidden="true" />
         <span className="sr-only">{i18n?.t('common.close') ?? 'Close'}</span>
       </DialogPrimitive.Close>
@@ -109,7 +109,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left",
+      "flex flex-col space-y-1.5 text-left",
       className
     )}
     {...props}
@@ -138,7 +138,7 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      "text-lg leading-snug text-(--ink)",
+      "type-card-title text-(--ink)",
       className
     )}
     {...props}
@@ -152,7 +152,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("type-body-sm text-(--muted)", className)}
+    className={cn("type-body text-(--muted)", className)}
     {...props}
   />
 ))

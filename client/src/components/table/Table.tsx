@@ -138,12 +138,12 @@ export default function Table<TData, TValue>({
     <>
       <section
         data-slot="table-frame"
-        className={`overflow-hidden rounded-(--radius-card) border border-(--line) bg-(--paper) ${containerClassName}`}
+        className={`w-full bg-(--paper) ${containerClassName}`}
       >
         <DataTable className={tableClassName}>
-          <TableHeader className="px-0 bg-(--surface)">
+          <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="py-8">
+              <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
                     <TableHead

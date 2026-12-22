@@ -267,11 +267,6 @@
     background: var(--paper);
   }
 
-  /* A table inside a card is already framed by it: drop the second box. */
-  .card-framed [data-slot='table-frame'] {
-    border-color: transparent;
-  }
-
   /* Accordions open smoothly where the browser can animate to `auto`. */
   @supports (interpolate-size: allow-keywords) {
     :root {
@@ -366,10 +361,6 @@
   line-height: 1rem;
   font-weight: 400;
   color: var(--ink);
-}
-
-@utility field-required {
-  color: var(--danger);
 }
 
 @utility field-help {

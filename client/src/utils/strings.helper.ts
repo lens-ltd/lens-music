@@ -1,3 +1,7 @@
+import {
+  getStatusTone as statusTone,
+  getStatusToneClassName as statusToneClassName,
+} from '@/constants/status.constants';
 import moment from 'moment';
 
 /**
@@ -102,48 +106,9 @@ export const formatCurrency = (
   }).format(Number(amount));
 };
 
-export type StatusTone = 'success' | 'danger' | 'active' | 'neutral';
-
-/**
- * Maps a backend status to one of four tones. Green and red are reserved
- * for outcomes; in-progress states use the brand blue; everything else is neutral.
- */
-export const getStatusTone = (status?: string): StatusTone => {
-  switch (status) {
-    case 'APPROVED':
-    case 'VERIFIED':
-    case 'VALIDATED':
-    case 'ACTIVE':
-    case 'COMPLETED':
-    case 'LIVE':
-      return 'success';
-    case 'REVIEW':
-    case 'REQUESTED':
-    case 'DELIVERING':
-    case 'DELIVERED':
-    case 'TAKEDOWN_REQUESTED':
-      return 'active';
-    case 'TAKENDOWN':
-    case 'REVOKED':
-    case 'FAILED':
-    case 'REJECTED':
-    case 'DECLINED':
-      return 'danger';
-    default:
-      return 'neutral';
-  }
-};
-
-const statusToneClassNames: Record<StatusTone, string> = {
-  success: 'bg-(--success-soft) text-(--success)',
-  danger: 'bg-(--danger-soft) text-(--danger)',
-  active: 'bg-(--signal-soft) text-(--signal)',
-  neutral: 'bg-(--surface) text-(--ink)',
-};
-
-export const getStatusToneClassName = (tone: StatusTone) =>
-  `inline-flex h-6 w-fit items-center whitespace-nowrap rounded-(--radius-pill) px-2.5 text-xs font-medium ${statusToneClassNames[tone]}`;
+export { getStatusTone, getStatusToneClassName } from '@/constants/status.constants';
+export type { StatusTone } from '@/constants/status.constants';
 
 /** Badge classes for a status. Prefer the StatusBadge component in new code. */
 export const getStatusBackgroundColor = (status?: string) =>
-  getStatusToneClassName(getStatusTone(status));
+  statusToneClassName(statusTone(status));

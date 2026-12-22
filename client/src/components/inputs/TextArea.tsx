@@ -7,6 +7,7 @@ import {
   FieldValues,
   Merge,
 } from 'react-hook-form';
+import OptionalMark from './OptionalMark';
 
 interface TextAreaProps {
   cols?: number;
@@ -61,11 +62,7 @@ const TextArea: FC<TextAreaProps> = ({
       {label ? (
         <span className="field-label">
           {label}{' '}
-          {required && (
-            <span className="field-required" aria-hidden="true">
-              *
-            </span>
-          )}
+          <OptionalMark required={required} readOnly={readonly} />
         </span>
       ) : null}
       <textarea
@@ -81,7 +78,7 @@ const TextArea: FC<TextAreaProps> = ({
         aria-invalid={errorMessage ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'field-chrome h-auto min-h-[7.5rem] py-2',
+          'field-chrome h-auto min-h-[88px] resize-y p-3',
           !resize && 'resize-none',
           className,
         )}
