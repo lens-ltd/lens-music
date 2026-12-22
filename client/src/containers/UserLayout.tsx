@@ -1,32 +1,89 @@
-import { useAppSelector } from '@/state/hooks';
-import Navbar from './Navbar';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '@/state/hooks';
+import { setCreateReleaseModal } from '@/state/features/releaseSlice';
+import type { QuickCreateEntry } from '@/constants/sidebar.constants';
+import { cn } from '@/lib/utils';
+import CommandPalette from './CommandPalette';
+import Navbar, { BreadcrumbItem } from './Navbar';
 import Sidebar from './Sidebar';
 
 interface UserLayoutProps {
   children: React.ReactNode;
-  variant?: 'card' | 'canvas';
+  /**
+   * `page` centres content up to 1280px on the white canvas. `editor` gives the
+   * page the full width under the top bar, for a document with a side rail.
+   */
+  variant?: 'page' | 'editor' | 'card' | 'canvas';
+  /** The record's own trail, e.g. Releases / Daybreak. */
+  breadcrumb?: BreadcrumbItem[];
+  /** Actions shown in the top bar (editor pages). */
+  topbarActions?: React.ReactNode;
+  /** Shown in the middle of the top bar. */
+  topbarCenter?: React.ReactNode;
 }
 
-const UserLayout = ({ children, variant = 'canvas' }: UserLayoutProps) => {
+const UserLayout = ({
+  children,
+  variant = 'page',
+  breadcrumb,
+  topbarActions,
+  topbarCenter,
+}: UserLayoutProps) => {
   const { isOpen } = useAppSelector((state) => state.sidebar);
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const create = useCallback(
+    (entry: QuickCreateEntry) => {
+      if (entry.action === 'create-release') {
+        dispatch(setCreateReleaseModal(true));
+        return;
+      }
+      if (entry.to) navigate(entry.to);
+    },
+    [dispatch, navigate],
+  );
 
   return (
-    <section className="min-h-screen w-full overflow-x-hidden bg-(--canvas) text-(--ink)">
-      <Navbar />
-      <Sidebar />
+    <section className="min-h-screen w-full bg-(--canvas) text-(--ink)">
+      <Sidebar onOpenSearch={() => setPaletteOpen(true)} />
+      <Navbar
+        breadcrumb={breadcrumb}
+        actions={topbarActions}
+        center={topbarCenter}
+        onCreate={create}
+      />
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onCreate={create}
+      />
       <main
-        className={`mt-16 min-h-[calc(100vh-64px)] overflow-x-hidden transition-[margin] duration-200 ease-[cubic-bezier(0,0,1,1)] ${
-          isOpen ? 'ml-(--nav-collapsed) sm:ml-(--nav-open)' : 'ml-(--nav-collapsed)'
-        }`}
+        className={cn(
+          'min-h-screen pt-(--topbar) transition-[margin] duration-200 ease-[cubic-bezier(0,0,1,1)]',
+          isOpen ? 'sm:ml-(--nav-open)' : 'sm:ml-(--nav-collapsed)',
+        )}
       >
-        {/* Pages sit on the gray canvas; their SectionCards supply the white frames. */}
-        <article
-          className={`mx-auto max-w-[1280px] p-4 sm:p-6 ${
-            variant === 'card' ? 'm-4 rounded-(--radius-card) bg-(--paper)' : ''
-          }`}
-        >
-          {children}
-        </article>
+        {variant === 'editor' ? (
+          children
+        ) : (
+          <article className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+            {children}
+          </article>
+        )}
       </main>
     </section>
   );

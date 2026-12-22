@@ -13,7 +13,7 @@ export default function NotFoundPage() {
 
   return (
     <main className="min-h-screen bg-(--paper) text-(--ink) overflow-x-hidden">
-      {token ? <Navbar /> : <PublicNavbar scrolled variant="landing" />}
+      {token ? <Navbar standalone /> : <PublicNavbar scrolled variant="landing" />}
 
       <section className="app-container flex min-h-svh flex-col justify-center pt-[calc(64px+3rem)] pb-16" data-reveal>
         <p className="type-meta">{t('common.error404')}</p>

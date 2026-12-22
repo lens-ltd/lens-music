@@ -1,109 +1,172 @@
 import { PERMISSIONS } from './permission.constants';
+import { hasAnyPermission } from '@/hooks/auth/useCan';
 
-import { LuBriefcase, LuChartLine, LuClipboardCheck, LuFileText, LuMail, LuStore, LuUser, LuUsers } from 'react-icons/lu';
+import {
+  LuBriefcase,
+  LuBuilding2,
+  LuClipboardCheck,
+  LuDisc3,
+  LuHouse,
+  LuMail,
+  LuMicVocal,
+  LuShieldCheck,
+  LuStore,
+  LuUser,
+  LuUsers,
+} from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
 export interface SidebarNavigation {
-  title: string;
+  /** Key in i18n messages. */
+  labelKey: string;
   path: string;
   icon: IconType;
   /** User must have at least one of these permission names (API strings). */
   requiredAnyPermissions?: string[];
-  subCategories?: SidebarNavigation[];
 }
 
-const sidebarNavigationDefinition: SidebarNavigation[] = [
+export interface SidebarGroup {
+  /** Key in i18n messages; the first group has no label. */
+  labelKey?: string;
+  items: SidebarNavigation[];
+}
+
+const sidebarGroupsDefinition: SidebarGroup[] = [
   {
-    title: 'Dashboard',
-    path: '/dashboard',
-    icon: LuChartLine,
+    items: [
+      { labelKey: 'nav.homePage', path: '/dashboard', icon: LuHouse },
+      { labelKey: 'nav.releases', path: '/releases', icon: LuDisc3 },
+      { labelKey: 'nav.contributors', path: '/contributors', icon: LuUsers },
+    ],
   },
   {
-    title: 'Releases',
-    path: '/releases',
-    icon: LuFileText,
+    labelKey: 'nav.group.catalogue',
+    items: [
+      { labelKey: 'nav.labels', path: '/labels', icon: LuBuilding2 },
+      { labelKey: 'nav.lyrics', path: '/lyrics', icon: LuMicVocal },
+    ],
   },
   {
-    title: 'Review',
-    path: '/releases/review',
-    icon: LuClipboardCheck,
-    subCategories: [
+    labelKey: 'nav.group.operations',
+    items: [
       {
-        title: 'Releases',
+        labelKey: 'nav.review',
         path: '/releases/review',
-        icon: LuFileText,
+        icon: LuClipboardCheck,
         requiredAnyPermissions: [PERMISSIONS.REVIEW_RELEASE],
       },
       {
-        title: 'Contributors',
+        labelKey: 'nav.verification',
         path: '/contributors/verification',
-        icon: LuUsers,
+        icon: LuShieldCheck,
         requiredAnyPermissions: [PERMISSIONS.VERIFY_CONTRIBUTOR],
+      },
+      {
+        labelKey: 'nav.stores',
+        path: '/stores',
+        icon: LuStore,
+        requiredAnyPermissions: [PERMISSIONS.UPDATE_STORE],
       },
     ],
   },
   {
-    title: 'Contributors',
-    path: '/contributors',
-    icon: LuUsers,
-  },
-  {
-    title: 'Stores',
-    path: '/stores',
-    icon: LuStore,
-    requiredAnyPermissions: [PERMISSIONS.UPDATE_STORE],
-  },
-  {
-    title: 'Users',
-    path: '/users',
-    icon: LuUser,
-    subCategories: [
+    labelKey: 'nav.group.admin',
+    items: [
       {
-        title: 'Users',
+        labelKey: 'nav.users',
         path: '/users',
         icon: LuUser,
         requiredAnyPermissions: [PERMISSIONS.READ_USER],
       },
       {
-        title: 'Invitations',
+        labelKey: 'nav.invitations',
         path: '/users/invitations',
         icon: LuMail,
-        requiredAnyPermissions: [PERMISSIONS.CREATE_INVITATION, PERMISSIONS.READ_INVITATION],
+        requiredAnyPermissions: [
+          PERMISSIONS.CREATE_INVITATION,
+          PERMISSIONS.READ_INVITATION,
+        ],
+      },
+      {
+        labelKey: 'nav.roles',
+        path: '/roles',
+        icon: LuBriefcase,
+        requiredAnyPermissions: [PERMISSIONS.READ_ROLE],
       },
     ],
   },
+];
+
+/** Groups and items the user may see; a group with nothing left is dropped. */
+export function getSidebarGroupsForUser(
+  permissions: string[] | undefined,
+): SidebarGroup[] {
+  return sidebarGroupsDefinition
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        hasAnyPermission(permissions, item.requiredAnyPermissions),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+/**
+ * The one item that owns a path: the longest item path that the pathname sits
+ * under, so /releases/review lights Review and not Releases.
+ */
+export function findActiveSidebarPath(
+  groups: SidebarGroup[],
+  pathname: string,
+): string | undefined {
+  return groups
+    .flatMap((group) => group.items)
+    .filter(
+      (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
+    )
+    .sort((left, right) => right.path.length - left.path.length)[0]?.path;
+}
+
+export interface QuickCreateEntry {
+  labelKey: string;
+  /** Either a route or the release modal. */
+  to?: string;
+  action?: 'create-release';
+  icon: IconType;
+  requiredAnyPermissions?: string[];
+}
+
+const quickCreateDefinition: QuickCreateEntry[] = [
   {
-    title: 'Roles',
-    path: '/roles',
+    labelKey: 'create.release',
+    action: 'create-release',
+    icon: LuDisc3,
+    requiredAnyPermissions: [PERMISSIONS.CREATE_RELEASE],
+  },
+  {
+    labelKey: 'create.contributor',
+    to: '/contributors/create',
+    icon: LuUsers,
+    requiredAnyPermissions: [PERMISSIONS.CREATE_CONTRIBUTOR],
+  },
+  {
+    labelKey: 'create.invitation',
+    to: '/users/invitations/create',
+    icon: LuMail,
+    requiredAnyPermissions: [PERMISSIONS.CREATE_INVITATION],
+  },
+  {
+    labelKey: 'create.role',
+    to: '/roles/create',
     icon: LuBriefcase,
-    requiredAnyPermissions: [PERMISSIONS.READ_ROLE],
+    requiredAnyPermissions: [PERMISSIONS.CREATE_ROLE],
   },
 ];
 
-function userHasAny(
+export function getQuickCreateForUser(
   permissions: string[] | undefined,
-  required?: string[],
-): boolean {
-  if (!required?.length) return true;
-  const set = new Set(permissions ?? []);
-  return required.some((p) => set.has(p));
-}
-
-/** Returns nav items the user may see; drops parents whose sub-items are all hidden. */
-export function getSidebarNavigationForUser(
-  permissions: string[] | undefined,
-): SidebarNavigation[] {
-  return sidebarNavigationDefinition
-    .map((item) => {
-      if (item.subCategories?.length) {
-        const subs = item.subCategories.filter((sub) =>
-          userHasAny(permissions, sub.requiredAnyPermissions),
-        );
-        if (subs.length === 0) return null;
-        return { ...item, subCategories: subs };
-      }
-      if (!userHasAny(permissions, item.requiredAnyPermissions)) return null;
-      return item;
-    })
-    .filter((item): item is SidebarNavigation => item !== null);
+): QuickCreateEntry[] {
+  return quickCreateDefinition.filter((entry) =>
+    hasAnyPermission(permissions, entry.requiredAnyPermissions),
+  );
 }
