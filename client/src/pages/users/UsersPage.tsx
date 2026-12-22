@@ -1,6 +1,6 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Button from "@/components/inputs/Button";
 import Table from "@/components/table/Table";
-import { Heading } from "@/components/text/Headings";
 import UserLayout from "@/containers/UserLayout";
 import { useUserColumns } from "@/hooks/users/columns.users";
 import { useFetchUsers } from "@/hooks/users/users.hooks";
@@ -40,18 +40,16 @@ const UsersPage = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>{t('nav.users')}</Heading>
-            <p className="type-meta mt-1">
-              {t('pages.users.description')}
-            </p>
-          </div>
+      <PageHeader
+        title={t('nav.users')}
+        description={t('pages.users.description')}
+        action={
           <Button primary icon={LuMail} route="/users/invitations/create">
             {t('pages.users.invite')}
           </Button>
-        </nav>
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
 
         <Table
           data={usersList}
@@ -65,7 +63,7 @@ const UsersPage = () => {
           setSize={setSize}
           noDataMessage={t('pages.users.empty')}
         />
-      </main>
+      </div>
       <AssignUserRole />
     </UserLayout>
   );

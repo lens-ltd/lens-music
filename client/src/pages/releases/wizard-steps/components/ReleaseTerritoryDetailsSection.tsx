@@ -75,7 +75,7 @@ const ReleaseTerritoryDetailsSection = ({
               return (
                 <li
                   key={territory}
-                  className="rounded-(--radius-control) bg-(--surface) p-4"
+                  className="rounded-md bg-(--surface) p-4"
                 >
                   <header className="mb-3 flex items-start justify-between gap-3">
                     <div>

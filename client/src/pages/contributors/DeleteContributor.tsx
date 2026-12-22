@@ -5,11 +5,14 @@ import { setDeleteContributorModal, setSelectedContributor } from "@/state/featu
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "./contributorForm";
 
 const DeleteContributor = () => {
 
     // STATE
     const dispatch = useAppDispatch();
+    const { t } = useI18n();
     const { deleteContributorModal, selectedContributor } = useAppSelector((state) => state.contributor);
 
     // DELETE CONTRIBUTOR
@@ -31,18 +34,29 @@ const DeleteContributor = () => {
         }
     }, [isSuccess, data, reset, closeModal]);
 
+    const name =
+        getContributorName(selectedContributor) ||
+        t('pages.contributors.thisContributor');
+
     return (
-        <Modal isOpen={deleteContributorModal} onClose={closeModal} headingClassName="text-(--danger)" heading={`Delete ${selectedContributor?.displayName || selectedContributor?.name}`}>
-            <article className="w-full flex flex-col gap-4">
-                <p>Are you sure you want to delete {selectedContributor?.displayName || selectedContributor?.name}? This action cannot be undone.</p>
-                <Button danger className="self-end" onClick={(e) => {
-                    e.preventDefault();
-                    if (selectedContributor?.id) {
-                        deleteContributor({ id: selectedContributor?.id });
-                    }
-                }} isLoading={isLoading}>
-                    Delete
-                </Button>
+        <Modal isOpen={deleteContributorModal} onClose={closeModal} heading={t('pages.contributors.delete.title')}>
+            <article className="flex w-full flex-col gap-5">
+                <p className="type-body text-(--ink)">
+                    {t('pages.contributors.delete.body', { name })}
+                </p>
+                <footer className="flex flex-wrap justify-end gap-2">
+                    <Button onClick={closeModal} disabled={isLoading}>
+                        {t('pages.contributors.cancel')}
+                    </Button>
+                    <Button danger onClick={(e) => {
+                        e.preventDefault();
+                        if (selectedContributor?.id) {
+                            deleteContributor({ id: selectedContributor?.id });
+                        }
+                    }} isLoading={isLoading}>
+                        {t('action.delete')}
+                    </Button>
+                </footer>
             </article>
         </Modal>
     )

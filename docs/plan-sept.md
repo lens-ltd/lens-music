@@ -814,14 +814,14 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | FIX-7 | Wizard first-load time | 0 | done (#18); keeping the instance warm is hosting config, still open |
 | FIX-8 | Remove the dead Settings menu item | 0 | done (#18) |
 | FIX-9 | Sign-in accepts autofilled values | 0 | done (#18) |
-| FIX-10 | Platform-wide dashboard for admins | 1 | open |
+| FIX-10 | Platform-wide dashboard for admins | 1 | done (#19); the delivery queue joins it in phase 3 |
 | FIX-11 | Imported releases inside the model | 0, 3 | first half done (#18); delivery rows in phase 3 |
-| UI-7 | Tokens and type utilities | 1 | open |
-| UI-8 | Button, field, table, status, section, modal | 1 | open |
-| UI-9 | Codemod arbitrary text sizes and weights | 1 | open |
-| UI-10 | `check-design.mjs` | 1 | open |
-| UI-11 | Shell: sidebar, top bar, `PageHeader` | 1 | open |
-| UI-12 to UI-20 | Page sweep (spec section 10) | 1 | open |
+| UI-7 | Tokens and type utilities | 1 | done (#19) |
+| UI-8 | Button, field, table, status, section, modal | 1 | done (#19) |
+| UI-9 | Codemod arbitrary text sizes and weights | 1 | done (#19) |
+| UI-10 | `check-design.mjs` | 1 | script done (#19), runs in `npm run verify`; the CI step waits for OPS-4 |
+| UI-11 | Shell: sidebar, top bar, `PageHeader` | 1 | done (#19); Delivery and Reports entries arrive with their pages |
+| UI-12 to UI-20 | Page sweep (spec section 10) | 1 | done (#19) except the Wizard row (phase 2), the Delivery row and the partners half of Stores (phase 3), and the parts that need RBAC-4, ADMIN-4, VER-1 and VER-7 |
 | WIZ-29 | `applyReleaseDefaults` and `territoryMode` | 2 | open |
 | WIZ-30 | Deals generator; remove the artist deals form | 2 | open |
 | WIZ-31 | `PATCH /releases/:id` atomic save | 2 | open |

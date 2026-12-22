@@ -28,7 +28,7 @@ const columns: ColumnDef<ReleaseContributor, string>[] = [
       const isPrimaryArtist = row.original.role === ContributorRole.PRIMARY_ARTIST;
       return (
         <span
-          className={`text-[13px] ${isPrimaryArtist ? "font-medium text-(--ink)" : "text-(--ink)"}`}
+          className={`type-body ${isPrimaryArtist ? "text-(--ink)" : "text-(--ink)"}`}
         >
           {getContributorCreditName(contributor, row.original.role)}
         </span>
@@ -44,7 +44,7 @@ const columns: ColumnDef<ReleaseContributor, string>[] = [
         <span
           className={`rounded-md px-2 py-0.5 text-xs ${
             isPrimaryArtist
-              ? "bg-(--signal-soft) font-medium text-(--signal)"
+              ? "bg-(--signal-soft) text-(--signal)"
               : "bg-(--surface) text-(--ink)"
           }`}
         >
@@ -59,7 +59,7 @@ const columns: ColumnDef<ReleaseContributor, string>[] = [
     cell: ({ row }) => {
       const createdBy = row.original.createdBy;
       return (
-        <span className="text-[13px]">{createdBy?.name || "—"}</span>
+        <span className="type-body">{createdBy?.name || "—"}</span>
       );
     },
   },
@@ -69,7 +69,7 @@ const columns: ColumnDef<ReleaseContributor, string>[] = [
       cell: ({ row }) => {
         const updatedAt = row?.original?.updatedAt;
         return (
-          <span className="text-[13px]">{formatDate(updatedAt, "DD/MM/YYYY HH:mm")}</span>
+          <span className="type-body">{formatDate(updatedAt, "DD/MM/YYYY HH:mm")}</span>
         );
       },
     },
@@ -122,7 +122,7 @@ const PreviewContributorsSection = ({
             showPagination={false}
           />
         ) : (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             No contributors added yet.
           </p>
         )}

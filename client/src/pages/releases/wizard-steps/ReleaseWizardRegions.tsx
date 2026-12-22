@@ -149,8 +149,8 @@ const ReleaseWizardRegions = ({
   return (
     <section className="flex flex-col gap-4 w-full">
       <header className="flex flex-col gap-1">
-        <h2 className="text-xl text-(--ink)">Delivery regions</h2>
-        <p className="text-sm leading-6 text-(--muted)">
+        <h2 className="type-h3 text-(--ink)">Delivery regions</h2>
+        <p className="type-body leading-6 text-(--muted)">
           Leave empty for worldwide availability, or select specific countries
           to restrict delivery.
         </p>
@@ -193,7 +193,7 @@ const ReleaseWizardRegions = ({
 
       <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {filteredCountries.length === 0 ? (
-          <p className="col-span-full text-[13px] text-(--muted)">
+          <p className="col-span-full type-body text-(--muted)">
             No countries match &ldquo;{countrySearchQuery.trim()}&rdquo;.
           </p>
         ) : null}
@@ -204,7 +204,7 @@ const ReleaseWizardRegions = ({
             <label
               key={country.code}
               htmlFor={`country-${country.code}`}
-              className={`flex items-center gap-2 rounded-(--radius-control) border border-(--line-soft) p-3 cursor-pointer transition-colors hover:bg-(--surface)`}
+              className={`flex items-center gap-2 rounded-md border border-(--line-soft) p-3 cursor-pointer transition-colors hover:bg-(--surface)`}
             >
               <UiInput
                 type="checkbox"

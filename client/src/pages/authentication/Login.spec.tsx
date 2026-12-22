@@ -16,7 +16,10 @@ vi.mock('react-redux', () => ({ useDispatch: () => vi.fn() }));
 vi.mock('@/components/layout/AuthLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
-vi.mock('@/i18n/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock('@/i18n/i18n', () => ({
+  useI18n: () => ({ t: (key: string) => key }),
+  useOptionalI18n: () => null,
+}));
 
 const renderLogin = () =>
   render(

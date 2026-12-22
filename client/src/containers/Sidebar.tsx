@@ -1,286 +1,176 @@
-import { AnimatePresence, motion, useAnimation } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AppDispatch, RootState } from '@/state/store';
+import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import { setSidebarOpen } from '@/state/features/sidebarSlice';
-import { getSidebarNavigationForUser } from '@/constants/sidebar.constants';
+import {
+  findActiveSidebarPath,
+  getSidebarGroupsForUser,
+} from '@/constants/sidebar.constants';
 import { cn } from '@/lib/utils';
+import LensLogo from '/logo-mark.png';
 
-import { LuChevronDown, LuChevronsLeft, LuMenu } from 'react-icons/lu';
+import { LuChevronsLeft, LuChevronsRight, LuSearch } from 'react-icons/lu';
 import { Icon } from '@/components/ui/icon';
 import { useI18n } from '@/i18n/i18n';
 
-const matchesPath = (pathname: string, targetPath: string) =>
-  pathname === targetPath || pathname.startsWith(`${targetPath}/`);
+interface SidebarProps {
+  onOpenSearch: () => void;
+}
 
-/** Nav rows sit on the solid brand-blue sidebar: white text, translucent white fills. */
-const navStateClass = (isActive: boolean) =>
-  isActive
-    ? 'bg-white/15 font-normal text-white'
-    : 'text-white/85 hover:bg-white/10 hover:text-white';
+const MOBILE_QUERY = '(max-width: 639px)';
 
-const navKey = (title: string) =>
-  `nav.${({
-    Dashboard: 'dashboard',
-    Releases: 'releases',
-    Review: 'review',
-    Contributors: 'contributors',
-    Stores: 'stores',
-    Users: 'users',
-    Invitations: 'invitations',
-    Roles: 'roles',
-  } as Record<string, string>)[title] ?? title}`;
-
-const Sidebar = () => {
+/**
+ * Light navigation rail. From 640px it is always on screen, 224px open or 56px
+ * collapsed. Below that it slides over the page from the top bar's menu button.
+ */
+const Sidebar = ({ onOpenSearch }: SidebarProps) => {
   const { pathname } = useLocation();
   const { t } = useI18n();
-  const dispatch: AppDispatch = useDispatch();
-  const { isOpen: sidebarOpen } = useSelector(
-    (state: RootState) => state.sidebar,
-  );
-  const { user } = useSelector((state: RootState) => state.auth);
-  const permissions = user?.permissions;
-  const sidebarNavItems = useMemo(
-    () => getSidebarNavigationForUser(permissions),
+  const dispatch = useAppDispatch();
+  const sidebarOpen = useAppSelector((state) => state.sidebar.isOpen);
+  const permissions = useAppSelector((state) => state.auth.user?.permissions);
+  const groups = useMemo(
+    () => getSidebarGroupsForUser(permissions),
     [permissions],
   );
-  const [openCategories, setOpenCategories] = useState<string[]>([]);
-  const textControls = useAnimation();
+  const activePath = findActiveSidebarPath(groups, pathname);
 
-  const showMore = useCallback(() => {
-    textControls.start({
-      opacity: 1,
-      display: 'block',
-      transition: { delay: 0.1, duration: 0.2 },
-    });
-  }, [textControls]);
-
-  const showLess = useCallback(() => {
-    textControls.start({
-      opacity: 0,
-      display: 'none',
-      transition: { duration: 0.1 },
-    });
-  }, [textControls]);
-
+  // A phone starts with the rail closed, and closes it again after each move.
   useEffect(() => {
-    if (sidebarOpen) {
-      showMore();
-      return;
-    }
-
-    showLess();
-    setOpenCategories([]);
-  }, [sidebarOpen, showLess, showMore]);
-
-  useEffect(() => {
-    const mobileViewport = window.matchMedia('(max-width: 639px)');
-
-    const collapseOnMobile = (event: MediaQueryListEvent | MediaQueryList) => {
-      if (event.matches) {
-        dispatch(setSidebarOpen(false));
-      }
+    const mobileViewport = window.matchMedia(MOBILE_QUERY);
+    const closeOnMobile = (event: MediaQueryListEvent | MediaQueryList) => {
+      if (event.matches) dispatch(setSidebarOpen(false));
     };
-
-    collapseOnMobile(mobileViewport);
-    mobileViewport.addEventListener('change', collapseOnMobile);
-    return () => mobileViewport.removeEventListener('change', collapseOnMobile);
+    closeOnMobile(mobileViewport);
+    mobileViewport.addEventListener('change', closeOnMobile);
+    return () => mobileViewport.removeEventListener('change', closeOnMobile);
   }, [dispatch]);
 
   useEffect(() => {
-    if (!sidebarOpen) return;
+    if (window.matchMedia(MOBILE_QUERY).matches) dispatch(setSidebarOpen(false));
+  }, [pathname, dispatch]);
 
-    const activeCategories = sidebarNavItems
-      .filter((nav) =>
-        nav.subCategories?.some((subCategory) =>
-          matchesPath(pathname, subCategory.path),
-        ),
-      )
-      .map((nav) => nav.title);
-
-    if (activeCategories.length) {
-      setOpenCategories((prev) => Array.from(new Set([...prev, ...activeCategories])));
-    }
-  }, [pathname, sidebarOpen, sidebarNavItems]);
-
-  const toggleCategory = useCallback((title: string) => {
-    setOpenCategories((prev) =>
-      prev.includes(title)
-        ? prev.filter((category) => category !== title)
-        : [...prev, title],
-    );
-  }, []);
-
-  const itemClass = (isActive: boolean, extra?: string) =>
+  const rowClass = (isActive: boolean) =>
     cn(
-      'group relative flex h-10 items-center gap-3 overflow-hidden rounded-(--radius-control) text-sm transition-colors duration-(--dur-state) focus-visible:outline-white',
-      sidebarOpen ? 'px-3' : 'justify-center px-2',
-      navStateClass(isActive),
-      extra,
+      'flex h-8 items-center gap-2.5 rounded-md type-body transition-colors duration-(--dur-state)',
+      sidebarOpen ? 'px-2' : 'justify-center px-0',
+      isActive
+        ? 'bg-(--surface) text-(--ink)'
+        : 'text-(--muted) hover:bg-(--surface) hover:text-(--ink)',
     );
 
   return (
-    <motion.aside
-      className={cn(
-        'fixed left-0 top-16 z-40 h-[calc(100vh-64px)] flex flex-col bg-(--signal) text-white transition-[width] duration-200 ease-[cubic-bezier(0,0,1,1)]',
-        sidebarOpen ? 'w-(--nav-open)' : 'w-(--nav-collapsed)',
-      )}
-      aria-expanded={sidebarOpen}
-      aria-label={t('nav.application')}
-    >
-      <header
-        className={cn(
-          'flex w-full px-3 pt-4 pb-3',
-          sidebarOpen
-            ? 'items-end justify-end'
-            : 'flex-col items-center justify-center gap-3',
-        )}
-      >
+    <>
+      {sidebarOpen && (
         <button
           type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            dispatch(setSidebarOpen(!sidebarOpen));
-          }}
-          className="flex size-(--control-sm) cursor-pointer items-center justify-center rounded-(--radius-control) text-white transition-colors duration-(--dur-state) hover:bg-white/10 focus-visible:outline-white"
-          aria-label={sidebarOpen ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
-          aria-expanded={sidebarOpen}
+          aria-label={t('nav.collapseSidebar')}
+          className="fixed inset-0 z-40 cursor-default bg-(--overlay) sm:hidden"
+          onClick={() => dispatch(setSidebarOpen(false))}
+        />
+      )}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-(--line) bg-(--surface-sunken) transition-[width,translate] duration-200 ease-[cubic-bezier(0,0,1,1)]',
+          sidebarOpen
+            ? 'w-(--nav-open)'
+            : 'w-(--nav-collapsed) max-sm:-translate-x-full',
+        )}
+        aria-label={t('nav.application')}
+      >
+        <header
+          className={cn(
+            'flex h-(--topbar) shrink-0 items-center',
+            sidebarOpen ? 'px-4' : 'justify-center',
+          )}
         >
-          <Icon
-            icon={sidebarOpen ? LuChevronsLeft : LuMenu}
-            className="size-4"
-          />
-        </button>
-      </header>
+          <Link
+            to="/dashboard"
+            className="flex items-center gap-2 rounded-md text-(--ink)"
+            aria-label={t('nav.home')}
+          >
+            <img src={LensLogo} alt="" className="h-5 w-auto" />
+            {sidebarOpen && <span className="type-body">Lens Music</span>}
+          </Link>
+        </header>
 
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2 pb-4 [scrollbar-color:rgba(255,255,255,0.3)_transparent] [scrollbar-width:thin]">
-        <ul className="flex flex-col gap-1">
-          {sidebarNavItems.map((nav) => {
-            const selected = pathname === nav.path;
-            const hasSubcategories =
-              !!nav.subCategories && nav.subCategories.length > 0;
-            const isSubcategoriesOpen = openCategories.includes(nav.title);
-            const activeSubcategoryPath = nav.subCategories
-              ?.filter((subCategory) => matchesPath(pathname, subCategory.path))
-              .sort((left, right) => right.path.length - left.path.length)[0]?.path;
-            const isSubcategoryActive = Boolean(activeSubcategoryPath);
-            const isActive = selected || isSubcategoryActive;
+        <div className={cn('pb-2', sidebarOpen ? 'px-3' : 'px-3')}>
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className={cn(
+              'flex h-8 w-full cursor-pointer items-center gap-2 rounded-md border border-(--line) bg-(--paper) type-body text-(--muted) transition-colors duration-(--dur-state) hover:border-(--line-strong)',
+              sidebarOpen ? 'px-2' : 'justify-center px-0',
+            )}
+            aria-label={t('nav.search')}
+            title={t('nav.search')}
+          >
+            <LuSearch className="size-4 shrink-0" aria-hidden="true" />
+            {sidebarOpen && (
+              <>
+                <span className="flex-1 text-left">{t('nav.search')}</span>
+                <kbd className="type-meta font-sans">⌘K</kbd>
+              </>
+            )}
+          </button>
+        </div>
 
-            return (
-              <li key={nav.title} className="flex flex-col">
-                {hasSubcategories ? (
-                  <button
-                    type="button"
-                    className={itemClass(isActive, 'w-full text-left')}
-                    onClick={() => {
-                      if (!sidebarOpen) {
-                        dispatch(setSidebarOpen(true));
-                        return;
-                      }
-                      toggleCategory(nav.title);
-                    }}
-                    aria-expanded={sidebarOpen ? isSubcategoriesOpen : false}
-                    title={t(navKey(nav.title))}
-                  >
-                    <Icon
-                      icon={nav.icon}
-                      className="size-[18px] shrink-0"
-                    />
-                    {sidebarOpen && (
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={textControls}
-                        className="whitespace-nowrap"
+        <nav
+          className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-width:thin]"
+          aria-label={t('nav.main')}
+        >
+          {groups.map((group, index) => (
+            <section
+              key={group.labelKey ?? 'everyday'}
+              className={index === 0 ? '' : 'mt-4'}
+            >
+              {group.labelKey && sidebarOpen && (
+                <h2 className="px-2 pb-1 type-meta">{t(group.labelKey)}</h2>
+              )}
+              <ul className="flex flex-col gap-0.5">
+                {group.items.map((item) => {
+                  const isActive = activePath === item.path;
+                  return (
+                    <li key={item.path}>
+                      <Link
+                        to={item.path}
+                        className={rowClass(isActive)}
+                        title={sidebarOpen ? undefined : t(item.labelKey)}
+                        aria-label={sidebarOpen ? undefined : t(item.labelKey)}
+                        aria-current={isActive ? 'page' : undefined}
                       >
-                        {t(navKey(nav.title))}
-                      </motion.span>
-                    )}
-                    {sidebarOpen && (
-                      <LuChevronDown
-                        aria-hidden="true"
-                        className={cn(
-                          'ml-auto size-4 text-white/70 transition-transform duration-(--dur-state)',
-                          isSubcategoriesOpen && 'rotate-180',
-                        )} />
-                    )}
-                  </button>
-                ) : (
-                  <Link
-                    to={nav.path}
-                    className={itemClass(isActive)}
-                    title={t(navKey(nav.title))}
-                    aria-current={selected ? 'page' : undefined}
-                    onClick={() => {
-                      if (!sidebarOpen) {
-                        dispatch(setSidebarOpen(true));
-                      }
-                    }}
-                  >
-                    <Icon
-                      icon={nav.icon}
-                      className="size-[18px] shrink-0"
-                    />
-                    {sidebarOpen && (
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={textControls}
-                        className="whitespace-nowrap"
-                      >
-                        {t(navKey(nav.title))}
-                      </motion.span>
-                    )}
-                  </Link>
-                )}
+                        <Icon icon={item.icon} className="size-4 shrink-0" />
+                        {sidebarOpen && (
+                          <span className="truncate">{t(item.labelKey)}</span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </nav>
 
-                <AnimatePresence>
-                  {hasSubcategories && isSubcategoriesOpen && sidebarOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.2, ease: 'easeInOut' }}
-                      className="my-1 overflow-hidden"
-                    >
-                      <ul className="ml-[14px] flex flex-col gap-0.5 border-l border-white/15 py-1 pl-2 pr-1">
-                        {nav.subCategories?.map((subCategory) => {
-                          const isSubActive =
-                            activeSubcategoryPath === subCategory.path;
-
-                          return (
-                            <li key={subCategory.title}>
-                              <Link
-                                to={subCategory.path}
-                                className={cn(
-                                  'relative flex h-9 items-center gap-2.5 rounded-(--radius-control) px-3 text-sm transition-colors duration-(--dur-state) focus-visible:outline-white',
-                                  navStateClass(isSubActive),
-                                )}
-                                aria-current={isSubActive ? 'page' : undefined}
-                              >
-                                <Icon
-                                  icon={subCategory.icon}
-                                  className="size-4 shrink-0"
-                                />
-                                <motion.span
-                                  animate={textControls}
-                                  className="whitespace-nowrap"
-                                >
-                                  {t(navKey(subCategory.title))}
-                                </motion.span>
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    </motion.aside>
+        <footer className="hidden shrink-0 px-3 pb-3 sm:block">
+          <button
+            type="button"
+            onClick={() => dispatch(setSidebarOpen(!sidebarOpen))}
+            className={cn(rowClass(false), 'w-full cursor-pointer')}
+            aria-label={
+              sidebarOpen ? t('nav.collapseSidebar') : t('nav.expandSidebar')
+            }
+            aria-expanded={sidebarOpen}
+          >
+            <Icon
+              icon={sidebarOpen ? LuChevronsLeft : LuChevronsRight}
+              className="size-4 shrink-0"
+            />
+            {sidebarOpen && <span>{t('nav.collapseSidebar')}</span>}
+          </button>
+        </footer>
+      </aside>
+    </>
   );
 };
 

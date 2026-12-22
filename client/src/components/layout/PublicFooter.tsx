@@ -4,7 +4,7 @@ import LensLogo from '/logo-mark.png';
 import LanguageSelector from '@/components/inputs/LanguageSelector';
 import { useI18n } from '@/i18n/i18n';
 
-const linkClassName = 'link-sweep text-sm text-(--muted) hover:text-(--ink)';
+const linkClassName = 'link-sweep type-body text-(--muted) hover:text-(--ink)';
 
 const PublicFooter: FC = () => {
   const { t } = useI18n();
@@ -24,13 +24,13 @@ const PublicFooter: FC = () => {
   ];
 
   return (
-  <footer id="contact" className="bg-(--paper)" role="contentinfo">
-    <div className="app-container grid grid-cols-2 gap-10 py-16 md:grid-cols-4" data-reveal>
+  <footer id="contact" className="border-t border-(--line) bg-(--paper)" role="contentinfo">
+    <div className="app-container grid grid-cols-2 gap-10 py-16 md:grid-cols-4">
       <div className="col-span-2 md:col-span-1">
         <Link
           to="/"
           aria-label={t('nav.home')}
-          className="block w-fit rounded-(--radius-control)"
+          className="block w-fit rounded-md"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
           <img src={LensLogo} alt="Lens Music" className="h-5 w-auto" />

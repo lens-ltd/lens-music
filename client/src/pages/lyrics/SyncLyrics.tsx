@@ -1,5 +1,5 @@
 import Button from "@/components/inputs/Button";
-import { Heading, RelaxedHeading } from "@/components/text/Headings";
+import PageHeader from "@/components/layout/PageHeader";
 import UserLayout from "@/containers/UserLayout";
 import {
   formatSyncLabel,
@@ -7,6 +7,7 @@ import {
   useSyncLyricsPage,
   useSyncLyricsPlayback,
 } from "@/hooks/lyrics/sync-lyrics.hooks";
+import { useI18n } from "@/i18n/i18n";
 import { useNavigate } from "react-router-dom";
 import DeleteLyrics from "./DeleteLyrics";
 import LyricsGuidelines from "./LyricsGuidelines";
@@ -19,6 +20,7 @@ import SyncLyricsSidebar from "./components/SyncLyricsSidebar";
 import { LuPlus } from 'react-icons/lu';
 
 const SyncLyrics = () => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const playback = useSyncLyricsPlayback();
   const page = useSyncLyricsPage({
@@ -27,57 +29,56 @@ const SyncLyrics = () => {
     clearSyncState: playback.clearSyncState,
   });
 
+  const lyricsCrumb = { label: t("nav.lyrics"), to: "/lyrics" };
+
   if (!page.trackId) {
     return (
-      <UserLayout>
-        <main className="flex w-full flex-col gap-4">
-          <SyncLyricsEmptyState
-            title="Track required"
-            description="Open lyrics sync from a track page so the editor can load the uploaded primary audio."
-            actionLabel="Go back"
-            onAction={() => navigate(-1)}
-          />
-        </main>
+      <UserLayout breadcrumb={[lyricsCrumb, { label: t("breadcrumb.sync") }]}>
+        <PageHeader title={t("pages.lyrics.sync.title")} />
+        <SyncLyricsEmptyState
+          description={t("pages.lyrics.sync.noTrack")}
+          actionLabel={t("common.goBack")}
+          onAction={() => navigate(-1)}
+        />
       </UserLayout>
     );
   }
 
-  return (
-    <UserLayout>
-      <main className="flex w-full flex-col gap-4">
-        <header className="card-framed p-5">
-          <nav className="flex flex-wrap items-start justify-between gap-4">
-            <menu className="space-y-1">
-              <RelaxedHeading>Lyrics sync</RelaxedHeading>
-              <Heading className="!text-(--ink)">
-                {page.track?.title || "Track lyrics sync"}
-              </Heading>
-              <p className="text-[13px] text-(--muted)">
-                Sync lyrics against the uploaded primary audio and overwrite the
-                selected lyrics record when you save.
-              </p>
-            </menu>
-            <menu className="flex flex-wrap items-center gap-2">
-              <Button
-                icon={LuPlus}
-                route={`/lyrics/create?trackId=${page.trackId}`}
-              >
-                New lyrics record
-              </Button>
-            </menu>
-          </nav>
-        </header>
+  const trackEditorRoute = page.track?.releaseId
+    ? `/releases/${page.track.releaseId}/manage-tracks/${page.trackId}`
+    : undefined;
 
+  return (
+    <UserLayout
+      breadcrumb={[
+        lyricsCrumb,
+        {
+          label: page.track?.title || t("pages.lyrics.sync.title"),
+          to: trackEditorRoute,
+        },
+        { label: t("breadcrumb.sync") },
+      ]}
+    >
+      <PageHeader
+        title={page.track?.title || t("pages.lyrics.sync.title")}
+        description={t("pages.lyrics.sync.description")}
+        action={
+          <Button icon={LuPlus} route={`/lyrics/create?trackId=${page.trackId}`}>
+            {t("pages.lyrics.sync.newVersion")}
+          </Button>
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
         {!page.primaryAudio ? (
           <SyncLyricsEmptyState
-            title="Primary audio required"
-            description="Upload track audio before syncing lyrics. The sync timeline uses the track's uploaded primary audio source."
-            actionLabel="Back to track editor"
-            actionRoute={`/releases/${page.track?.releaseId}/manage-tracks/${page.trackId}`}
+            description={t("pages.lyrics.sync.noAudio")}
+            actionLabel={t("pages.lyrics.sync.backToTrack")}
+            actionRoute={trackEditorRoute}
+            onAction={trackEditorRoute ? undefined : () => navigate(-1)}
           />
         ) : (
           <section className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]">
-            <article className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               <SyncLyricsAudioPanel
                 primaryAudio={page.primaryAudio}
                 audioRef={playback.audioRef}
@@ -101,7 +102,7 @@ const SyncLyrics = () => {
                 onResetLine={playback.handleResetLine}
                 onResetPlayhead={playback.resetPlayhead}
               />
-            </article>
+            </div>
 
             <SyncLyricsSidebar
               lyricsRecords={page.lyricsRecords}
@@ -123,6 +124,7 @@ const SyncLyrics = () => {
 
         <SyncLyricsFooter
           isBusy={page.isBusy}
+          canSave={Boolean(page.primaryAudio)}
           onBack={() => {
             if (page?.track?.releaseId) {
               navigate(
@@ -134,7 +136,7 @@ const SyncLyrics = () => {
           }}
           onSave={() => void page.handleSave()}
         />
-      </main>
+      </div>
 
       <LyricsGuidelines />
       <DeleteLyrics />

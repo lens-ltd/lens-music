@@ -15,8 +15,9 @@ export interface SectionCardProps {
 }
 
 /**
- * The white content card every page section sits in, on the gray canvas.
- * Nested tiles inside it use `--surface`.
+ * A page section. `panel` is a white panel with one hairline, a 6px radius and
+ * 20px of padding; nothing framed goes inside it, and grouping inside uses a
+ * `--surface` tile. `open` has no frame and is what forms use.
  */
 const SectionCard = ({
   title,
@@ -35,7 +36,7 @@ const SectionCard = ({
     <section
       className={cn(
         'flex flex-col',
-        variant === 'panel' && 'card-framed p-5 sm:p-6',
+        variant === 'panel' && 'card-framed p-5',
         overflowHidden && 'overflow-hidden',
         className
       )}

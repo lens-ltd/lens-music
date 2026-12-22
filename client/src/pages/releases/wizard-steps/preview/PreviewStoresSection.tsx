@@ -10,9 +10,11 @@ interface PreviewStoresSectionProps {
   releaseId: string;
   /** Show where the release stands at each store. Off while it is still a draft. */
   showDeliveryStatus?: boolean;
+  /** `open` drops the frame and stacks the stores in one column, for a side rail. */
+  variant?: 'panel' | 'open';
 }
 
-const PreviewStoresSection = ({ releaseId, showDeliveryStatus = false }: PreviewStoresSectionProps) => {
+const PreviewStoresSection = ({ releaseId, showDeliveryStatus = false, variant = 'panel' }: PreviewStoresSectionProps) => {
   const { t } = useI18n();
   const { fetchReleaseStores, data, isFetching } = useFetchReleaseStores();
 
@@ -30,13 +32,13 @@ const PreviewStoresSection = ({ releaseId, showDeliveryStatus = false }: Preview
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.35, ease: 'easeOut' }}
     >
-      <DashboardSection title={t('stores.delivery.title')}>
+      <DashboardSection title={t('stores.delivery.title')} variant={variant}>
         {isFetching ? (
           <p className="type-body text-(--muted)">{t('stores.delivery.loading')}</p>
         ) : releaseStores.length > 0 ? (
           // One line per store with where the release stands there. No partner
           // names and no delivery vocabulary: this is what the artist reads.
-          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+          <ul className={variant === 'open' ? 'flex flex-col' : 'grid grid-cols-1 gap-x-6 sm:grid-cols-2'}>
             {releaseStores.map((releaseStore) => (
               <li
                 key={releaseStore.id}

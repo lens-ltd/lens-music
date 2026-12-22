@@ -178,8 +178,8 @@ const ReleaseWizardStores = ({
   return (
     <section className="w-full flex flex-col gap-4">
       <header>
-        <h2 className="text-xl text-(--ink)">Stores</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-(--muted)">
+        <h2 className="type-h3 text-(--ink)">Stores</h2>
+        <p className="mt-1 max-w-2xl type-body leading-6 text-(--muted)">
           Select the stores where this release should be delivered.
         </p>
       </header>
@@ -192,7 +192,7 @@ const ReleaseWizardStores = ({
         <menu className="grid grid-cols-1 gap-3">
           <label
             htmlFor="select-all-stores"
-            className="flex cursor-pointer items-center gap-2 rounded-(--radius-control) bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
+            className="flex cursor-pointer items-center gap-2 rounded-md bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
           >
             <UiInput
               type="checkbox"
@@ -213,14 +213,14 @@ const ReleaseWizardStores = ({
             </span>
           </label>
         </menu>
-        <span className="text-[13px] text-(--muted)">
+        <span className="type-body text-(--muted)">
           {selectedStoreIds.length} of {stores.length} selected
         </span>
       </section>
 
-      <section className="grid grid-cols-1 gap-3 rounded-(--radius-control) bg-(--surface) p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 rounded-md bg-(--surface) p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {storesIsFetching || releaseStoresIsFetching ? (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             Loading stores...
           </p>
         ) : storesLoadFailed ? (
@@ -231,7 +231,7 @@ const ReleaseWizardStores = ({
             onRetry={loadStores}
           />
         ) : stores.length === 0 ? (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             No stores available.
           </p>
         ) : (
@@ -242,7 +242,7 @@ const ReleaseWizardStores = ({
               <label
                 key={store.id}
                 htmlFor={`store-${store.id}`}
-                className="flex cursor-pointer items-center gap-2 rounded-(--radius-control) bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
+                className="flex cursor-pointer items-center gap-2 rounded-md bg-(--surface) p-3 transition-colors hover:bg-(--surface-hover) has-checked:bg-(--signal-soft)"
               >
                 <UiInput
                   type="checkbox"

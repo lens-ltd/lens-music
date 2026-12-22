@@ -193,10 +193,10 @@ const RelatedReleasesSection = ({ releaseId }: { releaseId: string }) => {
     <>
       <section className="card-framed p-5">
         <header className="mb-4 space-y-1">
-          <h3 className="text-sm text-(--ink)">
+          <h3 className="type-body text-(--ink)">
             Related releases
           </h3>
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             Capture remasters, equivalent releases, and replacement
             relationships directly in the release workflow.
           </p>
@@ -253,7 +253,7 @@ const RelatedReleasesSection = ({ releaseId }: { releaseId: string }) => {
 
         <div className="mt-5 pt-4">
           {isFetching ? (
-            <p className="text-[13px] text-(--muted)">
+            <p className="type-body text-(--muted)">
               Loading related releases...
             </p>
           ) : isError ? (
@@ -263,7 +263,7 @@ const RelatedReleasesSection = ({ releaseId }: { releaseId: string }) => {
               onRetry={() => void refresh()}
             />
           ) : relatedReleases.length === 0 ? (
-            <p className="text-[13px] text-(--muted)">
+            <p className="type-body text-(--muted)">
               No related releases linked yet.
             </p>
           ) : (
@@ -271,7 +271,7 @@ const RelatedReleasesSection = ({ releaseId }: { releaseId: string }) => {
               {relatedReleases.map((row) => (
                 <li
                   key={row.id}
-                  className="flex items-start justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3 text-[13px]"
+                  className="flex items-start justify-between gap-3 rounded-md bg-(--surface) p-3 type-body"
                 >
                   <div className="space-y-0.5">
                     <p className="font-normal text-(--ink)">

@@ -25,6 +25,7 @@ import { LuSearch, LuUpload } from 'react-icons/lu';
 import { buttonVariants } from '@/components/ui/button';
 import type { IconType } from 'react-icons';
 import { Icon } from '@/components/ui/icon';
+import OptionalMark from './OptionalMark';
 
 interface InputProps {
   label?: string;
@@ -151,11 +152,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     const labelNode = label ? (
       <span className="field-label">
         {label}{" "}
-        {required && (
-          <span className="field-required" aria-hidden="true">
-            *
-          </span>
-        )}
+        <OptionalMark required={required} readOnly={readOnly} />
       </span>
     ) : null;
 
@@ -311,7 +308,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           {...sharedInputProps}
           className={cn(
-            "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 py-0 text-sm text-(--ink) shadow-none outline-none placeholder:text-(--placeholder)",
+            "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 py-0 type-body text-(--ink) shadow-none outline-none placeholder:text-(--placeholder)",
             readOnly && "cursor-not-allowed text-(--muted)",
             prefixPaddingClasses,
             className,

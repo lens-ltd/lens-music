@@ -70,7 +70,7 @@ const ReleaseNavigationPanel = ({
               <p className="text-xs text-(--muted)">
                 Current Section
               </p>
-              <h2 className="mt-2 text-sm font-normal text-(--ink)">
+              <h2 className="mt-2 type-body font-normal text-(--ink)">
                 {capitalizeString(
                   activeReleaseNavigationFlow?.staticReleaseNavigation?.tabName,
                 )}
@@ -95,7 +95,7 @@ const ReleaseNavigationPanel = ({
                     to={wizardRoute}
                     onClick={() => onActivateStep(step.stepName)}
                     aria-current={isActive ? "step" : undefined}
-                    className={`relative flex min-w-[190px] items-center gap-3 rounded-(--radius-control) px-3 py-2.5 text-left transition-colors duration-(--dur-state) lg:min-w-0 ${
+                    className={`relative flex min-w-[190px] items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors duration-(--dur-state) lg:min-w-0 ${
                       isActive
                         ? "bg-(--paper)"
                         : "hover:bg-(--surface-hover)"
@@ -120,7 +120,7 @@ const ReleaseNavigationPanel = ({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`block truncate text-sm ${
+                        className={`block truncate type-body ${
                           isActive ? "font-normal text-(--signal)" : "text-(--ink)"
                         }`}
                       >
@@ -145,7 +145,7 @@ const ReleaseNavigationPanel = ({
                   ) || "Release setup"}
                 </p>
                 <ul className="flex items-center gap-2 mt-1">
-                  <p className="text-[13px] text-(--muted)">
+                  <p className="type-body text-(--muted)">
                     {isLoading ? (
                       <SkeletonLoader type="text" width="16rem" height="1rem" />
                     ) : (
@@ -153,13 +153,13 @@ const ReleaseNavigationPanel = ({
                       "Fill out each section to prepare this release."
                     )}
                   </p>{" "}
-                  <span className="text-[13px] text-(--muted)">•</span>{" "}
+                  <span className="type-body text-(--muted)">•</span>{" "}
                   {release?.catalogNumber && (
-                    <p className="text-[13px] text-(--muted)">
+                    <p className="type-body text-(--muted)">
                       {release?.catalogNumber}{" "}
                       <button
                         type="button"
-                        className="ml-1 inline-grid size-6 cursor-pointer place-items-center rounded-(--radius-control) align-middle text-(--signal) hover:bg-(--surface)"
+                        className="ml-1 inline-grid size-6 cursor-pointer place-items-center rounded-md align-middle text-(--signal) hover:bg-(--surface)"
                         aria-label="Copy catalog number"
                         onClick={(e) => {
                           e.preventDefault();

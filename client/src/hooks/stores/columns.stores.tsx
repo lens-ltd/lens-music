@@ -2,7 +2,6 @@ import CustomPopover from "@/components/inputs/CustomPopover";
 import TableActionButton from "@/components/inputs/TableActionButton";
 import { ellipsisHClassName } from "@/constants/input.constants";
 import { Store } from "@/types/models/store.types";
-import { formatDate } from "@/utils/strings.helper";
 import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
 
@@ -20,20 +19,11 @@ export const useStoreColumns = () => {
         cell: ({ row }) => row.original.name || "—",
       },
       {
-        header: t('table.slug'),
-        accessorKey: "slug",
-        cell: ({ row }) => (
-          <span className="text-xs text-(--muted)">
-            {row.original.slug || "—"}
-          </span>
-        ),
-      },
-      {
         header: t('table.connection'),
         accessorKey: "ddexPartyId",
         // A store is reachable once it has a real delivery identity (FIX-4).
         cell: ({ row }) => (
-          <span className={row.original?.ddexPartyId?.trim() ? "text-(--ink)" : "text-(--muted)"}>
+          <span className={`whitespace-nowrap ${row.original?.ddexPartyId?.trim() ? "text-(--ink)" : "text-(--muted)"}`}>
             {row.original?.ddexPartyId?.trim()
               ? t('stores.connected')
               : t('stores.notConnected')}
@@ -49,19 +39,6 @@ export const useStoreColumns = () => {
             <StatusBadge status={status} />
           );
         },
-      },
-      {
-        header: t('table.sort'),
-        accessorKey: "sortOrder",
-        cell: ({ row }) => row.original.sortOrder ?? "—",
-      },
-      {
-        header: t('table.lastUpdated'),
-        accessorKey: "updatedAt",
-        cell: ({ row }) =>
-          row.original.updatedAt
-            ? formatDate(row.original.updatedAt, "DD/MM/YYYY HH:mm")
-            : "—",
       },
       {
         header: t('table.actions'),

@@ -1,7 +1,7 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Button from '@/components/inputs/Button';
 import Select from '@/components/inputs/Select';
 import Table from '@/components/table/Table';
-import { Heading } from '@/components/text/Headings';
 import { INVITATION_STATUS_OPTIONS } from '@/constants/invitation.constants';
 import UserLayout from '@/containers/UserLayout';
 import { useUserInvitationColumns } from '@/hooks/users/columns.userInvitations';
@@ -99,29 +99,28 @@ const UserInvitationsPage = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>{t('pages.invitations.title')}</Heading>
-            <p className="type-meta mt-1">
-              {t('pages.invitations.description')}
-            </p>
-          </div>
+      <PageHeader
+        title={t('pages.invitations.title')}
+        description={t('pages.invitations.description')}
+        action={
           <Button icon={LuPlus} primary route="/users/invitations/create">
             {t('pages.invitations.create')}
           </Button>
-        </nav>
-
-        <section className="w-full flex flex-col gap-3">
-          <div className="w-full max-w-[220px]">
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          {/* Select has no unmarked label, so the group names the filter. */}
+          <div
+            role="group"
+            aria-label={t('pages.invitations.filterStatus')}
+            className="w-full sm:w-56"
+          >
             <Select
-              label={t('pages.invitations.status')}
               options={INVITATION_STATUS_OPTIONS.map((option) => ({
-                label: (() => {
-                  const key = `status.${option.value.toLowerCase()}`;
-                  const translated = t(key);
-                  return translated === key ? option.label : translated;
-                })(),
+                label: option.value
+                  ? t(`status.${option.value.toLowerCase()}`)
+                  : t('pages.invitations.allStatuses'),
                 value: option.value,
               }))}
               value={statusFilter}
@@ -129,20 +128,20 @@ const UserInvitationsPage = () => {
               placeholder={t('pages.invitations.filterStatus')}
             />
           </div>
+        </div>
 
-          <Table
-            columns={userInvitationColumns}
-            data={userInvitationsList}
-            page={page}
-            size={size}
-            totalCount={totalCount}
-            totalPages={totalPages}
-            setPage={setPage}
-            setSize={setSize}
-            isLoading={isFetching}
-            noDataMessage={t('pages.invitations.empty')}
-          />
-        </section>
+        <Table
+          columns={userInvitationColumns}
+          data={userInvitationsList}
+          page={page}
+          size={size}
+          totalCount={totalCount}
+          totalPages={totalPages}
+          setPage={setPage}
+          setSize={setSize}
+          isLoading={isFetching}
+          noDataMessage={t('pages.invitations.empty')}
+        />
         <RevokeUserInvitation
           isRevoking={isRevoking}
           onConfirm={handleRevoke}
@@ -151,7 +150,7 @@ const UserInvitationsPage = () => {
           isDeclining={isRevoking}
           onConfirm={handleRevoke}
         />
-      </main>
+      </div>
     </UserLayout>
   );
 };

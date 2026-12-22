@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { ColumnDef } from "@tanstack/react-table";
-import Table from "@/components/table/Table";
-import DashboardSection from "@/pages/dashboard/components/DashboardSection";
+import { SkeletonLoader } from "@/components/inputs/Loader";
+import SectionCard from "@/components/layout/SectionCard";
+import { useI18n } from "@/i18n/i18n";
 import { useFetchTrackContributors } from "@/hooks/tracks/track-contributor.hooks";
 import { TrackContributor } from "@/types/models/track.types";
 import { capitalizeString } from "@/utils/strings.helper";
@@ -11,33 +11,10 @@ interface TrackContributorsSummaryProps {
   trackId: string;
 }
 
-const columns: ColumnDef<TrackContributor, string>[] = [
-  {
-    accessorKey: "contributor",
-    header: "Name",
-    cell: ({ row }) => {
-      const contributor = row.original.contributor;
-      return (
-        <span className="text-[13px]">
-          {getContributorCreditName(contributor, row.original.role)}
-        </span>
-      );
-    },
-  },
-  {
-    accessorKey: "role",
-    header: "Role",
-    cell: ({ row }) => (
-      <span className="rounded-full bg-(--surface) px-2 py-0.5 text-xs">
-        {capitalizeString(row.original.role)}
-      </span>
-    ),
-  },
-];
-
 const TrackContributorsSummary = ({
   trackId,
 }: TrackContributorsSummaryProps) => {
+  const { t } = useI18n();
   const { fetchTrackContributors, data, isFetching } =
     useFetchTrackContributors();
 
@@ -50,20 +27,29 @@ const TrackContributorsSummary = ({
   const contributors: TrackContributor[] = data?.data ?? [];
 
   return (
-    <DashboardSection title="Contributors" label="Credits">
-      {contributors.length > 0 ? (
-        <Table
-          columns={columns}
-          data={contributors}
-          showPagination={false}
-          isLoading={isFetching}
-        />
+    <SectionCard title={t("pages.tracks.contributors.title")}>
+      {isFetching ? (
+        <SkeletonLoader type="text" width="12rem" />
+      ) : contributors.length > 0 ? (
+        <ul className="flex list-none flex-col gap-2 p-0">
+          {contributors.map((entry) => (
+            <li
+              key={entry.id}
+              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-md bg-(--surface) px-3 py-2.5"
+            >
+              <span className="type-body text-(--ink)">
+                {getContributorCreditName(entry.contributor, entry.role)}
+              </span>
+              <span className="type-meta">{capitalizeString(entry.role)}</span>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="text-[13px] text-(--muted)">
-          No contributors added.
+        <p className="type-body text-(--muted)">
+          {t("pages.tracks.contributors.none")}
         </p>
       )}
-    </DashboardSection>
+    </SectionCard>
   );
 };
 

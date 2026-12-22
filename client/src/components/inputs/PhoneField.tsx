@@ -4,6 +4,7 @@ import type { Country } from 'react-phone-number-input';
 import { cn } from '@/lib/utils';
 import { InputErrorMessage } from '../feedbacks/ErrorLabels';
 import PhoneInput from './PhoneInput';
+import OptionalMark from './OptionalMark';
 
 interface PhoneFieldProps {
   label?: string;
@@ -58,11 +59,7 @@ const PhoneField = forwardRef<HTMLDivElement, PhoneFieldProps>(
           // focuses the number instead of opening the country picker.
           <label htmlFor={inputId} className="field-label">
             {label}{' '}
-            {required && (
-              <span className="field-required" aria-hidden="true">
-                *
-              </span>
-            )}
+            <OptionalMark required={required} />
           </label>
         ) : null}
         <PhoneInput

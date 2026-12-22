@@ -7,7 +7,7 @@ import {
 } from 'framer-motion';
 import { LuRotateCcw } from 'react-icons/lu';
 import Button from '@/components/inputs/Button';
-import { stores, reveal, prefersReducedMotion } from './landingShared';
+import { stores, prefersReducedMotion } from './landingShared';
 import { useI18n } from '@/i18n/i18n';
 
 type DeliveryState = 'queued' | 'sending' | 'live';
@@ -124,15 +124,14 @@ export default function HeroSection() {
           <h1
             id="hero-heading"
             className="type-hero max-w-[14ch] text-balance text-(--ink)"
-            {...reveal(0)}
           >
             {t('landing.hero.title')}
           </h1>
-          <p className="mt-6 max-w-[46ch] type-lead text-(--muted)" {...reveal(1)}>
+          <p className="mt-6 max-w-[46ch] type-lead text-(--muted)">
             {t('landing.hero.description')}
           </p>
 
-          <div className="mt-10" {...reveal(2)}>
+          <div className="mt-10">
             <Button route="/auth/signup" primary size="lg">
               {t('nav.createAccount')}
             </Button>
@@ -140,8 +139,7 @@ export default function HeroSection() {
         </header>
 
         <figure
-          className="rounded-(--radius-card) bg-(--canvas) p-5 sm:p-6"
-          {...reveal(3)}
+          className="rounded-md bg-(--surface) p-5 sm:p-6"
           aria-label={t('landing.hero.deliveryLabel', {
             title: featuredRelease.title,
             artist: featuredRelease.artist,
@@ -161,33 +159,33 @@ export default function HeroSection() {
               alt={t('landing.hero.coverAlt', { title: featuredRelease.title })}
               width={152}
               height={152}
-              className="relative size-[152px] rounded-(--radius-control) object-cover"
+              className="relative size-[152px] rounded-md object-cover"
             />
           </div>
 
           <div className="mt-5 flex items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="type-card-title truncate">{featuredRelease.title}</p>
-              <p className="text-sm text-(--ink)">{featuredRelease.artist}</p>
+              <p className="type-h3 truncate">{featuredRelease.title}</p>
+              <p className="type-body text-(--ink)">{featuredRelease.artist}</p>
               <p className="mt-1 type-meta">{t('landing.hero.albumDetails')}</p>
             </div>
           </div>
 
-          <ul className="mt-5 flex list-none flex-col gap-1 p-0" role="list">
+          <ul className="mt-5 flex list-none flex-col divide-y divide-(--line) p-0" role="list">
             {deliveryStores.map(({ name, icon: StoreMark }, index) => {
               const state = stateFor(index);
               return (
                 <li
                   key={name}
-                  className="relative flex h-11 items-center gap-3 overflow-hidden rounded-(--radius-control) bg-(--paper) px-3"
+                  className="relative flex h-11 items-center gap-3 overflow-hidden"
                 >
-                  <StoreMark className="size-[18px] shrink-0 text-(--ink)" aria-hidden="true" />
-                  <span className="flex-1 text-sm text-(--ink)">{name}</span>
+                  <StoreMark className="size-4.5 shrink-0 text-(--ink)" aria-hidden="true" />
+                  <span className="flex-1 type-body text-(--ink)">{name}</span>
                   <span
                     className={
                       state === 'live'
-                        ? 'inline-flex items-center gap-1.5 text-sm font-medium text-(--signal)'
-                        : 'text-sm text-(--muted)'
+                        ? 'inline-flex items-center gap-1.5 type-body text-(--signal)'
+                        : 'type-body text-(--muted)'
                     }
                   >
                     {state === 'live' && (
@@ -203,7 +201,7 @@ export default function HeroSection() {
                   </span>
                   {state === 'sending' && (
                     <motion.span
-                      className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-(--signal)"
+                      className="absolute inset-x-0 bottom-0 h-px origin-left bg-(--signal)"
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
                       transition={{ duration: STEP_MS / 1000, ease: 'linear' }}
@@ -215,7 +213,7 @@ export default function HeroSection() {
             })}
           </ul>
 
-          <figcaption className="mt-4 flex items-start justify-between gap-4 px-1">
+          <figcaption className="mt-4 flex items-start justify-between gap-4">
             <span className="type-meta">
               {t('landing.hero.caption')}
             </span>
@@ -223,7 +221,7 @@ export default function HeroSection() {
               <motion.button
                 type="button"
                 onClick={replay}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-control) text-xs font-medium text-(--signal) hover:text-(--signal-hover)"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md type-body-sm text-(--signal) hover:text-(--signal-hover)"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6, duration: 0.4 }}
@@ -242,7 +240,7 @@ export default function HeroSection() {
           {stores.map(({ name, icon: StoreMark }) => (
             <li key={name} className="flex items-center gap-2 text-(--ink)">
               <StoreMark className="size-5" aria-hidden="true" />
-              <span className="text-sm font-medium">{name}</span>
+              <span className="type-body">{name}</span>
             </li>
           ))}
         </ul>

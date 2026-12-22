@@ -1,50 +1,38 @@
-import DashboardSection from "@/pages/dashboard/components/DashboardSection";
+import SectionCard from "@/components/layout/SectionCard";
+import { useI18n } from "@/i18n/i18n";
 import { Track } from "@/types/models/track.types";
-import { Lyrics } from "@/types/models/lyrics.types";
+import { formatTrackLyricsLabel, sortTrackLyricsByNewest } from "./trackLyrics.helpers";
 
 interface TrackLyricsSummaryProps {
   track?: Track;
 }
 
-const formatLyricsLabel = (lyrics: Lyrics) => {
-  const createdAt = lyrics.createdAt
-    ? new Date(lyrics.createdAt).toLocaleDateString()
-    : "Draft";
-  return `${lyrics.language.toUpperCase()} · ${createdAt}`;
-};
-
-const sortByNewest = (lyrics: Lyrics[]) =>
-  [...lyrics].sort(
-    (a, b) =>
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
-
 const TrackLyricsSummary = ({ track }: TrackLyricsSummaryProps) => {
+  const { t } = useI18n();
+
   if (!track) return null;
 
   const lyrics = track.lyrics ?? [];
 
   return (
-    <DashboardSection title="Lyrics" label="Text">
+    <SectionCard title={t("pages.tracks.lyrics.title")}>
       {lyrics.length > 0 ? (
         <ul className="flex list-none flex-col gap-2 p-0">
-          {sortByNewest(lyrics).map((lyric) => (
+          {sortTrackLyricsByNewest(lyrics).map((lyric) => (
             <li
               key={lyric.id}
-              className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-(--surface) p-3"
+              className="rounded-md bg-(--surface) p-3 type-body text-(--ink)"
             >
-              <p className="text-[13px] text-(--ink)">
-                {formatLyricsLabel(lyric)}
-              </p>
+              {formatTrackLyricsLabel(lyric)}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-(--muted)">
-          No lyrics records.
+        <p className="type-body text-(--muted)">
+          {t("pages.tracks.lyrics.none")}
         </p>
       )}
-    </DashboardSection>
+    </SectionCard>
   );
 };
 

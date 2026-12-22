@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import PublicFooter from '@/components/layout/PublicFooter';
 import PublicNavbar from '@/components/layout/PublicNavbar';
@@ -16,13 +16,6 @@ export default function LandingPage() {
   const { token } = useAppSelector((state) => state.auth);
 
   const { hash } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 64);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     if (!hash) return;
@@ -51,7 +44,7 @@ export default function LandingPage() {
 
   return (
     <main className="min-h-screen bg-(--paper) text-(--ink) overflow-x-clip">
-      <PublicNavbar scrolled={scrolled} variant="landing" />
+      <PublicNavbar variant="landing" />
       <HeroSection />
       <HowItWorksSection />
       <WhatYouGetSection />

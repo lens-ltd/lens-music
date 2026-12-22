@@ -37,14 +37,14 @@ export default function LanguageSelector({
         <button
           type="button"
           className={cn(
-            'inline-flex h-(--control-md) min-w-11 items-center justify-center gap-2 rounded-(--radius-control) border border-(--line) bg-(--paper) px-3 text-sm text-(--ink) transition-colors duration-(--dur-state) hover:border-(--line-hover) hover:bg-(--surface)',
+            'inline-flex h-(--control-md) min-w-11 items-center justify-center gap-2 rounded-(--radius-control) border border-(--line) bg-(--paper) px-3 type-body text-(--ink) transition-colors duration-(--dur-state) hover:border-(--line-hover) hover:bg-(--surface)',
             className,
           )}
           aria-label={`${t('language.label')}: ${t(`language.${language === 'fr' ? 'french' : 'english'}`)}`}
         >
           <LuGlobe className="size-4 shrink-0 text-(--muted)" aria-hidden="true" />
           {!compact && <span className="hidden sm:inline">{t('language.label')}</span>}
-          <span className="font-medium tracking-wide">{language.toUpperCase()}</span>
+          <span className="tracking-wide">{language.toUpperCase()}</span>
           {!compact && <LuChevronDown className="size-4 shrink-0 text-(--muted)" aria-hidden="true" />}
         </button>
       </DialogTrigger>
@@ -65,14 +65,14 @@ export default function LanguageSelector({
                   aria-selected={active}
                   onClick={() => setLanguage(code)}
                   className={cn(
-                    'flex w-full items-center justify-between gap-3 rounded-(--radius-control) border px-4 py-3 text-left transition-colors duration-(--dur-state)',
+                    'flex w-full items-center justify-between gap-3 rounded-md border px-4 py-3 text-left transition-colors duration-(--dur-state)',
                     active
                       ? 'border-(--signal) bg-(--signal) text-white'
                       : 'border-(--line) bg-(--paper) text-(--ink) hover:border-(--line-hover) hover:bg-(--surface)',
                   )}
                 >
                   <span>
-                    <span className="block text-sm font-medium">{t(labelKey)}</span>
+                    <span className="block type-body">{t(labelKey)}</span>
                     <span className={cn('mt-0.5 block text-xs', active ? 'text-white/80' : 'text-(--muted)')}>
                       {nativeName}
                     </span>

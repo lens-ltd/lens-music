@@ -73,11 +73,11 @@ const RequestInvitation = () => {
   };
 
   return (
-    <AuthLayout widthClassName="max-w-[440px]">
-          <h1 className="type-page-title text-2xl">
+    <AuthLayout>
+          <h1 className="type-page-title">
             {t('auth.invitation.requestTitle')}
           </h1>
-          <p className="mt-2 text-[13px] leading-5 text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             {t('auth.invitation.requestDescription')}
           </p>
 
@@ -132,17 +132,18 @@ const RequestInvitation = () => {
               primary
               submit
               isLoading={requestState.isLoading}
-              className="w-full py-3 text-[13px] shadow-none mt-1"
+              size="lg"
+              className="w-full"
             >
               {t('auth.invitation.submit')}
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-(--muted) font-normal">
+          <p className="mt-6 text-center type-body text-(--muted)">
             {t('auth.invitation.already')}{" "}
             <Link
               to="/auth/login"
-              className="link-sweep type-body-sm text-(--signal)"
+              className="link-sweep text-(--signal)"
             >
               {t('nav.signIn')}
             </Link>

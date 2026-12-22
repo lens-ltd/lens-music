@@ -18,6 +18,7 @@ import { InputErrorMessage } from '../feedbacks/ErrorLabels';
 
 import { LuCheck, LuChevronsUpDown, LuSearch } from 'react-icons/lu';
 import { useOptionalI18n } from '@/i18n/i18n';
+import OptionalMark from './OptionalMark';
 
 type Option = {
     label: string;
@@ -133,11 +134,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                 {label ? (
                     <span className="field-label">
                         {label}{' '}
-                        {required && (
-                            <span className="field-required" aria-hidden="true">
-                                *
-                            </span>
-                        )}
+                        <OptionalMark required={required} />
                     </span>
                 ) : null}
                 <Popover
@@ -211,7 +208,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                                     placeholder={resolvedSearchPlaceholder}
                                     aria-label={resolvedSearchPlaceholder}
                                     className={cn(
-                                        'flex h-(--control-md) w-full bg-transparent text-sm outline-none placeholder:text-(--placeholder) disabled:cursor-not-allowed disabled:opacity-50',
+                                        'flex h-(--control-md) w-full bg-transparent type-body outline-none placeholder:text-(--placeholder) disabled:cursor-not-allowed disabled:opacity-50',
                                         inputClassName,
                                     )}
                                 />
@@ -219,7 +216,7 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                             <CommandList className="w-full">
                                 <CommandEmpty
                                     className={cn(
-                                        'w-full py-4 text-center text-sm text-(--muted)',
+                                        'w-full py-4 text-center type-body text-(--muted)',
                                         optionsClassName,
                                     )}
                                 >

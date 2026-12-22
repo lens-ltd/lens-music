@@ -84,7 +84,7 @@ export const SkeletonLoader = ({
 
   return (
     <figure
-      className={`animate-pulse bg-(--surface) rounded-(--radius-control)`}
+      className={`animate-pulse bg-(--surface) rounded-md`}
       style={style}
     />
   );

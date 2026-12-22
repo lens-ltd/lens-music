@@ -1,542 +1,394 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import UserLayout from '@/containers/UserLayout';
-import DashboardSection from '@/pages/dashboard/components/DashboardSection';
+import CoverThumb from '@/components/layout/CoverThumb';
+import PageHeader from '@/components/layout/PageHeader';
+import SectionCard from '@/components/layout/SectionCard';
+import { StatTile, StatTileRow } from '@/components/layout/StatTile';
+import StatusBadge from '@/components/feedbacks/StatusBadge';
 import Button from '@/components/inputs/Button';
 import { SkeletonLoader } from '@/components/inputs/Loader';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
+import { useI18n } from '@/i18n/i18n';
 import { useGetDashboardSummaryQuery } from '@/state/api/apiQuerySlice';
 import { setCreateReleaseModal } from '@/state/features/releaseSlice';
-import { useAppDispatch, useAppSelector } from '@/state/hooks';
+import { useAppDispatch } from '@/state/hooks';
 import {
   DashboardActionItem,
   DashboardRelease,
   DashboardSummary,
 } from '@/types/models/dashboard.types';
 import { ReleaseStatus } from '@/types/models/release.types';
-import { ReleaseDeliveryStatus } from '@/types/models/releaseStore.types';
-import { formatDate, formatNumbers } from '@/utils/strings.helper';
+import {
+  capitalizeString,
+  formatDate,
+  formatNumbers,
+} from '@/utils/strings.helper';
 
-import { LuArrowRight, LuCalendarDays, LuCheck, LuDisc3, LuMusic, LuPlus, LuRadioTower, LuRotateCw, LuSend, LuTriangleAlert } from 'react-icons/lu';
-import type { IconType } from 'react-icons';
-import { Icon } from '@/components/ui/icon';
-import StatusBadge from '@/components/feedbacks/StatusBadge';
+import { LuPlus } from 'react-icons/lu';
 
-const serif = { fontFamily: 'var(--font-serif)', fontWeight: 500 } as const;
-
-const releaseStatusMeta: Record<
-  ReleaseStatus,
-  { label: string }
-> = {
-  [ReleaseStatus.DRAFT]: { label: 'Draft' },
-  [ReleaseStatus.VALIDATED]: { label: 'Validated' },
-  [ReleaseStatus.REVIEW]: { label: 'In review' },
-  [ReleaseStatus.APPROVED]: { label: 'Approved' },
-  [ReleaseStatus.DELIVERING]: { label: 'Delivering' },
-  [ReleaseStatus.DELIVERED]: { label: 'Delivered' },
-  [ReleaseStatus.LIVE]: { label: 'Live' },
-  [ReleaseStatus.TAKEDOWN_REQUESTED]: { label: 'Takedown requested' },
-  [ReleaseStatus.TAKENDOWN]: { label: 'Taken down' },
-};
-
-const deliveryStatusMeta: Record<
-  ReleaseDeliveryStatus,
-  { label: string }
-> = {
-  [ReleaseDeliveryStatus.PENDING]: { label: 'Pending' },
-  [ReleaseDeliveryStatus.IN_PROGRESS]: { label: 'In progress' },
-  [ReleaseDeliveryStatus.DELIVERED]: { label: 'Delivered' },
-  [ReleaseDeliveryStatus.FAILED]: { label: 'Failed' },
-};
+const DATE_FORMAT = 'D MMM YYYY';
 
 const UserDashboard = () => {
+  const { t } = useI18n();
+  const dispatch = useAppDispatch();
+  const can = useCan();
   const { data, isLoading, isFetching, isError, refetch } =
     useGetDashboardSummaryQuery(undefined, {
       refetchOnMountOrArgChange: true,
     });
+  const summary = data?.data;
+  const createRelease = () => dispatch(setCreateReleaseModal(true));
+  const canCreate = can(PERMISSIONS.CREATE_RELEASE);
+
+  if (isLoading) {
+    return (
+      <UserLayout>
+        <DashboardSkeleton />
+      </UserLayout>
+    );
+  }
+
+  if (isError || !summary) {
+    return (
+      <UserLayout>
+        <PageHeader title={t('nav.homePage')} />
+        <section className="flex flex-col items-center gap-4 py-16 text-center">
+          <p className="type-body text-(--muted)">{t('dashboard.error')}</p>
+          <Button onClick={() => refetch()} isLoading={isFetching}>
+            {t('common.tryAgain')}
+          </Button>
+        </section>
+      </UserLayout>
+    );
+  }
+
+  const isPlatform = summary.scope === 'platform';
+
+  // Someone with nothing yet sees the way in, not a page of zeros.
+  if (!isPlatform && summary.totals.releases === 0) {
+    return (
+      <UserLayout>
+        <FirstRun onCreateRelease={createRelease} canCreate={canCreate} />
+      </UserLayout>
+    );
+  }
+
+  const inReview =
+    summary.reviewQueue?.count ??
+    summary.releasePipeline.find((item) => item.status === ReleaseStatus.REVIEW)
+      ?.count ??
+    0;
 
   return (
-    <UserLayout variant="canvas">
-      <div className="flex w-full min-w-0 flex-col gap-6">
-        {isLoading ? <DashboardSkeleton /> : null}
-        {!isLoading && isError ? (
-          <DashboardError onRetry={refetch} isRetrying={isFetching} />
-        ) : null}
-        {!isLoading && !isError && data?.data ? (
-          <DashboardContent summary={data.data} isRefreshing={isFetching} />
-        ) : null}
+    <UserLayout>
+      <PageHeader
+        title={t('nav.homePage')}
+        description={t(
+          isPlatform ? 'dashboard.description.platform' : 'dashboard.description.own',
+        )}
+        action={
+          canCreate ? (
+            <Button primary icon={LuPlus} onClick={createRelease}>
+              {t('pages.releases.create')}
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <StatTileRow label={t('dashboard.totals')}>
+        <StatTile
+          label={t('dashboard.tile.releases')}
+          value={formatNumbers(summary.totals.releases)}
+          hint={t('dashboard.tile.tracks', {
+            count: formatNumbers(summary.totals.tracks),
+          })}
+          to="/releases"
+        />
+        <StatTile
+          label={t('status.review')}
+          value={formatNumbers(inReview)}
+          hint={t(
+            isPlatform ? 'dashboard.tile.reviewHint.platform' : 'dashboard.tile.reviewHint.own',
+          )}
+          to={isPlatform ? '/releases/review' : '/releases?status=REVIEW'}
+        />
+        <StatTile
+          label={t('status.live')}
+          value={formatNumbers(summary.totals.liveReleases)}
+          hint={t('dashboard.tile.liveHint')}
+          to="/releases?status=LIVE"
+        />
+        <StatTile
+          label={t('dashboard.tile.upcoming')}
+          value={formatNumbers(summary.totals.upcomingReleases)}
+          hint={t('dashboard.tile.upcomingHint')}
+        />
+      </StatTileRow>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {isPlatform && summary.reviewQueue ? (
+          <ReviewQueue queue={summary.reviewQueue} />
+        ) : (
+          <ActionQueue items={summary.actionItems} />
+        )}
+        <StatusBreakdown summary={summary} />
+        {isPlatform && summary.actionItems.length > 0 && (
+          <ActionQueue items={summary.actionItems} />
+        )}
       </div>
+
+      <RecentReleases releases={summary.recentReleases} />
     </UserLayout>
   );
 };
 
-const DashboardContent = ({
-  summary,
-  isRefreshing,
+const EmptyLine = ({ children }: { children: React.ReactNode }) => (
+  <p className="py-6 text-center type-body text-(--muted)">{children}</p>
+);
+
+const rowLinkClass =
+  'flex items-start justify-between gap-4 rounded-md px-2 py-2.5 -mx-2 transition-colors duration-(--dur-state) hover:bg-(--surface)';
+
+const ReviewQueue = ({
+  queue,
 }: {
-  summary: DashboardSummary;
-  isRefreshing: boolean;
+  queue: NonNullable<DashboardSummary['reviewQueue']>;
 }) => {
-  const dispatch = useAppDispatch();
-  const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
-  const userName = useAppSelector((state) => state.auth.user?.name);
-
-  const createRelease = () => {
-    dispatch(setCreateReleaseModal(true));
-    navigate('/releases');
-  };
-
-  if (summary.totals.releases === 0) {
-    return <DashboardEmptyState onCreateRelease={createRelease} />;
-  }
-
+  const { t } = useI18n();
   return (
-    <motion.div
-      className="flex flex-col gap-10"
-      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: 'easeOut' }}
+    <SectionCard
+      title={t('dashboard.reviewQueue.title')}
+      description={t('dashboard.reviewQueue.description')}
+      action={
+        queue.count > 0 ? (
+          <Button route="/releases/review">{t('dashboard.reviewQueue.open')}</Button>
+        ) : undefined
+      }
     >
-      <header className="flex flex-col gap-5 pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="type-page-title text-(--ink)">
-            {userName ? `${userName.split(' ')[0]}’s dashboard` : 'Dashboard'}
-          </h1>
-          <p className="mt-2 max-w-xl type-body-sm text-(--muted)">
-            Follow every release from first draft to store delivery.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="inline-flex items-center gap-2 type-meta">
-            <span
-              className={`h-1.5 w-1.5 rounded-full bg-(--signal) ${isRefreshing ? 'animate-pulse' : ''}`}
-            />
-            Updated {formatDate(new Date(summary.generatedAt))}
-          </span>
-          <Button primary icon={LuPlus} onClick={createRelease}>
-            Create release
-          </Button>
-        </div>
-      </header>
-
-      <TotalsStrip totals={summary.totals} />
-      <ReleasePipeline pipeline={summary.releasePipeline} />
-
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.55fr)]">
-        <RecentReleases releases={summary.recentReleases} />
-        <ActionQueue items={summary.actionItems} />
-      </section>
-
-      <DeliveryHealth summary={summary} />
-    </motion.div>
+      {queue.items.length === 0 ? (
+        <EmptyLine>{t('dashboard.reviewQueue.empty')}</EmptyLine>
+      ) : (
+        <ul className="flex flex-col">
+          {queue.items.map((item) => (
+            <li key={item.releaseId}>
+              <Link to={`/releases/${item.releaseId}/review`} className={rowLinkClass}>
+                <span className="min-w-0">
+                  <span className="block truncate type-body text-(--ink)">
+                    {item.releaseTitle}
+                  </span>
+                  {item.submittedByName && (
+                    <span className="block truncate type-meta">
+                      {item.submittedByName}
+                    </span>
+                  )}
+                </span>
+                <time className="shrink-0 type-meta" dateTime={item.submittedAt}>
+                  {formatDate(item.submittedAt, DATE_FORMAT)}
+                </time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
   );
 };
 
-const TotalsStrip = ({ totals }: { totals: DashboardSummary['totals'] }) => {
-  const now = new Date();
-  const inThirtyDays = new Date(now);
-  inThirtyDays.setDate(now.getDate() + 30);
-  const date = (value: Date) => value.toISOString().slice(0, 10);
-  const metrics: {
-    label: string;
-    value: number;
-    icon: IconType;
-    route?: string;
-  }[] = [
-    { label: 'Releases', value: totals.releases, icon: LuDisc3, route: '/releases' },
-    { label: 'Tracks', value: totals.tracks, icon: LuMusic },
-    { label: 'Live now', value: totals.liveReleases, icon: LuRadioTower, route: `/releases?status=${ReleaseStatus.LIVE}` },
-    {
-      label: 'Next 30 days',
-      value: totals.upcomingReleases,
-      icon: LuCalendarDays,
-      route: `/releases?digitalReleaseDateFrom=${date(now)}&digitalReleaseDateTo=${date(inThirtyDays)}`,
-    },
-  ];
-
+const ActionQueue = ({ items }: { items: DashboardActionItem[] }) => {
+  const { t } = useI18n();
   return (
-    <section
-      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      aria-label="Catalog totals"
+    <SectionCard
+      title={t('dashboard.attention.title')}
+      description={t('dashboard.attention.description')}
     >
-      {metrics.map((metric) => {
-        const content = (
-          <>
-            <span className="flex items-center justify-between gap-3">
-              <span className="type-meta">
-                {metric.label}
-              </span>
-              <Icon icon={metric.icon} className="size-4 text-(--muted)" />
-            </span>
-            <strong className="mt-4 block type-metric text-(--ink)">
-              {formatNumbers(metric.value)}
-            </strong>
-          </>
-        );
-        const className = `min-h-[112px] card-framed p-5 ${
-          metric.route ? 'transition-colors hover:border-(--line-hover)' : ''
-        }`;
-        return metric.route ? (
-          <Link key={metric.label} to={metric.route} className={className}>
-            {content}
-          </Link>
-        ) : (
-          <div key={metric.label} className={className}>{content}</div>
-        );
-      })}
+      {items.length === 0 ? (
+        <EmptyLine>{t('dashboard.attention.empty')}</EmptyLine>
+      ) : (
+        <ul className="flex flex-col">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link
+                to={
+                  item.kind === 'REVIEW_FEEDBACK'
+                    ? `/releases/${item.releaseId}/wizard`
+                    : `/releases/${item.releaseId}`
+                }
+                className={rowLinkClass}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate type-body text-(--ink)">
+                    {item.releaseTitle}
+                  </span>
+                  <span className="line-clamp-2 type-meta">
+                    {item.kind === 'REVIEW_FEEDBACK'
+                      ? `${t('dashboard.attention.changes')}: ${item.message}`
+                      : t('dashboard.attention.deliveryFailed')}
+                  </span>
+                </span>
+                <time className="shrink-0 type-meta" dateTime={item.updatedAt}>
+                  {formatDate(item.updatedAt, DATE_FORMAT)}
+                </time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
+  );
+};
+
+const StatusBreakdown = ({ summary }: { summary: DashboardSummary }) => {
+  const { t } = useI18n();
+  const rows = summary.releasePipeline.filter((item) => item.count > 0);
+  return (
+    <SectionCard
+      title={t('dashboard.byStatus.title')}
+      description={t('dashboard.byStatus.description')}
+    >
+      {rows.length === 0 ? (
+        <EmptyLine>{t('dashboard.byStatus.empty')}</EmptyLine>
+      ) : (
+        <ul className="flex flex-col">
+          {rows.map((item) => (
+            <li key={item.status}>
+              <Link
+                to={`/releases?status=${item.status}`}
+                className={`${rowLinkClass} items-center`}
+              >
+                <StatusBadge status={item.status} />
+                <span className="type-body tabular-nums text-(--ink)">
+                  {formatNumbers(item.count)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
+  );
+};
+
+const RecentReleases = ({ releases }: { releases: DashboardRelease[] }) => {
+  const { t } = useI18n();
+  return (
+    <section className="mt-8" aria-labelledby="recent-releases">
+      <header className="mb-2 flex items-center justify-between gap-3">
+        <h2 id="recent-releases" className="type-card-title text-(--ink)">
+          {t('dashboard.recent.title')}
+        </h2>
+        <Link
+          to="/releases"
+          className="type-body text-(--signal) underline-offset-4 hover:underline"
+        >
+          {t('dashboard.recent.all')}
+        </Link>
+      </header>
+      {releases.length === 0 ? (
+        <EmptyLine>{t('dashboard.recent.empty')}</EmptyLine>
+      ) : (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('dashboard.recent.release')}</TableHead>
+                <TableHead>{t('dashboard.recent.type')}</TableHead>
+                <TableHead>{t('dashboard.recent.date')}</TableHead>
+                <TableHead>{t('dashboard.recent.tracks')}</TableHead>
+                <TableHead>{t('dashboard.recent.status')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {releases.map((release) => (
+                <TableRow key={release.id}>
+                  <TableCell>
+                    <Link
+                      to={`/releases/${release.id}`}
+                      className="flex min-w-40 items-center gap-3 text-(--ink) underline-offset-4 hover:underline"
+                    >
+                      <CoverThumb url={release.coverArtUrl} />
+                      <span className="truncate">{release.title}</span>
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    {release.type ? capitalizeString(release.type) : '—'}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {release.digitalReleaseDate
+                      ? formatDate(release.digitalReleaseDate, DATE_FORMAT)
+                      : t('dashboard.recent.noDate')}
+                  </TableCell>
+                  <TableCell className="tabular-nums">
+                    {formatNumbers(release.trackCount)}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={release.status} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </section>
   );
 };
 
-const ReleasePipeline = ({
-  pipeline,
+const FIRST_RUN_STEPS = ['music', 'details', 'review'] as const;
+
+const FirstRun = ({
+  onCreateRelease,
+  canCreate,
 }: {
-  pipeline: DashboardSummary['releasePipeline'];
+  onCreateRelease: () => void;
+  canCreate: boolean;
 }) => {
-  const total = pipeline.reduce((sum, item) => sum + item.count, 0);
-
+  const { t } = useI18n();
   return (
-    <DashboardSection
-      label="Pipeline"
-      title="Release pipeline"
-      subtitle={`${formatNumbers(total)} releases across your distribution journey`}
-      variant="open"
-    >
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7" aria-label="Release lifecycle counts">
-          {pipeline.map((item) => {
-            const meta = releaseStatusMeta[item.status];
-            return (
-              <li
-                key={item.status}
-                className="card-framed"
-              >
-                <Link
-                  to={`/releases?status=${item.status}`}
-                  className="group flex min-h-[98px] flex-row items-center justify-between gap-3 rounded-(--radius-card) p-4 transition-colors hover:bg-(--signal-soft) lg:flex-col lg:items-start"
-                >
-                  <span className="type-meta">
-                    {meta.label}
-                  </span>
-                <strong
-                  className="type-metric text-[1.5rem] text-(--ink) transition-colors group-hover:text-(--signal)"
-                >
-                  {formatNumbers(item.count)}
-                </strong>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-    </DashboardSection>
-  );
-};
-
-const DeliveryHealth = ({ summary }: { summary: DashboardSummary }) => {
-  const { deliveryHealth } = summary;
-  const delivered = deliveryHealth.byStatus.find(
-    (item) => item.status === ReleaseDeliveryStatus.DELIVERED,
-  )?.count ?? 0;
-  return (
-    <DashboardSection
-      label="Store delivery"
-      title="Delivery health"
-      subtitle={`${formatNumbers(deliveryHealth.total)} store assignments across your catalog`}
-      variant="open"
-    >
-      {deliveryHealth.total === 0 ? (
-        <div className="card-framed px-5 py-8 text-center">
-          <LuSend className="mx-auto size-5 text-(--muted)" aria-hidden="true" />
-          <p className="mt-3 type-label text-(--ink)">
-            No store deliveries yet
-          </p>
-          <p className="mx-auto mt-1 max-w-sm type-meta">
-            Assign stores inside a release to start tracking delivery health here.
-          </p>
-        </div>
-      ) : (
-        <div className="grid items-center gap-7 sm:grid-cols-[150px_1fr]">
-          <div className="card-framed mx-auto flex h-[142px] w-[142px] flex-col items-center justify-center">
-            <strong className="type-metric tabular">
-              {deliveryHealth.deliveredRate}%
-            </strong>
-            <span className="mt-1 type-meta">
-              delivered
+    <section className="mx-auto max-w-[560px] py-10 sm:py-16">
+      <h1 className="type-page-title text-(--ink)">{t('dashboard.first.title')}</h1>
+      <p className="mt-2 type-body text-(--muted)">{t('dashboard.first.intro')}</p>
+      <ol className="mt-6 flex list-decimal flex-col gap-3 pl-5 type-body text-(--ink) marker:text-(--muted)">
+        {FIRST_RUN_STEPS.map((step) => (
+          <li key={step} className="pl-1">
+            {t(`dashboard.first.${step}`)}
+            <span className="block type-meta">
+              {t(`dashboard.first.${step}Hint`)}
             </span>
-          </div>
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-4">
-            {deliveryHealth.byStatus.map((item) => {
-              const meta = deliveryStatusMeta[item.status];
-              return (
-                <li
-                  key={item.status}
-                  className="card-framed px-4 py-3"
-                >
-                  <strong
-                    className="block type-card-title text-(--ink)"
-                    style={serif}
-                  >
-                    {formatNumbers(item.count)}
-                  </strong>
-                  <span className="type-meta">
-                    {meta.label}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <span className="sr-only">
-            {delivered} of {deliveryHealth.total} store assignments delivered
-          </span>
-        </div>
-      )}
-    </DashboardSection>
-  );
-};
-
-const ActionQueue = ({ items }: { items: DashboardActionItem[] }) => (
-  <DashboardSection label="Quality control" title="Needs attention">
-    {items.length === 0 ? (
-      <div className="flex min-h-[190px] flex-col items-center justify-center text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-(--signal-soft) text-(--signal)">
-          <LuCheck aria-hidden="true" />
-        </span>
-        <p className="mt-4 type-label text-(--ink)">
-          Your queue is clear
-        </p>
-        <p className="mt-1 max-w-[230px] type-meta">
-          No review changes or failed deliveries need action.
-        </p>
-      </div>
-    ) : (
-      <ul className="divide-y divide-(--line-soft)">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Link
-              to={`/releases/${item.releaseId}/wizard`}
-              className="group flex min-h-[74px] items-start gap-3 py-4"
-            >
-              <span
-                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                  item.kind === 'DELIVERY_FAILED'
-                    ? 'bg-(--danger-soft) text-(--danger)'
-                    : 'bg-(--signal-soft) text-(--signal)'
-                }`}
-              >
-                <LuTriangleAlert className="size-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate type-label text-(--ink)">
-                  {item.releaseTitle}
-                </strong>
-                <span className="mt-1 line-clamp-2 block type-meta">
-                  {item.message}
-                </span>
-              </span>
-              <LuArrowRight className="size-4 mt-2 shrink-0 text-(--muted) transition-transform group-hover:translate-x-1 group-hover:text-(--signal)" aria-hidden="true" />
-            </Link>
           </li>
         ))}
-      </ul>
-    )}
-  </DashboardSection>
-);
-
-const RecentReleases = ({ releases }: { releases: DashboardRelease[] }) => (
-  <DashboardSection
-    label="Latest movement"
-    title="Recent releases"
-    overflowHidden
-    bodyClassName="p-0"
-    action={
-      <Button styled={false} route="/releases">
-        View all
-        <LuArrowRight className="size-4" aria-hidden="true" />
-      </Button>
-    }
-  >
-    {releases.length ? (
-      <ul className="divide-y divide-(--line-soft)">
-        {releases.map((release) => (
-          <RecentReleaseRow key={release.id} release={release} />
-        ))}
-      </ul>
-    ) : (
-      <p className="px-5 py-10 text-center type-body-sm text-(--muted)">
-        No recent release activity yet.
-      </p>
-    )}
-  </DashboardSection>
-);
-
-const RecentReleaseRow = ({ release }: { release: DashboardRelease }) => {
-  const status = releaseStatusMeta[release.status];
-  return (
-    <li>
-      <Link
-        to={`/releases/${release.id}/wizard`}
-        className="group -mx-3 grid min-h-[76px] grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-(--radius-control) px-3 py-3 transition-colors hover:bg-(--surface) lg:grid-cols-[52px_minmax(160px,1.3fr)_0.45fr_0.45fr_0.8fr_auto] lg:gap-5"
-      >
-        {release.coverArtUrl ? (
-          <img
-            src={release.coverArtUrl}
-            alt=""
-            className="h-12 w-12 rounded-md object-cover sm:h-[52px] sm:w-[52px]"
-          />
-        ) : (
-          <span
-            className="h-12 w-12 rounded-md bg-(--surface) sm:h-[52px] sm:w-[52px]"
-            aria-label="No cover art"
-            role="img"
-          />
-        )}
-        <span className="min-w-0">
-          <strong className="block truncate type-body-sm font-medium text-(--ink)">
-            {release.title}
-          </strong>
-          <span className="mt-1 block type-meta capitalize">
-            {release.type?.toLowerCase() ?? 'Release'}
-          </span>
-        </span>
-        <span className="hidden lg:block">
-          <span className="block type-body-sm text-(--ink)" style={serif}>
-            {release.trackCount}
-          </span>
-          <span className="type-meta">
-            tracks
-          </span>
-        </span>
-        <span className="hidden lg:block">
-          <span className="block type-body-sm text-(--ink)" style={serif}>
-            {release.storeCount}
-          </span>
-          <span className="type-meta">
-            stores
-          </span>
-        </span>
-        <span className="hidden lg:block">
-          <span className="block type-body-sm text-(--ink)">
-            {release.digitalReleaseDate
-              ? formatDate(release?.digitalReleaseDate, 'DD/MM/YYYY')
-              : 'Not set'}
-          </span>
-          <span className="type-meta">
-            release date
-          </span>
-        </span>
-        <span className="flex items-center gap-3">
-          <StatusBadge status={release.status}>{status.label}</StatusBadge>
-          <LuArrowRight className="size-4 hidden text-(--muted) transition-transform group-hover:translate-x-1 group-hover:text-(--signal) md:block" aria-hidden="true" />
-        </span>
-      </Link>
-    </li>
+      </ol>
+      {canCreate && (
+        <Button primary icon={LuPlus} onClick={onCreateRelease} className="mt-8">
+          {t('dashboard.first.action')}
+        </Button>
+      )}
+    </section>
   );
 };
 
-const onboardingSteps = [
-  ['Add the release details', 'Title, cover art, release date and the essentials stores ask for.'],
-  ['Add tracks and credits', 'Upload audio, then add contributors, territories and stores.'],
-  ['Review and submit', 'Check everything in one place, then send it for distribution.'],
-] as const;
-
-const DashboardEmptyState = ({ onCreateRelease }: { onCreateRelease: () => void }) => (
-  <section
-    className="grid gap-12 card-framed p-7 sm:p-10 lg:grid-cols-[1fr_1fr] lg:p-14"
-    aria-labelledby="empty-dashboard-title"
-  >
-    <div>
-      <h1 id="empty-dashboard-title" className="max-w-md type-h2 text-(--ink)">
-        Create your first release.
-      </h1>
-      <p className="mt-4 max-w-md type-body text-(--muted)">
-        Every step saves as you go, so you can stop and come back without losing
-        your place.
-      </p>
-      <Button primary icon={LuPlus} onClick={onCreateRelease} className="mt-8">
-        Create release
-      </Button>
-    </div>
-    <ol className="flex list-none flex-col gap-6 p-0">
-      {onboardingSteps.map(([title, description], index) => (
-        <li key={title} className="grid grid-cols-[32px_1fr] gap-3">
-          <span className="type-card-title text-(--signal) tabular">{index + 1}</span>
-          <span>
-            <strong className="block type-card-title font-medium text-(--ink)">{title}</strong>
-            <span className="mt-1 block type-body-sm text-(--muted)">{description}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
-  </section>
-);
-
-const DashboardError = ({
-  onRetry,
-  isRetrying,
-}: {
-  onRetry: () => unknown;
-  isRetrying: boolean;
-}) => (
-  <section
-    className="flex min-h-[420px] flex-col items-center justify-center card-framed px-6 text-center"
-    role="alert"
-  >
-    <span className="flex size-14 items-center justify-center rounded-full bg-(--danger-soft) text-(--danger)">
-      <LuTriangleAlert className="size-6" aria-hidden="true" />
-    </span>
-    <h1 className="mt-5 type-page-title text-(--ink)">
-      Dashboard unavailable
-    </h1>
-    <p className="mt-2 max-w-sm type-body-sm text-(--muted)">
-      The dashboard summary didn't load. Check your connection and try again.
-    </p>
-    <Button
-      onClick={onRetry}
-      disabled={isRetrying}
-      isLoading={isRetrying}
-      icon={LuRotateCw}
-      className="mt-6"
-    >
-      {isRetrying ? 'Retrying' : 'Retry'}
-    </Button>
-  </section>
-);
-
 const DashboardSkeleton = () => (
-  <div
-    className="flex flex-col gap-5"
-    aria-label="Loading dashboard"
-    aria-busy="true"
-  >
-    <div className="flex items-end justify-between">
-      <div className="flex flex-col gap-3">
-        <SkeletonLoader type="text" width="14rem" />
-        <SkeletonLoader type="text" width="18rem" height="1rem" />
-      </div>
-      <SkeletonLoader type="button" width="9rem" />
+  <div aria-busy="true">
+    <div className="mb-6 flex flex-col gap-2">
+      <SkeletonLoader type="text" width="8rem" />
+      <SkeletonLoader type="text" width="18rem" />
     </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {Array.from({ length: 4 }).map((_, index) => (
-        <div
-          key={index}
-          className="min-h-[120px] card-framed p-5"
-        >
-          <SkeletonLoader type="text" width="6rem" height="1rem" />
-          <div className="mt-4">
-            <SkeletonLoader type="text" width="4rem" />
-          </div>
-        </div>
+    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {[0, 1, 2, 3].map((item) => (
+        <div key={item} className="h-24 animate-pulse rounded-md bg-(--surface)" />
       ))}
     </div>
-    <div className="h-[150px] card-framed p-5">
-      <SkeletonLoader type="text" width="10rem" height="1rem" />
-    </div>
-    <div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
-      <div className="h-[320px] card-framed p-5">
-        <SkeletonLoader type="text" width="10rem" height="1rem" />
-      </div>
-      <div className="h-[320px] card-framed p-5">
-        <SkeletonLoader type="text" width="8rem" height="1rem" />
-      </div>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="h-56 animate-pulse rounded-md bg-(--surface)" />
+      <div className="h-56 animate-pulse rounded-md bg-(--surface)" />
     </div>
   </div>
 );

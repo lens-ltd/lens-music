@@ -1,5 +1,6 @@
+import { useI18n } from '@/i18n/i18n';
+import PageHeader from '@/components/layout/PageHeader';
 import Table from "@/components/table/Table";
-import { Heading } from "@/components/text/Headings";
 import UserLayout from "@/containers/UserLayout";
 import { useReviewReleaseColumns } from "@/hooks/releases/columns.reviewReleases";
 import { useFetchReleaseReviewQueue } from "@/hooks/releases/release-review.hooks";
@@ -10,6 +11,7 @@ import ApproveRelease from "./ApproveRelease";
 import RejectRelease from "./RejectRelease";
 
 const ReleaseReviewPage = () => {
+  const { t } = useI18n();
   const { releasesList, approveReleaseModal, rejectReleaseModal } = useSelector(
     (state: RootState) => state.release,
   );
@@ -42,14 +44,11 @@ const ReleaseReviewPage = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex flex-col gap-1">
-          <Heading>Release review</Heading>
-          <p className="type-meta">
-            Releases submitted for review. Approve to advance them, or request
-            changes with feedback.
-          </p>
-        </nav>
+      <PageHeader
+        title={t('pages.review.title')}
+        description={t('pages.review.description')}
+      />
+      <div className="flex w-full flex-col gap-4">
         <section className="w-full flex flex-col gap-2">
           <Table
             columns={reviewReleaseColumns}
@@ -61,9 +60,10 @@ const ReleaseReviewPage = () => {
             setPage={setPage}
             setSize={setSize}
             isLoading={isFetching}
+            noDataMessage={t('dashboard.reviewQueue.empty')}
           />
         </section>
-      </main>
+      </div>
       <ApproveRelease />
       <RejectRelease />
     </UserLayout>

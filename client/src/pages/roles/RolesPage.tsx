@@ -1,6 +1,6 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Button from "@/components/inputs/Button";
 import Table from "@/components/table/Table";
-import { Heading } from "@/components/text/Headings";
 import UserLayout from "@/containers/UserLayout";
 import { useRoleColumns } from "@/hooks/roles/columns.roles";
 import { useFetchRoles } from "@/hooks/roles/roles.hooks";
@@ -40,18 +40,16 @@ const RolesPage = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>{t('nav.roles')}</Heading>
-            <p className="type-meta mt-1">
-              {t('pages.roles.description')}
-            </p>
-          </div>
+      <PageHeader
+        title={t('nav.roles')}
+        description={t('pages.roles.description')}
+        action={
           <Button icon={LuPlus} primary route="/roles/create">
             {t('pages.roles.create')}
           </Button>
-        </nav>
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
 
         <Table
           data={rolesList}
@@ -66,7 +64,7 @@ const RolesPage = () => {
           noDataMessage={t('pages.roles.empty')}
         />
         <DeleteRole onDeleted={refreshRoles} />
-      </main>
+      </div>
     </UserLayout>
   );
 };

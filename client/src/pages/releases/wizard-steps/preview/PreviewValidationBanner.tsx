@@ -15,7 +15,7 @@ const PreviewValidationBanner = ({
     return (
       <aside className="flex items-center gap-3 rounded-(--radius-card) bg-(--success-soft) p-4">
         <LuCircleCheck className="text-(--success)" />
-        <p className="text-[13px] font-normal text-(--success)">
+        <p className="type-body font-normal text-(--success)">
           {successMessage || "Release validated successfully."}
         </p>
       </aside>
@@ -27,8 +27,8 @@ const PreviewValidationBanner = ({
       <header className="flex items-center gap-2">
         <LuTriangleAlert
          
-          className="text-[13px] text-(--ink)" />
-        <h3 className="text-[13px] text-(--ink)">
+          className="type-body text-(--ink)" />
+        <h3 className="type-body text-(--ink)">
           Validation failed
           {validationResult?.errors?.length > 0
             ? ` (${validationResult.errors.length} issue${validationResult.errors.length !== 1 ? "s" : ""})`

@@ -23,9 +23,9 @@ const PreviewLabelsSection = ({ releaseId }: { releaseId: string }) => {
     >
       <DashboardSection title="Labels" label="Distribution">
         {isFetching ? (
-          <p className="text-[13px] text-(--muted)">Loading labels...</p>
+          <p className="type-body text-(--muted)">Loading labels...</p>
         ) : releaseLabels.length === 0 ? (
-          <p className="text-[13px] text-(--muted)">
+          <p className="type-body text-(--muted)">
             No labels assigned yet.
           </p>
         ) : (
@@ -33,7 +33,7 @@ const PreviewLabelsSection = ({ releaseId }: { releaseId: string }) => {
             {releaseLabels.map((releaseLabel) => (
               <li
                 key={releaseLabel.id}
-                className="rounded-(--radius-control) bg-(--surface) p-3 text-[13px]"
+                className="rounded-md bg-(--surface) p-3 type-body"
               >
                 <p className="font-normal text-(--ink)">
                   {releaseLabel.label?.name || "Unknown label"}

@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/i18n';
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import { useDeleteRelease } from "@/hooks/releases/release.hooks";
@@ -10,6 +11,7 @@ import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
 
 const DeleteRelease = () => {
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const { deleteReleaseModal, selectedRelease } = useAppSelector(
     (state) => state.release,
@@ -37,27 +39,34 @@ const DeleteRelease = () => {
     <Modal
       isOpen={deleteReleaseModal}
       onClose={closeModal}
-      headingClassName="text-(--danger)"
-      heading={`Delete ${selectedRelease?.title}`}
+      heading={t('pages.releases.delete.heading', { title: selectedRelease?.title ?? '' })}
     >
       <article className="w-full flex flex-col gap-4">
-        <p>
-          Are you sure you want to delete {selectedRelease?.title}? This action
-          cannot be undone.
+        <p className="type-body text-(--muted)">
+          {t('pages.releases.delete.body', { title: selectedRelease?.title ?? '' })}
         </p>
-        <Button
-          danger
-          className="self-end"
-          onClick={(e) => {
-            e.preventDefault();
-            if (selectedRelease?.id) {
-              deleteRelease({ id: selectedRelease?.id });
-            }
-          }}
-          isLoading={isLoading}
-        >
-          Delete
-        </Button>
+        <footer className="flex justify-end gap-2">
+          <Button
+            onClick={(event) => {
+              event.preventDefault();
+              closeModal();
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            danger
+            onClick={(e) => {
+              e.preventDefault();
+              if (selectedRelease?.id) {
+                deleteRelease({ id: selectedRelease?.id });
+              }
+            }}
+            isLoading={isLoading}
+          >
+            {t('pages.releases.delete.confirm')}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

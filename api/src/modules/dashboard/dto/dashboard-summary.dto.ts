@@ -24,8 +24,23 @@ export interface DashboardActionItemDto {
   updatedAt: string;
 }
 
+export interface DashboardReviewQueueDto {
+  count: number;
+  /** Oldest first, at most six. */
+  items: Array<{
+    releaseId: string;
+    releaseTitle: string;
+    submittedByName: string | null;
+    submittedAt: string;
+  }>;
+}
+
 export interface DashboardSummaryDto {
   generatedAt: string;
+  /** `platform` when the figures cover every user's releases. */
+  scope: 'own' | 'platform';
+  /** Present only in the platform view. */
+  reviewQueue: DashboardReviewQueueDto | null;
   totals: {
     releases: number;
     tracks: number;

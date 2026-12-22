@@ -5,6 +5,7 @@ import {
   setSelectedUserInvitation,
 } from "@/state/features/userInvitationSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useI18n } from "@/i18n/i18n";
 import { useCallback } from "react";
 
 interface RevokeUserInvitationProps {
@@ -17,6 +18,7 @@ const RevokeUserInvitation = ({
   onConfirm,
 }: RevokeUserInvitationProps) => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { revokeInvitationModal, selectedUserInvitation } = useAppSelector(
     (state) => state.userInvitation,
   );
@@ -42,19 +44,19 @@ const RevokeUserInvitation = ({
       isOpen={revokeInvitationModal}
       onClose={closeModal}
       headingClassName="text-(--danger)"
-      heading="Revoke invitation"
+      heading={t("pages.invitations.revoke.heading")}
     >
       <article className="flex w-full flex-col gap-4">
-        <p className="text-[13px] leading-6 text-(--muted)">
-          Revoke the pending invitation for{" "}
-          <span className="font-normal text-(--ink)">
-            {selectedUserInvitation?.email || "this user"}
-          </span>
-          ? They will no longer be able to use this invitation link.
+        <p className="type-body text-(--muted)">
+          {t("pages.invitations.revoke.body", {
+            email:
+              selectedUserInvitation?.email ||
+              t("pages.invitations.thisPerson"),
+          })}
         </p>
         <div className="flex justify-end gap-3">
           <Button type="button" onClick={closeModal}>
-            Cancel
+            {t("pages.invitations.cancel")}
           </Button>
           <Button
             danger
@@ -66,7 +68,7 @@ const RevokeUserInvitation = ({
             isLoading={isRevoking}
             disabled={isRevoking}
           >
-            Revoke invitation
+            {t("pages.invitations.revoke.confirm")}
           </Button>
         </div>
       </article>

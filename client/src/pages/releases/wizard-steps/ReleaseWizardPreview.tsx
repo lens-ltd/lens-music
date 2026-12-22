@@ -149,7 +149,7 @@ const ReleaseWizardPreview = ({
   if (!release) {
     return (
       <section className="flex items-center justify-center p-8">
-        <p className="text-[13px] text-(--muted)">
+        <p className="type-body text-(--muted)">
           Loading release data...
         </p>
       </section>
@@ -162,22 +162,21 @@ const ReleaseWizardPreview = ({
     <section className="flex w-full flex-col gap-5">
       <header>
         <h2
-          className="text-[18px] leading-tight text-(--ink)"
-          style={{ fontFamily: "var(--font-serif)", fontWeight: 500 }}
+          className="type-page-title leading-tight text-(--ink)"
         >
           Review &amp; Submit
         </h2>
-        <p className="mt-1 text-[13px] font-normal text-(--muted)">
+        <p className="mt-1 type-body font-normal text-(--muted)">
           Review all release information before submitting for distribution.
         </p>
       </header>
 
       {release.status === ReleaseStatus.DRAFT && release.reviewNotes && (
-        <aside className="rounded-(--radius-control) border border-(--line-soft) p-4">
-          <p className="text-[13px] font-normal text-(--ink)">
+        <aside className="rounded-md border border-(--line-soft) p-4">
+          <p className="type-body font-normal text-(--ink)">
             Changes requested by the review team
           </p>
-          <p className="mt-1 text-[13px] text-(--ink) whitespace-pre-line">
+          <p className="mt-1 type-body text-(--ink) whitespace-pre-line">
             {release.reviewNotes}
           </p>
         </aside>

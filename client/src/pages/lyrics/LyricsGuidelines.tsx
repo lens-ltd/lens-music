@@ -6,8 +6,10 @@ import ReactMarkdown from 'react-markdown';
 import { lyricsGuidelines } from '@/constants/lyrics.constants';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import { useI18n } from '@/i18n/i18n';
 
 const LyricsGuidelines = () => {
+  const { t } = useI18n();
   // STATE VARIABLES
   const dispatch: AppDispatch = useDispatch();
   const { lyricsGuideLinesModal } = useSelector(
@@ -18,25 +20,25 @@ const LyricsGuidelines = () => {
     <Modal
       isOpen={lyricsGuideLinesModal}
       onClose={() => dispatch(setLyricsGuideLinesModal(false))}
-      heading="Lyrics guidelines"
-      className="min-w-[60vw]"
+      heading={t('pages.lyrics.guidelines')}
+      className="max-w-[720px]"
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw]}
         components={{
           h2: ({ children }) => (
-            <h2 className="mb-2 mt-5 pb-1 text-sm text-(--ink) first:mt-0">
+            <h2 className="mb-2 mt-5 pb-1 type-body text-(--ink) first:mt-0">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mb-1 mt-4 text-[13px] text-(--ink)">
+            <h3 className="mb-1 mt-4 type-body text-(--ink)">
               {children}
             </h3>
           ),
           p: ({ children }) => (
-            <p className="mb-2 text-[13px] leading-relaxed text-(--muted)">
+            <p className="mb-2 type-body leading-relaxed text-(--muted)">
               {children}
             </p>
           ),
@@ -46,7 +48,7 @@ const LyricsGuidelines = () => {
             </ul>
           ),
           li: ({ children }) => (
-            <li className="text-[13px] leading-relaxed text-(--muted)">
+            <li className="type-body leading-relaxed text-(--muted)">
               {children}
             </li>
           ),

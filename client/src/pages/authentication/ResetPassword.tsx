@@ -70,11 +70,11 @@ const ResetPassword = () => {
     validationState.isError || (!token && !validationState.isLoading);
 
   return (
-    <AuthLayout widthClassName="max-w-[440px]">
-          <h1 className="type-page-title text-2xl">
+    <AuthLayout>
+          <h1 className="type-page-title">
             {t('auth.reset.title')}
           </h1>
-          <p className="mt-2 text-[13px] leading-5 text-(--muted)">
+          <p className="mt-2 type-body text-(--muted)">
             {t('auth.reset.description')}
           </p>
 
@@ -83,7 +83,7 @@ const ResetPassword = () => {
               <Loader />
             </div>
           ) : unavailable ? (
-            <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 text-[13px] text-(--danger)">
+            <div className="mt-8 rounded-(--radius-card) bg-(--danger-soft) p-4 type-body text-(--danger)">
               {t('auth.reset.invalid')}
             </div>
           ) : (
@@ -154,17 +154,18 @@ const ResetPassword = () => {
                 primary
                 submit
                 isLoading={confirmationState.isLoading}
-                className="w-full py-3 text-[13px] font-normal"
+                size="lg"
+                className="w-full"
               >
                 {t('auth.reset.save')}
               </Button>
             </form>
           )}
 
-          <p className="mt-5 text-center text-[13px] text-(--muted) font-normal">
+          <p className="mt-6 text-center type-body text-(--muted)">
             <Link
               to="/auth/login"
-              className="link-sweep type-body-sm text-(--signal)"
+              className="link-sweep text-(--signal)"
             >
               {t('auth.forgot.return')}
             </Link>

@@ -1,17 +1,20 @@
 import Button from "@/components/inputs/Button";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
-import SectionCard from "@/components/layout/SectionCard";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
-import { Heading } from "@/components/text/Headings";
+import Loader from "@/components/inputs/Loader";
+import PageHeader from "@/components/layout/PageHeader";
+import SectionCard from "@/components/layout/SectionCard";
 import UserLayout from "@/containers/UserLayout";
 import { useFetchRoleById } from "@/hooks/roles/roles.hooks";
+import { useI18n } from "@/i18n/i18n";
+import PermissionGroups from "@/pages/roles/PermissionGroups";
+import { rolePermissionNames } from "@/pages/roles/permissionAreas";
 import { useAppSelector } from "@/state/hooks";
 import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import { useParams } from "react-router-dom";
-import { useEffect } from "react";
-import Loader from "@/components/inputs/Loader";
+import { useEffect, useMemo } from "react";
 
 const RoleDetailsPage = () => {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const { fetchRoleById, isFetching } = useFetchRoleById();
   const { role } = useAppSelector((state) => state.role);
@@ -22,95 +25,85 @@ const RoleDetailsPage = () => {
     }
   }, [id, fetchRoleById]);
 
+  const permissions = useMemo(() => rolePermissionNames(role), [role]);
+  const rolesCrumb = { label: t("nav.roles"), to: "/roles" };
+
   if (isFetching) {
     return (
-      <UserLayout>
-        <main className="w-full flex items-center justify-center min-h-[50vh]">
+      <UserLayout breadcrumb={[rolesCrumb]}>
+        <div className="flex min-h-[50vh] w-full items-center justify-center">
           <Loader className="text-(--signal)" />
-        </main>
+        </div>
       </UserLayout>
     );
   }
 
   if (!role) {
     return (
-      <UserLayout>
-        <main className="w-full flex flex-col gap-4">
-          <Heading>Role details</Heading>
-          <div className="w-full card-framed p-8 text-center">
-            <p className="text-(--muted)">Role not found</p>
-          </div>
-          <PageFooter back={<BackButton route="/roles">Back to roles</BackButton>} />
-        </main>
+      <UserLayout breadcrumb={[rolesCrumb]}>
+        <PageHeader
+          title={t("pages.roles.notFound")}
+          description={t("pages.roles.notFoundBody")}
+          action={<Button route="/roles">{t("pages.roles.backToList")}</Button>}
+        />
       </UserLayout>
     );
   }
 
+  const roleName = capitalizeString(role.name);
+
   return (
-    <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <header className="w-full flex flex-col gap-1">
-          <Heading>Role details</Heading>
-          <p className="text-[13px] text-(--muted) font-normal">
-            View role information and associated permissions.
-          </p>
-        </header>
-
-        <section className="flex w-full flex-col gap-1 card-framed p-5 sm:p-6">
-          <h2 className="text-[18px] text-(--ink)">{capitalizeString(role.name)}</h2>
-          {role.description && (
-            <p className="text-[13px] text-(--muted)">{role.description}</p>
-          )}
-        </section>
-
-        <SectionCard title="Details">
+    <UserLayout breadcrumb={[rolesCrumb, { label: roleName }]}>
+      <PageHeader
+        title={roleName}
+        description={role.description || t("pages.roles.detailsDescription")}
+        action={
+          <Button primary route={`/roles/${id}/edit`}>
+            {t("pages.roles.edit")}
+          </Button>
+        }
+      />
+      <div className="flex w-full max-w-[720px] flex-col gap-8">
+        <SectionCard variant="open" title={t("pages.roles.section.details")}>
           <KeyValueList>
             <KeyValuePair
-              keyText="roleId"
-              label="Role ID"
-              valueText={<span className="font-mono font-normal">{role.id}</span>}
-              className="md:col-span-2"
-            />
-            <KeyValuePair
               keyText="created"
-              label="Created"
-              valueText={role.createdAt ? formatDate(role.createdAt, "DD/MM/YYYY HH:mm") : undefined}
+              label={t("pages.roles.field.created")}
+              valueText={
+                role.createdAt
+                  ? formatDate(role.createdAt, "D MMM YYYY, HH:mm")
+                  : undefined
+              }
             />
             <KeyValuePair
               keyText="lastUpdated"
-              label="Last updated"
-              valueText={role.updatedAt ? formatDate(role.updatedAt, "DD/MM/YYYY HH:mm") : undefined}
+              label={t("pages.roles.field.updated")}
+              valueText={
+                role.updatedAt
+                  ? formatDate(role.updatedAt, "D MMM YYYY, HH:mm")
+                  : undefined
+              }
             />
           </KeyValueList>
         </SectionCard>
 
         <SectionCard
-          title="Permissions"
-          description={`${role.permissions?.length || 0} granted to users with this role.`}
+          variant="open"
+          title={t("pages.roles.section.permissions")}
+          description={
+            permissions.length > 0
+              ? t(
+                  permissions.length === 1
+                    ? "pages.roles.permissions.countOne"
+                    : "pages.roles.permissions.count",
+                  { count: permissions.length },
+                )
+              : undefined
+          }
         >
-          {role.permissions && role.permissions.length > 0 ? (
-            <ul className="flex flex-wrap gap-2">
-              {role.permissions.map((permission) => (
-                <li
-                  key={permission.id}
-                  className="inline-flex items-center rounded-(--radius-control) bg-(--surface) px-2 py-1 text-[13px] text-(--ink)"
-                >
-                  {capitalizeString(permission.permission?.name)}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 text-[13px] text-(--muted)">
-              No permissions assigned.
-            </p>
-          )}
+          <PermissionGroups granted={permissions} />
         </SectionCard>
-
-        <PageFooter
-          back={<BackButton route="/roles">Back to roles</BackButton>}
-          actions={<Button route={`/roles/${id}/edit`}>Edit</Button>}
-        />
-      </main>
+      </div>
     </UserLayout>
   );
 };

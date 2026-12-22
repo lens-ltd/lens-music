@@ -9,9 +9,11 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/i18n";
 
 const RejectRelease = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { rejectReleaseModal, selectedRelease } = useAppSelector(
     (state) => state.release,
   );
@@ -31,16 +33,16 @@ const RejectRelease = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      toast.success(data?.message || "Changes requested successfully");
+      toast.success(data?.message || t('pages.review.reject.done'));
       reset();
       closeModal();
     }
-  }, [isSuccess, data, reset, closeModal]);
+  }, [isSuccess, data, reset, closeModal, t]);
 
   const handleSubmit = () => {
     if (!selectedRelease?.id) return;
     if (!reviewNotes.trim()) {
-      setError("Please provide feedback for the submitter");
+      setError(t('pages.review.reject.required'));
       return;
     }
     setError(undefined);
@@ -51,16 +53,15 @@ const RejectRelease = () => {
     <Modal
       isOpen={rejectReleaseModal}
       onClose={closeModal}
-      heading={`Request changes on ${selectedRelease?.title ?? "release"}`}
+      heading={t('pages.review.reject.heading', { title: selectedRelease?.title ?? '' })}
     >
       <article className="w-full flex flex-col gap-4">
-        <p className="text-sm text-(--muted)">
-          Rejecting sends this release back to draft so the submitter can make
-          changes. Your feedback is required and will be emailed to them.
+        <p className="type-body text-(--muted)">
+          {t('pages.review.reject.body')}
         </p>
-        <label className="flex flex-col gap-1">
-          <span className="text-[13px] font-medium text-(--ink)">
-            Feedback <span className="text-(--danger)">*</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="type-label text-(--ink)">
+            {t('pages.review.reject.feedback')}
           </span>
           <textarea
             value={reviewNotes}
@@ -69,23 +70,32 @@ const RejectRelease = () => {
               if (error) setError(undefined);
             }}
             rows={4}
-            placeholder="Explain what needs to change before this release can be approved"
-            className="field-chrome h-auto min-h-[7.5rem] py-2"
+            placeholder={t('pages.review.reject.placeholder')}
+            className="field-chrome h-auto min-h-[88px] p-3"
           />
         </label>
         {error && <InputErrorMessage message={error} />}
-        <Button
-          primary
-          submit
-          isLoading={isLoading}
-          className="self-end"
-          onClick={(e) => {
-            e.preventDefault();
-            handleSubmit();
-          }}
-        >
-          Request changes
-        </Button>
+        <footer className="flex justify-end gap-2">
+          <Button
+            onClick={(e) => {
+              e.preventDefault();
+              closeModal();
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            primary
+            submit
+            isLoading={isLoading}
+            onClick={(e) => {
+              e.preventDefault();
+              handleSubmit();
+            }}
+          >
+            {t('pages.review.requestChanges')}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

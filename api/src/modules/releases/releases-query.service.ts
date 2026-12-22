@@ -5,6 +5,8 @@ import { Release } from '../../entities/release.entity';
 import { getPagination, getPagingData, Pagination } from '../../helpers/pagination.helper';
 import { UUID } from '../../types/common.types';
 import { ReleaseStatus } from '../../constants/release.constants';
+import { ContributorRole } from '../../constants/contributor.constants';
+import { ReleaseContributor } from '../../entities/release-contributor.entity';
 
 @Injectable()
 export class ReleaseQueryService {
@@ -64,9 +66,44 @@ export class ReleaseQueryService {
       });
     }
 
-    const releases = await query.getManyAndCount();
+    const [rows, count] = await query.getManyAndCount();
+    const mainArtists = await this.findMainArtists(rows.map((row) => row.id));
 
-    return getPagingData({ data: releases, size, page });
+    return getPagingData({
+      data: [
+        rows.map((row) => ({
+          ...row,
+          mainArtist: mainArtists.get(row.id) ?? null,
+        })),
+        count,
+      ],
+      size,
+      page,
+    });
+  }
+
+  /** The first primary artist of each release, for list views. */
+  private async findMainArtists(
+    releaseIds: UUID[],
+  ): Promise<Map<string, string>> {
+    if (releaseIds.length === 0) return new Map();
+    const rows = await this.releaseRepository.manager
+      .createQueryBuilder(ReleaseContributor, 'releaseContributor')
+      .innerJoin('releaseContributor.contributor', 'contributor')
+      .select('releaseContributor.releaseId', 'releaseId')
+      .addSelect('COALESCE(contributor.displayName, contributor.name)', 'name')
+      .where('releaseContributor.releaseId IN (:...releaseIds)', { releaseIds })
+      .andWhere('releaseContributor.role = :role', {
+        role: ContributorRole.PRIMARY_ARTIST,
+      })
+      .orderBy('releaseContributor.sequenceNumber', 'ASC', 'NULLS LAST')
+      .addOrderBy('releaseContributor.createdAt', 'ASC')
+      .getRawMany<{ releaseId: string; name: string }>();
+    const byRelease = new Map<string, string>();
+    for (const row of rows) {
+      if (!byRelease.has(row.releaseId)) byRelease.set(row.releaseId, row.name);
+    }
+    return byRelease;
   }
 
   async fetchReviewQueue({

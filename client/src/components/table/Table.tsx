@@ -138,12 +138,12 @@ export default function Table<TData, TValue>({
     <>
       <section
         data-slot="table-frame"
-        className={`overflow-hidden rounded-(--radius-card) border border-(--line) bg-(--paper) ${containerClassName}`}
+        className={`w-full bg-(--paper) ${containerClassName}`}
       >
         <DataTable className={tableClassName}>
-          <TableHeader className="px-0 bg-(--surface)">
+          <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="py-8">
+              <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
                     <TableHead
@@ -185,7 +185,9 @@ export default function Table<TData, TValue>({
                       : rowClassName
                   }`}
                   onClick={(e) => {
-                    e.preventDefault();
+                    // A link or button inside the row keeps its own behaviour.
+                    if ((e.target as HTMLElement).closest('a, button')) return;
+                    rowClickHandler?.(row.original);
                   }}
                 >
                   {row.getVisibleCells().map((cell) => {
@@ -203,7 +205,7 @@ export default function Table<TData, TValue>({
                       <TableCell
                         className={`${
                           preventAction ? "!cursor-auto" : ""
-                        } text-[13px] ${cellClassName}`}
+                        } type-body ${cellClassName}`}
                         key={cell.id}
                         onClick={(e) => {
                           if (preventAction) {
@@ -227,12 +229,7 @@ export default function Table<TData, TValue>({
                   colSpan={columns.length}
                   className="px-4 py-10 text-center"
                 >
-                  <p className="text-sm font-normal text-(--ink)">
-                    {noDataMessage}
-                  </p>
-                  <p className="mt-1 text-[13px] text-(--muted)">
-                    Try adjusting the current filters.
-                  </p>
+                  <div className="type-body text-(--muted)">{noDataMessage}</div>
                 </TableCell>
               </TableRow>
             )}

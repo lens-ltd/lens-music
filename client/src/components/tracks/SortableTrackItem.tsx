@@ -54,7 +54,7 @@ const SortableTrackItem = ({
         {...attributes}
         {...listeners}
       >
-        <LuGripVertical className="text-[13px]" />
+        <LuGripVertical className="type-body" />
       </button>
       <div className="min-w-0 flex-1">
         <ReleaseTrackCard

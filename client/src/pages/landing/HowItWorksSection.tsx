@@ -9,7 +9,7 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { LuCheck } from 'react-icons/lu';
-import { landingSectionClassName, reveal, sampleChartData, stores } from './landingShared';
+import { comingTagClassName, landingSectionClassName, sampleChartData, stores } from './landingShared';
 import { useI18n } from '@/i18n/i18n';
 
 const glide = [0.22, 1, 0.36, 1] as const;
@@ -28,7 +28,7 @@ function UploadDetail() {
       {parts.map((part, i) => (
         <motion.li
           key={part}
-          className="inline-flex h-9 items-center gap-2 rounded-(--radius-pill) bg-(--canvas) px-3.5 text-sm"
+          className="inline-flex h-9 items-center gap-2 rounded-md bg-(--surface) px-3 type-body"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 + i * 0.12, duration: 0.4, ease: glide }}
@@ -76,14 +76,14 @@ function TrackDetail() {
         <div key={month} className="flex h-full flex-1 flex-col gap-1.5">
           <div className="flex flex-1 items-end">
             <motion.div
-              className="w-full origin-bottom rounded-t-[3px] bg-(--signal)"
+              className="w-full origin-bottom rounded-t-sm bg-(--signal)"
               style={{ height: `${(value / max) * 100}%` }}
               initial={{ scaleY: 0 }}
               animate={{ scaleY: 1 }}
               transition={{ delay: 0.1 + i * 0.07, duration: 0.6, ease: glide }}
             />
           </div>
-          <span className="text-center text-xs text-(--muted)">{month}</span>
+          <span className="text-center type-meta">{month}</span>
         </div>
       ))}
     </div>
@@ -135,9 +135,9 @@ function ScrollRailSegment({ progress, index }: { progress: MotionValue<number>;
 export default function HowItWorksSection() {
   const { t } = useI18n();
   const steps = [
-    { title: t('landing.how.uploadTitle'), text: t('landing.how.uploadText'), detail: <UploadDetail /> },
-    { title: t('landing.how.deliverTitle'), text: t('landing.how.deliverText'), detail: <DeliverDetail /> },
-    { title: t('landing.how.trackTitle'), text: t('landing.how.trackText'), detail: <TrackDetail /> },
+    { title: t('landing.how.uploadTitle'), text: t('landing.how.uploadText'), detail: <UploadDetail />, coming: false },
+    { title: t('landing.how.deliverTitle'), text: t('landing.how.deliverText'), detail: <DeliverDetail />, coming: false },
+    { title: t('landing.how.trackTitle'), text: t('landing.how.trackText'), detail: <TrackDetail />, coming: true },
   ];
   const reduced = useReducedMotion();
   const isDesktop = useMediaQuery('(min-width: 64rem)');
@@ -191,17 +191,17 @@ export default function HowItWorksSection() {
             src="/images/vinyl-black.jpg"
             alt=""
             loading="lazy"
-            className="aspect-[4/5] w-full rounded-(--radius-card) object-cover object-[70%_center] max-lg:aspect-[16/9] lg:max-h-[76svh]"
+            className="aspect-[4/5] w-full rounded-md object-cover object-[70%_center] max-lg:aspect-[16/9] lg:max-h-[76svh]"
           />
 
           {/* On desktop this column matches the photo's height; the open step takes the spare room. */}
           <div className="flex flex-col lg:py-2">
-            <h2 id="how-it-works-heading" className="type-h2 max-w-[20ch]" {...reveal(0)}>
+            <h2 id="how-it-works-heading" className="type-display max-w-[20ch]">
               {t('landing.how.title')}
             </h2>
 
             <ol className="mt-10 flex flex-1 list-none flex-col p-0" role="list">
-              {steps.map(({ title, text, detail }, index) => {
+              {steps.map(({ title, text, detail, coming }, index) => {
                 const isActive = index === active;
                 const isLast = index === steps.length - 1;
                 return (
@@ -227,10 +227,10 @@ export default function HowItWorksSection() {
                         type="button"
                         onClick={() => goTo(index)}
                         aria-expanded={isActive}
-                        className="col-span-2 grid cursor-pointer grid-cols-subgrid items-center rounded-(--radius-control) text-left"
+                        className="col-span-2 grid cursor-pointer grid-cols-subgrid items-center rounded-md text-left"
                       >
                         <motion.span
-                          className={`grid size-14 place-items-center rounded-full text-xl font-medium tabular transition-colors duration-300 ${
+                          className={`grid size-14 place-items-center rounded-full type-h3 tabular transition-colors duration-300 ${
                             index <= active ? 'bg-(--signal) text-white' : 'bg-(--surface) text-(--muted)'
                           }`}
                           initial={false}
@@ -239,14 +239,15 @@ export default function HowItWorksSection() {
                         >
                           {index + 1}
                         </motion.span>
-                        <span
-                          className={`font-medium leading-tight transition-[font-size,color] duration-500 ease-(--ease-glide) ${
-                            isActive
-                              ? 'text-[clamp(1.5rem,1.1rem+1.2vw,2.25rem)] text-(--ink)'
-                              : 'text-xl text-(--muted)'
-                          }`}
-                        >
-                          {title}
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span
+                            className={`transition-[font-size,color] duration-500 ease-(--ease-glide) ${
+                              isActive ? 'type-h2 text-(--ink)' : 'type-h3 text-(--muted)'
+                            }`}
+                          >
+                            {title}
+                          </span>
+                          {coming && <span className={comingTagClassName}>{t('landing.coming')}</span>}
                         </span>
                       </button>
                     </h3>

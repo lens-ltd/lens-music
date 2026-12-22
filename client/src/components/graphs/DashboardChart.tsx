@@ -43,7 +43,7 @@ const compactNumber = (v: number) =>
 
 // ── empty state ──────────────────────────────────────────────────────────────
 const ChartEmpty: FC<{ label: string }> = ({ label }) => (
-  <div className="grid min-h-40 place-items-center rounded-(--radius-card) bg-(--surface) p-6 text-center text-sm text-(--muted)">
+  <div className="grid min-h-40 place-items-center rounded-(--radius-card) bg-(--surface) p-6 text-center type-body text-(--muted)">
     {label}
   </div>
 );

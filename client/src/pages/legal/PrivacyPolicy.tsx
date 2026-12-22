@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LuArrowLeft } from 'react-icons/lu';
 import PublicFooter from '@/components/layout/PublicFooter';
@@ -8,30 +8,23 @@ import FrenchLegalDocument from './FrenchLegalDocument';
 
 export default function PrivacyPolicy() {
   const { language } = useI18n();
-  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    const onScroll = () => setScrolled(window.scrollY > 64);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  if (language === 'fr') return <FrenchLegalDocument kind="privacy" scrolled={scrolled} />;
+  if (language === 'fr') return <FrenchLegalDocument kind="privacy" />;
 
   return (
-    <main
-      className="min-h-screen bg-(--paper) text-(--ink)"
-      style={{ fontFamily: 'var(--font-sans)' }}
-    >
-      <PublicNavbar scrolled={scrolled} variant="landing" />
+    <main className="min-h-screen bg-(--paper) text-(--ink)">
+      <PublicNavbar variant="landing" />
       
-      <article className="max-w-4xl mx-auto min-h-svh px-6 py-24">
+      <article className="mx-auto min-h-svh max-w-180 px-5 pt-[calc(64px+3rem)] pb-24 sm:px-8">
         {/* Header */}
-        <header className="mb-12" data-reveal>
+        <header className="mb-10">
           <Link
             to="/"
-            className="mb-6 inline-flex items-center gap-2 type-body-sm text-(--signal) link-sweep"
+            className="mb-6 inline-flex items-center gap-2 type-body text-(--signal) link-sweep"
           >
             <LuArrowLeft className="size-4" aria-hidden="true" />
             Back to home
@@ -45,7 +38,7 @@ export default function PrivacyPolicy() {
         </header>
 
         {/* Content */}
-        <div className="prose prose-lg max-w-none">
+        <div className="type-body-lg [&_strong]:font-normal">
           <section className="mb-10">
             <h2 className="type-h2 mb-4" >
               1. Introduction

@@ -107,7 +107,7 @@ const ReleaseProgressNavigation = ({
                 targetStep && onActivateStep(targetStep?.stepName);
               }}
               aria-current={navigationTab.active ? 'step' : undefined}
-              className={`group min-w-[150px] flex-1 cursor-pointer rounded-(--radius-control) px-3 py-2 text-left transition-colors duration-(--dur-state) ${navigationTab.active
+              className={`group min-w-[150px] flex-1 cursor-pointer rounded-md px-3 py-2 text-left transition-colors duration-(--dur-state) ${navigationTab.active
                   ? 'bg-(--signal) text-white'
                   : navigationTab.completed
                     ? 'bg-(--signal-soft) text-(--signal) hover:bg-(--signal-soft)/70'
@@ -127,7 +127,7 @@ const ReleaseProgressNavigation = ({
                     <LuCheck className='size-4' aria-hidden='true' />
                   ) : <p className="text-xs font-normal">{index + 1}</p>}
                 </span>
-                <p className="truncate text-sm font-normal">
+                <p className="truncate type-body font-normal">
                   {capitalizeString(navigationTab.tabName)}
                 </p>
               </span>

@@ -1,42 +1,41 @@
 import Button from "@/components/inputs/Button";
-import { BackButton } from "@/components/layout/PageFooter";
 import Input from "@/components/inputs/Input";
 import Loader from "@/components/inputs/Loader";
-import { Heading } from "@/components/text/Headings";
+import PageHeader from "@/components/layout/PageHeader";
+import { iconButtonDangerClassName } from "@/constants/input.constants";
 import UserLayout from "@/containers/UserLayout";
 import { useGetContributor } from "@/hooks/contributors/contributor.hooks";
-import { MIN_CONTRIBUTOR_SEARCH_CHARS } from "@/pages/tracks/components/trackForm.helpers";
 import { useFetchContributorMemberships } from "@/hooks/contributors/contributorMembership.hooks";
+import { useI18n } from "@/i18n/i18n";
+import { MIN_CONTRIBUTOR_SEARCH_CHARS } from "@/pages/tracks/components/trackForm.helpers";
 import { useCreateContributorMembershipMutation } from "@/state/api/apiMutationSlice";
 import { useLazyFetchContributorsQuery } from "@/state/api/apiQuerySlice";
-import { useAppDispatch, useAppSelector } from "@/state/hooks";
-import {
-  Contributor,
-  ContributorMembership,
-} from "@/types/models/contributor.types";
-import { UUID } from "@/types/common.types";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
 import {
   setDeleteContributorMembershipModal,
   setSelectedContributorMembership,
 } from "@/state/features/contributorMembershipSlice";
+import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { UUID } from "@/types/common.types";
+import {
+  Contributor,
+  ContributorMembership,
+} from "@/types/models/contributor.types";
+import { formatPhone } from "@/utils/phone.helper";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { getContributorName } from "./contributorForm";
 import DeleteContributorMembership from "./DeleteContributorMembership";
 
-import { LuCheck, LuPlus, LuSearch, LuTrash2 } from 'react-icons/lu';
-import { iconButtonDangerClassName } from '@/constants/input.constants';
-import { formatPhone } from "@/utils/phone.helper";
+import { LuCheck, LuPlus, LuSearch, LuTrash2 } from "react-icons/lu";
 
-const getContributorLabel = (contributor: Contributor) =>
-  contributor.displayName ||
-  contributor.name ||
-  contributor.email ||
-  "Unnamed contributor";
+const getContributorLabel = (contributor: Contributor, fallback: string) =>
+  getContributorName(contributor) || contributor.email || fallback;
 
 const ContributorMembershipsPage = () => {
+  const { t } = useI18n();
+
   // NAVIGATION
-  const navigate = useNavigate();
   const { id } = useParams<{ id: UUID }>();
 
   // STATE
@@ -147,7 +146,7 @@ const ContributorMembershipsPage = () => {
           setMemberSearchResults([]);
           const errorMessage =
             (error as { data?: { message?: string } })?.data?.message ||
-            "Unable to search contributors.";
+            t("pages.contributors.members.searchError");
           toast.error(errorMessage);
         } finally {
           if (latestSearchRequestRef.current === requestId) {
@@ -169,6 +168,7 @@ const ContributorMembershipsPage = () => {
     selectedMemberId,
     selectedMemberLabel,
     showAddMember,
+    t,
   ]);
 
   // CREATE MEMBERSHIP
@@ -187,11 +187,11 @@ const ContributorMembershipsPage = () => {
     if (isCreateError) {
       const errorMessage =
         (createError as { data?: { message?: string } })?.data?.message ||
-        "An error occurred while adding the member.";
+        t("pages.contributors.members.addError");
       toast.error(errorMessage);
     }
     if (isCreateSuccess) {
-      toast.success("Member added successfully.");
+      toast.success(t("pages.contributors.members.added"));
       resetCreate();
       setShowAddMember(false);
       setSelectedMemberId("");
@@ -211,6 +211,7 @@ const ContributorMembershipsPage = () => {
     id,
     page,
     size,
+    t,
   ]);
 
   const handleAddMember = () => {
@@ -219,6 +220,16 @@ const ContributorMembershipsPage = () => {
       parentContributorId: id,
       memberContributorId: selectedMemberId,
     });
+  };
+
+  const unknownLabel = t("pages.contributors.members.unknown");
+
+  const closeAddMember = () => {
+    setShowAddMember(false);
+    setSelectedMemberId("");
+    setSelectedMemberLabel("");
+    setMemberSearchTerm("");
+    setMemberSearchResults([]);
   };
 
   const handleMemberSearchChange = (value: string) => {
@@ -231,220 +242,214 @@ const ContributorMembershipsPage = () => {
   };
 
   const handleSelectMember = (member: Contributor) => {
-    const label = getContributorLabel(member);
+    const label = getContributorLabel(member, unknownLabel);
     setSelectedMemberId(member.id);
     setSelectedMemberLabel(label);
     setMemberSearchTerm(label);
     setMemberSearchResults([]);
   };
 
-  const contributorName =
-    contributor?.displayName || contributor?.name || "Contributor";
+  const groupName =
+    contributor?.id === id ? getContributorName(contributor) : "";
+  const groupLabel =
+    groupName || t("pages.contributors.details.fallbackTitle");
+  const trimmedSearch = memberSearchTerm.trim();
 
   return (
-    <UserLayout>
-      <main className="w-full flex flex-col gap-6">
-        <header className="flex flex-col gap-1">
-          <Heading isLoading={isFetchingContributor}>
-            {contributorName} — Members
-          </Heading>
-          <p className="text-[13px] text-(--muted)">
-            Manage the members that belong to this group.
-          </p>
-        </header>
-
-        <section className="card-framed p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <Heading type="h3">Current members</Heading>
+    <UserLayout
+      breadcrumb={[
+        { label: t("nav.contributors"), to: "/contributors" },
+        { label: groupLabel, to: `/contributors/${id}` },
+        { label: t("pages.contributors.members.title") },
+      ]}
+    >
+      <PageHeader
+        title={t("pages.contributors.members.title")}
+        isLoading={isFetchingContributor && !groupName}
+        description={t("pages.contributors.members.description", {
+          name: groupName || t("pages.contributors.thisGroup"),
+        })}
+        action={
+          showAddMember ? undefined : (
             <Button
               icon={LuPlus}
               primary
               onClick={(e) => {
                 e.preventDefault();
-                setShowAddMember(!showAddMember);
+                setShowAddMember(true);
               }}
             >
-              Add member
+              {t("pages.contributors.members.add")}
             </Button>
-          </div>
-
-          {showAddMember && (
-            <div className="flex items-end gap-3 rounded-(--radius-control) bg-(--surface) p-4">
-              <div className="flex-1">
-                <label className="flex w-full flex-col gap-2">
-                  <span className="pl-0.5 text-[13px] leading-none text-(--ink)">
-                    Select contributor
+          )
+        }
+      />
+      <div className="flex w-full max-w-[720px] flex-col gap-6">
+        {showAddMember && (
+          <section className="flex flex-col gap-4 rounded-md bg-(--surface) p-4">
+            <Input
+              label={t("pages.contributors.members.search")}
+              required
+              value={memberSearchTerm}
+              onChange={(event) => handleMemberSearchChange(event.target.value)}
+              placeholder={t("pages.contributors.members.searchPlaceholder")}
+              prefixIcon={LuSearch}
+            />
+            {trimmedSearch.length > 0 && !selectedMemberId && (
+              <div className="rounded-md bg-(--paper)" aria-live="polite">
+                {isMemberSearchPending ? (
+                  <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
+                    <Loader size="small" className="text-(--muted)" />
+                    {t("pages.contributors.members.searching")}
                   </span>
-                  <div className="relative">
-                    <Input
-                      value={memberSearchTerm}
-                      onChange={(event) =>
-                        handleMemberSearchChange(event.target.value)
-                      }
-                      placeholder="Search contributors by name, email, phone, or country"
-                      prefixIcon={LuSearch}
-                    />
-                    {memberSearchTerm.trim().length > 0 && (
-                      <div className="mt-2 animate-in fade-in duration-150 rounded-(--radius-control) bg-(--paper) shadow-(--shadow-menu)">
-                        {isMemberSearchPending ? (
-                          <span className="flex items-center gap-2 px-3 py-2 text-[13px] text-(--muted)">
-                            <Loader size="small" className="text-(--muted)" />
-                            Searching contributors...
-                          </span>
-                        ) : memberSearchTerm.trim().length <
-                          MIN_CONTRIBUTOR_SEARCH_CHARS ? (
-                          <p className="px-3 py-2 text-[13px] text-(--muted)">
-                            Type at least {MIN_CONTRIBUTOR_SEARCH_CHARS}{" "}
-                            characters to search.
-                          </p>
-                        ) : memberSearchResults.length ? (
-                          <ul className="max-h-56 overflow-y-auto py-1">
-                            {memberSearchResults.map((member) => {
-                              const isSelected = selectedMemberId === member.id;
+                ) : trimmedSearch.length < MIN_CONTRIBUTOR_SEARCH_CHARS ? (
+                  <p className="px-3 py-2 type-body text-(--muted)">
+                    {t("pages.contributors.members.minChars", {
+                      count: MIN_CONTRIBUTOR_SEARCH_CHARS,
+                    })}
+                  </p>
+                ) : memberSearchResults.length ? (
+                  <ul className="m-0 max-h-56 list-none overflow-y-auto p-1">
+                    {memberSearchResults.map((member) => {
+                      const isSelected = selectedMemberId === member.id;
 
-                              return (
-                                <li key={member.id}>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSelectMember(member)}
-                                    className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left transition-colors hover:bg-(--surface) ${
-                                      isSelected
-                                        ? "bg-(--signal-soft)"
-                                        : ""
-                                    }`}
-                                  >
-                                    <span className="flex flex-col items-start">
-                                      <span className="text-[13px] text-(--ink)">
-                                        {getContributorLabel(member)}
-                                      </span>
-                                      <span className="text-xs text-(--muted)">
-                                        {[
-                                          member.email,
-                                          formatPhone(member.phoneNumber),
-                                          member.country,
-                                        ]
-                                          .filter(Boolean)
-                                          .join(" · ") || "No extra details"}
-                                      </span>
-                                    </span>
-                                    {isSelected && (
-                                      <LuCheck className="h-3.5 w-3.5 shrink-0 text-(--signal)" />
-                                    )}
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        ) : (
-                          !(isMemberSearchPending || selectedMemberId) && (
-                            <p className="px-3 py-2 text-[13px] text-(--muted)">
-                              No contributors found.
-                            </p>
-                          )
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </label>
+                      return (
+                        <li key={member.id}>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectMember(member)}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-(--surface) focus-visible:bg-(--surface) focus-visible:outline-hidden ${
+                              isSelected ? "bg-(--signal-soft)" : ""
+                            }`}
+                          >
+                            <span className="flex min-w-0 flex-col items-start">
+                              <span className="type-body text-(--ink)">
+                                {getContributorLabel(member, unknownLabel)}
+                              </span>
+                              <span className="type-meta">
+                                {[
+                                  member.type
+                                    ? t(
+                                        `pages.contributors.type.${member.type.toLowerCase()}`,
+                                      )
+                                    : undefined,
+                                  member.email,
+                                  formatPhone(member.phoneNumber),
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                            {isSelected && (
+                              <LuCheck
+                                className="size-4 shrink-0 text-(--signal)"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="px-3 py-2 type-body text-(--muted)">
+                    {t("pages.contributors.members.noResults")}
+                  </p>
+                )}
               </div>
+            )}
+            <footer className="flex flex-wrap justify-end gap-2">
+              <Button
+                className="bg-(--paper)"
+                onClick={(e) => {
+                  e.preventDefault();
+                  closeAddMember();
+                }}
+              >
+                {t("pages.contributors.cancel")}
+              </Button>
               <Button
                 primary
                 isLoading={isCreating}
+                disabled={!selectedMemberId}
                 onClick={(e) => {
                   e.preventDefault();
                   handleAddMember();
                 }}
               >
-                Add
+                {t("pages.contributors.members.addConfirm")}
               </Button>
-              <Button
-                onClick={(e) => {
-                  e.preventDefault();
-                  setShowAddMember(false);
-                  setSelectedMemberId("");
-                  setSelectedMemberLabel("");
-                  setMemberSearchTerm("");
-                  setMemberSearchResults([]);
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-          )}
+            </footer>
+          </section>
+        )}
 
-          {isFetchingMemberships ? (
-            <div className="flex flex-col gap-3">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-12 animate-pulse rounded-md bg-(--surface)"
-                />
-              ))}
-            </div>
-          ) : contributorMembershipsList.length === 0 ? (
-            <p className="rounded-(--radius-control) bg-(--surface) px-4 py-3 text-[13px] text-(--muted)">
-              No members have been added to this group yet.
+        {isFetchingMemberships ? (
+          <div className="flex flex-col gap-3" aria-hidden="true">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-11 animate-pulse rounded-md bg-(--surface)"
+              />
+            ))}
+          </div>
+        ) : contributorMembershipsList.length === 0 ? (
+          !showAddMember && (
+            <p className="type-body text-(--muted)">
+              {t("pages.contributors.members.empty")}
             </p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {contributorMembershipsList.map(
-                (membership: ContributorMembership) => {
-                  const member = membership.memberContributor;
-                  return (
-                    <div
-                      key={membership.id}
-                      className="flex items-center justify-between gap-3 rounded-md bg-(--surface) p-3"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <p className="text-[13px] font-normal text-(--ink)">
-                          {member?.displayName ||
-                            member?.name ||
-                            "Unknown contributor"}
-                        </p>
-                        {member?.email && (
-                          <p className="text-xs text-(--muted)">
-                            {member.email}
-                          </p>
-                        )}
-                        {member?.type && (
-                          <span className="text-xs text-(--muted)">
-                            {member.type}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        aria-label="Delete"
-                        className={iconButtonDangerClassName}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          dispatch(
-                            setSelectedContributorMembership(membership),
-                          );
-                          dispatch(setDeleteContributorMembershipModal(true));
-                        }}
-                      >
-                        <LuTrash2 className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  );
-                },
-              )}
-            </div>
-          )}
-        </section>
+          )
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-(--line) border-y border-(--line) p-0">
+            {contributorMembershipsList.map(
+              (membership: ContributorMembership) => {
+                const member = membership.memberContributor;
+                const memberName = member
+                  ? getContributorLabel(member, unknownLabel)
+                  : unknownLabel;
 
-        <footer className="flex w-full items-center justify-between gap-3">
-          <BackButton
-            onClick={(e) => {
-              e.preventDefault();
-              navigate(-1);
-            }}
-          >
-            Back
-          </BackButton>
-        </footer>
-      </main>
+                return (
+                  <li
+                    key={membership.id}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate type-body text-(--ink)">
+                        {memberName}
+                      </span>
+                      <span className="truncate type-meta">
+                        {[
+                          member?.type
+                            ? t(
+                                `pages.contributors.type.${member.type.toLowerCase()}`,
+                              )
+                            : undefined,
+                          member?.email,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={t("pages.contributors.members.remove", {
+                        name: memberName,
+                      })}
+                      className={iconButtonDangerClassName}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        dispatch(setSelectedContributorMembership(membership));
+                        dispatch(setDeleteContributorMembershipModal(true));
+                      }}
+                    >
+                      <LuTrash2 className="size-4" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              },
+            )}
+          </ul>
+        )}
+      </div>
       <DeleteContributorMembership />
     </UserLayout>
   );

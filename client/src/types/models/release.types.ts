@@ -51,6 +51,8 @@ export interface ReleaseRightsLine {
 
 export interface Release extends AbstractEntity {
   title: string;
+  /** First primary artist; sent by the list endpoint only. */
+  mainArtist?: string | null;
   upc?: string;
   version?: string;
   coverArtUrl?: string;

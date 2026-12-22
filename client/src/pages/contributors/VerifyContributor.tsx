@@ -8,10 +8,13 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "./contributorForm";
 
 const VerifyContributor = () => {
   // STATE
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { verifyContributorModal, selectedContributor } = useAppSelector(
     (state) => state.contributor,
   );
@@ -40,28 +43,34 @@ const VerifyContributor = () => {
     <Modal
       isOpen={verifyContributorModal}
       onClose={closeModal}
-      heading={`Verify ${selectedContributor?.displayName || selectedContributor?.name}`}
+      heading={t("pages.contributors.verify.title")}
     >
-      <article className="w-full flex flex-col gap-4">
-        <p>
-          Are you sure you want to verify{" "}
-          {selectedContributor?.displayName || selectedContributor?.name}? The
-          verification status will be dropped when the contributor is updated.
+      <article className="flex w-full flex-col gap-5">
+        <p className="type-body text-(--ink)">
+          {t("pages.contributors.verify.body", {
+            name:
+              getContributorName(selectedContributor) ||
+              t("pages.contributors.thisContributor"),
+          })}
         </p>
-        <Button
-          primary
-          submit
-          isLoading={isLoading}
-          className="self-end"
-          onClick={(e) => {
-            e.preventDefault();
-            if (selectedContributor?.id) {
-              verifyContributor({ id: selectedContributor?.id });
-            }
-          }}
-        >
-          Verify
-        </Button>
+        <footer className="flex flex-wrap justify-end gap-2">
+          <Button onClick={closeModal} disabled={isLoading}>
+            {t("pages.contributors.cancel")}
+          </Button>
+          <Button
+            primary
+            submit
+            isLoading={isLoading}
+            onClick={(e) => {
+              e.preventDefault();
+              if (selectedContributor?.id) {
+                verifyContributor({ id: selectedContributor?.id });
+              }
+            }}
+          >
+            {t("pages.contributors.action.verify")}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

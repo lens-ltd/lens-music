@@ -130,7 +130,7 @@ describe("ReleaseWizardRegions", () => {
     renderRegions();
 
     expect(screen.getByDisplayValue("Titre")).toBeInTheDocument();
-    expect(screen.getAllByLabelText("Release title override")).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^Release title override/)).toHaveLength(1);
   });
 
   it("removes an unticked country's override only on Save", async () => {

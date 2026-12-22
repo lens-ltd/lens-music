@@ -12,9 +12,12 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "./contributorForm";
 
 const AssignContributorManager = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { assignManagerModal, contributor, managersList } = useAppSelector(
     (state) => state.contributor,
   );
@@ -39,24 +42,24 @@ const AssignContributorManager = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      toast.success(data?.message || "Manager assigned");
+      toast.success(data?.message || t("pages.contributors.assign.done"));
       if (contributor?.id) {
         fetchManagers({ id: contributor.id });
       }
       reset();
       closeModal();
     }
-  }, [isSuccess, data, reset, closeModal, contributor?.id, fetchManagers]);
+  }, [isSuccess, data, reset, closeModal, contributor?.id, fetchManagers, t]);
 
   useEffect(() => {
     if (isError) {
       const message =
         (error as { data?: { message?: string } })?.data?.message ||
-        "Failed to assign manager";
+        t("pages.contributors.assign.error");
       toast.error(message);
       reset();
     }
-  }, [isError, error, reset]);
+  }, [isError, error, reset, t]);
 
   const assignedUserIds = useMemo(
     () => new Set(managersList.map((m) => m.userId)),
@@ -70,49 +73,53 @@ const AssignContributorManager = () => {
         .map((user) => ({
           value: user.id,
           label: user.email
-            ? `${user.name || "User"} (${user.email})`
+            ? `${user.name || t("common.user")} (${user.email})`
             : user.name || user.id,
         })),
-    [usersList, assignedUserIds],
+    [usersList, assignedUserIds, t],
   );
 
   return (
     <Modal
       isOpen={assignManagerModal}
       onClose={closeModal}
-      heading="Assign manager"
+      heading={t("pages.contributors.assign.title")}
     >
-      <article className="w-full flex flex-col gap-4">
-        <p className="text-[13px] text-(--muted)">
-          Select a platform user who may manage{" "}
-          <strong>
-            {contributor?.displayName || contributor?.name || "this contributor"}
-          </strong>
-          . They still need the relevant contributor permissions.
+      <article className="flex w-full flex-col gap-5">
+        <p className="type-body text-(--muted)">
+          {t("pages.contributors.assign.body", {
+            name:
+              getContributorName(contributor) ||
+              t("pages.contributors.thisContributor"),
+          })}
         </p>
         <Combobox
-          label="User"
+          label={t("common.user")}
           required
-          placeholder="Select user..."
+          placeholder={t("pages.contributors.assign.userPlaceholder")}
           options={userOptions}
           value={selectedUserId}
           onChange={setSelectedUserId}
           isLoading={usersLoading}
         />
-        <Button
-          primary
-          submit
-          className="self-end"
-          isLoading={isLoading}
-          disabled={!selectedUserId || !contributor?.id}
-          onClick={(e) => {
-            e.preventDefault();
-            if (!contributor?.id || !selectedUserId) return;
-            assignManager({ id: contributor.id, userId: selectedUserId });
-          }}
-        >
-          Assign manager
-        </Button>
+        <footer className="flex flex-wrap justify-end gap-2">
+          <Button onClick={closeModal} disabled={isLoading}>
+            {t("pages.contributors.cancel")}
+          </Button>
+          <Button
+            primary
+            submit
+            isLoading={isLoading}
+            disabled={!selectedUserId || !contributor?.id}
+            onClick={(e) => {
+              e.preventDefault();
+              if (!contributor?.id || !selectedUserId) return;
+              assignManager({ id: contributor.id, userId: selectedUserId });
+            }}
+          >
+            {t("pages.contributors.assign.title")}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

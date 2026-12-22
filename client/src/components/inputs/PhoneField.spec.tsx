@@ -76,7 +76,7 @@ describe('PhoneField', () => {
       screen.getByRole('combobox', { name: 'Country calling code' }),
     ).toHaveTextContent('RW +250');
 
-    await user.type(screen.getByLabelText('Phone number'), '0788123456');
+    await user.type(screen.getByLabelText(/^Phone number/), '0788123456');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(onSubmit).toHaveBeenCalledWith({ phoneNumber: '+250788123456' });
@@ -87,11 +87,11 @@ describe('PhoneField', () => {
     const onSubmit = vi.fn();
     render(<PhoneForm onSubmit={onSubmit} />);
 
-    await user.type(screen.getByLabelText('Phone number'), '078');
+    await user.type(screen.getByLabelText(/^Phone number/), '078');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText(PHONE_INVALID_MESSAGE)).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone number')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/^Phone number/)).toHaveAttribute('aria-invalid', 'true');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -122,6 +122,6 @@ describe('PhoneField', () => {
   it('shows a stored number in national format', () => {
     render(<PhoneForm onSubmit={vi.fn()} defaultValue="+250788123456" />);
 
-    expect(screen.getByLabelText('Phone number')).toHaveValue('0788 123 456');
+    expect(screen.getByLabelText(/^Phone number/)).toHaveValue('0788 123 456');
   });
 });

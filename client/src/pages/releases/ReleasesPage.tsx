@@ -1,5 +1,5 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Table from '@/components/table/Table';
-import { Heading } from '@/components/text/Headings';
 import { useReleaseColumns } from '@/hooks/releases/columns.releases';
 import UserLayout from '@/containers/UserLayout';
 import {
@@ -8,7 +8,9 @@ import {
 import { AppDispatch, RootState } from '@/state/store';
 import { useEffect, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import Select from '@/components/inputs/Select';
+import { ReleaseStatus } from '@/types/models/release.types';
 import Button from '@/components/inputs/Button';
 import { useFetchReleases } from '@/hooks/releases/release.hooks';
 import DeleteRelease from './DeleteRelease';
@@ -18,6 +20,7 @@ import { useI18n } from '@/i18n/i18n';
 
 const ReleasesPage = () => {
   const { t } = useI18n();
+  const navigate = useNavigate();
   // STATE VARIABLES
   const dispatch: AppDispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,14 +61,10 @@ const ReleasesPage = () => {
 
   return (
     <UserLayout>
-      <div className="w-full flex flex-col gap-4">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>{t('nav.releases')}</Heading>
-            <p className="type-meta mt-1">
-              {t('pages.releases.description')}
-            </p>
-          </div>
+      <PageHeader
+        title={t('nav.releases')}
+        description={t('pages.releases.description')}
+        action={
           <Button
             type="button"
             primary
@@ -77,18 +76,28 @@ const ReleasesPage = () => {
           >
             {t('pages.releases.create')}
           </Button>
-        </nav>
-        {hasFilters ? (
-          <aside className="flex flex-col gap-3 rounded-md bg-(--surface) px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="type-meta">
-              {t('pages.releases.filtered')}
-              {filters.status ? ` · ${filters.status.toLowerCase()}` : ''}
-              {filters.digitalReleaseDateFrom && filters.digitalReleaseDateTo
-                ? ` · ${filters.digitalReleaseDateFrom} to ${filters.digitalReleaseDateTo}`
-                : ''}
-            </p>
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full max-w-[220px]" role="group" aria-label={t('table.status')}>
+            <Select
+              placeholder={t('pages.releases.allStatuses')}
+              value={filters.status}
+              options={Object.values(ReleaseStatus).map((status) => ({
+                value: status,
+                label: t(`status.${status.toLowerCase()}`),
+              }))}
+              onChange={(value) => {
+                const next = new URLSearchParams(searchParams);
+                if (value) next.set('status', String(value));
+                else next.delete('status');
+                setSearchParams(next);
+              }}
+            />
+          </div>
+          {hasFilters ? (
             <Button
-              styled={false}
               onClick={(event) => {
                 event.preventDefault();
                 setSearchParams({});
@@ -96,8 +105,8 @@ const ReleasesPage = () => {
             >
               {t('pages.releases.clearFilters')}
             </Button>
-          </aside>
-        ) : null}
+          ) : null}
+        </div>
         <section className="w-full flex flex-col gap-2">
           <Table
             columns={releaseColumns}
@@ -109,6 +118,8 @@ const ReleasesPage = () => {
             setPage={setPage}
             setSize={setSize}
             isLoading={isFetching}
+            rowClickHandler={(release) => navigate(`/releases/${release.id}`)}
+            noDataMessage={t(hasFilters ? 'pages.releases.emptyFiltered' : 'pages.releases.empty')}
           />
         </section>
       </div>

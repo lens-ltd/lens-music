@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/i18n';
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import { useSubmitRelease } from "@/hooks/releases/release.hooks";
@@ -28,6 +29,7 @@ const getMutationErrorMessage = (error: unknown) => {
 };
 
 const SubmitRelease = () => {
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { release, selectedRelease, submitReleaseModal } = useAppSelector(
@@ -71,27 +73,34 @@ const SubmitRelease = () => {
     <Modal
       isOpen={submitReleaseModal}
       onClose={closeModal}
-      heading={`Submit ${activeRelease?.title ?? "release"}`}
-      className="sm:min-w-[540px]"
+      heading={t('pages.releases.submit.heading', { title: activeRelease?.title ?? '' })}
     >
       <article className="flex w-full flex-col gap-4">
-        <p className="text-[13px] text-(--muted)">
-          Submit this validated release for review. Submission will run the
-          release validation checks again before changing its status to review.
+        <p className="type-body text-(--muted)">
+          {t('pages.releases.submit.body')}
         </p>
-        <Button
-          className="self-end"
-          primary
-          isLoading={isLoading}
-          onClick={(event) => {
-            event.preventDefault();
-            if (activeRelease?.id) {
-              submitRelease({ id: activeRelease.id });
-            }
-          }}
-        >
-          Submit for Review
-        </Button>
+        <footer className="flex justify-end gap-2">
+          <Button
+            onClick={(event) => {
+              event.preventDefault();
+              closeModal();
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            primary
+            isLoading={isLoading}
+            onClick={(event) => {
+              event.preventDefault();
+              if (activeRelease?.id) {
+                submitRelease({ id: activeRelease.id });
+              }
+            }}
+          >
+            {t('pages.releases.submit.confirm')}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

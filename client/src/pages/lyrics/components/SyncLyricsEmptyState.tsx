@@ -1,8 +1,8 @@
 import Button from "@/components/inputs/Button";
-import { Heading } from "@/components/text/Headings";
+import SectionCard from "@/components/layout/SectionCard";
 
 type SyncLyricsEmptyStateProps = {
-  title: string;
+  /** One sentence saying what is missing. */
   description: string;
   actionLabel: string;
   onAction?: () => void;
@@ -10,19 +10,15 @@ type SyncLyricsEmptyStateProps = {
 };
 
 const SyncLyricsEmptyState = ({
-  title,
   description,
   actionLabel,
   onAction,
   actionRoute,
 }: SyncLyricsEmptyStateProps) => {
   return (
-    <section className="card-framed p-8 text-center">
-      <Heading className="!text-(--ink)">{title}</Heading>
-      <p className="mt-3 text-[13px] text-(--muted)">
-        {description}
-      </p>
-      <div className="mt-4 flex justify-center">
+    <SectionCard>
+      <div className="flex flex-col items-center gap-4 py-10 text-center">
+        <p className="max-w-[52ch] type-body text-(--muted)">{description}</p>
         <Button
           route={actionRoute}
           onClick={
@@ -37,7 +33,7 @@ const SyncLyricsEmptyState = ({
           {actionLabel}
         </Button>
       </div>
-    </section>
+    </SectionCard>
   );
 };
 

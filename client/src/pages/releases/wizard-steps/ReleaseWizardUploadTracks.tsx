@@ -220,7 +220,7 @@ const ReleaseWizardUploadTracks = ({
           />
         ) : (
           <section className="rounded-(--radius-card) border border-dashed border-(--line-hover) bg-(--surface) p-5 text-center">
-            <p className="text-[13px] text-(--muted) font-normal">
+            <p className="type-body text-(--muted) font-normal">
               No tracks yet.
             </p>
             <Button
