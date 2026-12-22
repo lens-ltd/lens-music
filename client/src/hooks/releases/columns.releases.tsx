@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { setDeleteReleaseModal, setSelectedRelease } from "@/state/features/releaseSlice";
 import { useAppDispatch } from "@/state/hooks";
-import { Release } from "@/types/models/release.types";
+import { Release, isReleaseDeletable, isReleaseEditable } from "@/types/models/release.types";
 import { ColumnDef, Row } from "@tanstack/react-table";
 import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import CustomPopover from "@/components/inputs/CustomPopover";
@@ -55,25 +55,32 @@ export const useReleaseColumns = () => {
       {
         header: t('table.actions'),
         accessorKey: 'actions',
+        // The menu offers only what the release's status allows (LIFE-4).
         cell: ({ row }: { row: Row<Release> }) => {
+          const release = row.original;
+          const editable = isReleaseEditable(release?.status);
           return (
             <CustomPopover trigger={<button type="button" className={ellipsisHClassName} aria-label={t('action.more')}><LuEllipsis className="size-4" aria-hidden="true" /></button>}>
               <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
-                <TableActionButton icon={LuInfo} to={`/releases/${row?.original?.id}`}>
-                  {t('action.viewDetails')}
+                <TableActionButton icon={LuInfo} to={`/releases/${release?.id}`}>
+                  {t(editable ? 'action.viewDetails' : 'action.view')}
                 </TableActionButton>
-                <TableActionButton icon={LuSquarePen} to={`/releases/${row?.original?.id}/wizard`}>
-                  {t('action.resume')}
-                </TableActionButton>
-                <TableActionButton icon={LuTrash2} iconClassName="text-(--danger)" onClick={(e) => {
-                  e.preventDefault();
-                  if (row?.original?.id) {
-                    dispatch(setSelectedRelease(row.original));
-                    dispatch(setDeleteReleaseModal(true));
-                  }
-                }}>
-                  {t('action.delete')}
-                </TableActionButton>
+                {editable && (
+                  <TableActionButton icon={LuSquarePen} to={`/releases/${release?.id}/wizard`}>
+                    {t('action.resume')}
+                  </TableActionButton>
+                )}
+                {isReleaseDeletable(release?.status) && (
+                  <TableActionButton icon={LuTrash2} iconClassName="text-(--danger)" onClick={(e) => {
+                    e.preventDefault();
+                    if (release?.id) {
+                      dispatch(setSelectedRelease(release));
+                      dispatch(setDeleteReleaseModal(true));
+                    }
+                  }}>
+                    {t('action.delete')}
+                  </TableActionButton>
+                )}
               </menu>
             </CustomPopover>
           );

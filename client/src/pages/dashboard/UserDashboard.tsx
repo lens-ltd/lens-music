@@ -31,8 +31,10 @@ const releaseStatusMeta: Record<
   [ReleaseStatus.VALIDATED]: { label: 'Validated' },
   [ReleaseStatus.REVIEW]: { label: 'In review' },
   [ReleaseStatus.APPROVED]: { label: 'Approved' },
+  [ReleaseStatus.DELIVERING]: { label: 'Delivering' },
   [ReleaseStatus.DELIVERED]: { label: 'Delivered' },
   [ReleaseStatus.LIVE]: { label: 'Live' },
+  [ReleaseStatus.TAKEDOWN_REQUESTED]: { label: 'Takedown requested' },
   [ReleaseStatus.TAKENDOWN]: { label: 'Taken down' },
 };
 

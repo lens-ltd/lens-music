@@ -25,6 +25,7 @@ import CreateRolePage from "./pages/roles/CreateRolePage";
 import RoleDetailsPage from "./pages/roles/RoleDetailsPage";
 import EditRolePage from "./pages/roles/EditRolePage";
 import ReleaseWizardPage from "./pages/releases/ReleaseWizardPage";
+import ReleaseDetailsPage from "./pages/releases/ReleaseDetailsPage";
 import ContributorsPage from "./pages/contributors/ContributorsPage";
 import CreateContributorPage from "./pages/contributors/CreateContributorPage";
 import UpdateContributorPage from "./pages/contributors/UpdateContributorPage";
@@ -91,6 +92,11 @@ const routeSeo = {
     title: "Releases",
     description:
       "Track release status, organize catalog delivery, and manage publishing workflows inside Lens Music.",
+  },
+  releaseDetails: {
+    title: "Release",
+    description:
+      "See a release, its tracks and credits, and where it stands at each store.",
   },
   releaseReview: {
     title: "Release Review",
@@ -301,6 +307,10 @@ const Router = () => {
                 <ReleaseReviewDetailPage />,
                 routeSeo.releaseReviewDetail,
               )}
+            />
+            <Route
+              path=":id"
+              element={withSeo(<ReleaseDetailsPage />, routeSeo.releaseDetails)}
             />
             <Route
               path=":id/wizard"
