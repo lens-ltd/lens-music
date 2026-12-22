@@ -1,10 +1,9 @@
-import { InputErrorMessage } from "@/components/feedbacks/ErrorLabels";
 import Button from "@/components/inputs/Button";
-import { BackButton } from "@/components/layout/PageFooter";
-import CustomTooltip from "@/components/inputs/CustomTooltip";
+import { BackButton, PageFooter } from "@/components/layout/PageFooter";
+import PageHeader from "@/components/layout/PageHeader";
+import SectionCard from "@/components/layout/SectionCard";
 import Input from "@/components/inputs/Input";
 import TextArea from "@/components/inputs/TextArea";
-import { Heading, RelaxedHeading } from "@/components/text/Headings";
 import UserLayout from "@/containers/UserLayout";
 import { useValidateLyrics } from "@/hooks/lyrics/lyrics.hooks";
 import { useGetTrack } from "@/hooks/tracks/track.hooks";
@@ -21,8 +20,8 @@ import Combobox from "@/components/inputs/Combobox";
 import { LANGUAGES_LIST } from "@/constants/languages.constants";
 import LyricsGuidelines from "./LyricsGuidelines";
 
-import { LuInfo } from 'react-icons/lu';
-import { iconButtonClassName } from '@/constants/input.constants';
+import { LuBook } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 type CreateLyricsFormValues = {
   trackId: string;
@@ -31,6 +30,7 @@ type CreateLyricsFormValues = {
 };
 
 const CreateLyrics = () => {
+  const { t } = useI18n();
   const dispatch: AppDispatch = useDispatch();
   const { track } = useAppSelector((state) => state.track);
 
@@ -128,160 +128,143 @@ const CreateLyrics = () => {
           .map((line) => ({ text: line.trim() })),
       };
       const response = await createLyrics(payload).unwrap();
-      toast.success("Lyrics created successfully.");
+      toast.success(t("pages.lyrics.create.created"));
       navigate(
         `/lyrics/sync?trackId=${trackIdFromQuery}&lyricsId=${response.data.id}`,
       );
     } catch (error) {
       const errorMessage =
         (error as { data?: { message?: string } })?.data?.message ||
-        "Unable to create lyrics.";
+        t("pages.lyrics.create.error");
       toast.error(errorMessage);
     }
   };
 
   return (
-    <UserLayout variant="card">
-      <main className="flex w-full flex-col gap-5">
-        <header className="rounded-md">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <RelaxedHeading>Lyrics</RelaxedHeading>
-              <Heading type="h3" className="!text-(--ink)">
-                Create lyrics record
-              </Heading>
-              <p className="type-body text-(--muted)">
-                Create a track-linked lyrics record before syncing it against
-                the uploaded primary audio.
-              </p>
-            </div>
-            <CustomTooltip label="Lyrics guidelines">
-              <button
-                type="button"
-                aria-label="Show lyrics guidelines"
-                className={iconButtonClassName}
-                onClick={(event) => {
-                  event.preventDefault();
-                  dispatch(setLyricsGuideLinesModal(true));
-                }}
-              >
-                <LuInfo className="size-4" aria-hidden="true" />
-              </button>
-            </CustomTooltip>
+    <UserLayout
+      breadcrumb={[
+        { label: t("nav.lyrics"), to: "/lyrics" },
+        { label: t("breadcrumb.new") },
+      ]}
+    >
+      <PageHeader
+        title={t("pages.lyrics.add")}
+        description={
+          trackResponse?.data?.title
+            ? t("pages.lyrics.create.descriptionFor", {
+                track: trackResponse.data.title,
+              })
+            : t("pages.lyrics.create.description")
+        }
+        action={
+          <Button
+            icon={LuBook}
+            onClick={(event) => {
+              event.preventDefault();
+              dispatch(setLyricsGuideLinesModal(true));
+            }}
+          >
+            {t("pages.lyrics.guidelines")}
+          </Button>
+        }
+      />
+
+      <form
+        className="flex w-full max-w-[720px] flex-col gap-8"
+        onSubmit={handleSubmit(onSubmit)}
+      >
+        <SectionCard variant="open" title={t("pages.lyrics.create.details")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Controller
+              name="trackId"
+              control={control}
+              rules={{ required: t("pages.lyrics.create.trackRequired") }}
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  required
+                  label={t("pages.lyrics.create.track")}
+                  placeholder={t("pages.lyrics.create.trackPlaceholder")}
+                  readOnly={!!(trackIdFromQuery && track?.id)}
+                  errorMessage={errors.trackId?.message}
+                />
+              )}
+            />
+
+            <Controller
+              name="language"
+              control={control}
+              rules={{ required: t("pages.lyrics.create.languageRequired") }}
+              render={({ field }) => (
+                <Combobox
+                  {...field}
+                  required
+                  label={t("pages.lyrics.language")}
+                  placeholder={t("pages.lyrics.languagePlaceholder")}
+                  options={LANGUAGES_LIST.map((language) => ({
+                    label: language.name,
+                    value: language.code,
+                  }))}
+                  errorMessage={errors.language?.message}
+                />
+              )}
+            />
           </div>
-        </header>
+        </SectionCard>
 
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
-          <section className="rounded-md">
-            <header className="mb-4 space-y-1">
-              <Heading type="h3" className="!text-(--ink)">
-                Record details
-              </Heading>
-              <p className="type-body text-(--muted)">
-                {trackResponse?.data?.title
-                  ? `Creating lyrics for ${trackResponse.data.title}.`
-                  : "Associate the lyrics with a track and add the base text."}
-              </p>
-            </header>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <Controller
-                name="trackId"
-                control={control}
-                rules={{ required: "Track name is required" }}
-                render={({ field }) => (
-                  <label className="flex flex-col gap-1">
-                    <Input
-                      {...field}
-                      label="Track name"
-                      placeholder="Enter track name"
-                      readOnly={!!(trackIdFromQuery && track?.id)}
-                    />
-                    {errors.trackId && (
-                      <InputErrorMessage message={errors.trackId.message} />
-                    )}
-                  </label>
-                )}
+        <SectionCard
+          variant="open"
+          title={t("pages.lyrics.create.content")}
+          description={t("pages.lyrics.create.contentDescription")}
+          action={
+            <Button
+              type="button"
+              size="sm"
+              onClick={(event) => {
+                event.preventDefault();
+                const content = watch("content") || "";
+                if (!content.trim()) {
+                  toast.error(t("pages.lyrics.create.nothingToClean"));
+                  return;
+                }
+                cleanLyrics(content);
+                toast.success(t("pages.lyrics.create.cleaned"));
+              }}
+            >
+              {t("pages.lyrics.create.clean")}
+            </Button>
+          }
+        >
+          <Controller
+            name="content"
+            control={control}
+            rules={{ required: t("pages.lyrics.create.contentRequired") }}
+            render={({ field }) => (
+              <TextArea
+                resize
+                {...field}
+                rows={12}
+                placeholder={t("pages.lyrics.contentPlaceholder")}
+                onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
+                  field.onChange(event);
+                  validateLyrics(event.target.value);
+                }}
+                errorMessage={errors.content?.message}
               />
-
-              <Controller
-                name="language"
-                control={control}
-                rules={{ required: "Language is required" }}
-                render={({ field }) => (
-                  <label className="flex flex-col gap-1">
-                    <Combobox
-                      {...field}
-                      label="Language"
-                      placeholder="Select the language"
-                      options={LANGUAGES_LIST.map((language) => ({
-                        label: language.name,
-                        value: language.code,
-                      }))}
-                    />
-                    {errors.language && (
-                      <InputErrorMessage message={errors.language.message} />
-                    )}
-                  </label>
-                )}
-              />
-            </div>
-
-            <div className="mt-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="pl-0.5 type-body leading-none text-(--ink)">
-                  Lyrics
-                </span>
-                <Button
-                  type="button"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    const content = watch("content") || "";
-                    if (!content.trim()) {
-                      toast.error("No lyrics content to clean.");
-                      return;
-                    }
-                    cleanLyrics(content);
-                    toast.success("Lyrics cleaned.");
-                  }}
-                >
-                  Clean lyrics
-                </Button>
-              </div>
-              <Controller
-                name="content"
-                control={control}
-                rules={{ required: "Lyrics content is required" }}
-                render={({ field }) => (
-                  <label className="flex flex-col gap-1">
-                    <TextArea
-                      resize
-                      {...field}
-                      rows={12}
-                      placeholder="Enter one lyric line per row"
-                      onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
-                        field.onChange(event);
-                        validateLyrics(event.target.value);
-                      }}
-                    />
-                    {errors.content && (
-                      <InputErrorMessage message={errors.content.message} />
-                    )}
-                  </label>
-                )}
-              />
-            </div>
-
-            {validateErrors.length > 0 && (
-              <ul className="mt-4 flex flex-col gap-2 rounded-md bg-(--danger-soft) p-4 type-body text-(--danger)">
-                {validateErrors.map((error, index) => (
-                  <li key={`${error}-${index}`}>{error}</li>
-                ))}
-              </ul>
             )}
-          </section>
+          />
 
-          <footer className="flex items-center justify-between gap-3">
+          {validateErrors.length > 0 && (
+            <ul className="mt-4 flex flex-col gap-2 rounded-md bg-(--danger-soft) p-4 type-body text-(--danger)">
+              {validateErrors.map((error, index) => (
+                <li key={`${error}-${index}`}>{error}</li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <PageFooter
+          back={
             <BackButton
               onClick={(event) => {
                 event.preventDefault();
@@ -289,14 +272,16 @@ const CreateLyrics = () => {
                 navigate(-1);
               }}
             >
-              Cancel
+              {t("pages.lyrics.cancel")}
             </BackButton>
-            <Button primary submit isLoading={isLoading}>
-              Create and sync
+          }
+          actions={
+            <Button primary submit size="lg" isLoading={isLoading}>
+              {t("pages.lyrics.create.submit")}
             </Button>
-          </footer>
-        </form>
-      </main>
+          }
+        />
+      </form>
 
       <LyricsGuidelines />
     </UserLayout>

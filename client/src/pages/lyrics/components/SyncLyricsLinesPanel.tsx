@@ -1,4 +1,7 @@
 import Button from "@/components/inputs/Button";
+import SectionCard from "@/components/layout/SectionCard";
+import { useI18n } from "@/i18n/i18n";
+import { cn } from "@/lib/utils";
 import type { Ref } from "react";
 import type { SyncStateLine } from "@/hooks/lyrics/sync-lyrics.hooks";
 
@@ -25,94 +28,86 @@ const SyncLyricsLinesPanel = ({
   onResetLine,
   onResetPlayhead,
 }: SyncLyricsLinesPanelProps) => {
+  const { t } = useI18n();
   return (
-    <section className="card-framed p-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="type-body font-normal text-(--ink)">
-            Lyrics lines
-          </h2>
-          <p className="type-body text-(--muted)">
-            Use ↑ and ↓ to move between lines, then press Space while the audio
-            is playing to capture a timestamp.
-          </p>
-        </div>
+    <SectionCard
+      title={t("pages.lyrics.sync.lines")}
+      description={t("pages.lyrics.sync.linesDescription")}
+      action={
         <Button
+          size="sm"
           icon={LuRotateCcw}
           onClick={(event) => {
             event.preventDefault();
             onResetPlayhead();
           }}
         >
-          Reset playhead
+          {t("pages.lyrics.sync.resetPlayhead")}
         </Button>
-      </header>
-
+      }
+    >
       <div
         ref={lyricsRef}
-        className="mt-4 flex max-h-[65vh] flex-col gap-3 overflow-y-auto"
+        className="flex max-h-[65vh] flex-col gap-2 overflow-y-auto"
       >
         {syncState.map((line) => {
           const isActive = line.index === currentLineIndex;
           const isSynced = typeof line.time === "number";
 
           return (
-            <section
+            <div
               key={line.index}
-              className={`rounded-md p-3 transition-colors ${
-                isActive
-                  ? "bg-(--signal-soft)"
-                  : "bg-(--surface)"
-              }`}
+              className={cn(
+                "flex flex-wrap items-center justify-between gap-3 rounded-md p-3 transition-colors",
+                isActive ? "bg-(--signal-soft)" : "bg-(--surface)",
+              )}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="text-xs text-(--muted)">
-                    Line {line.index + 1}
-                  </p>
-                  <p
-                    className={`type-body ${isSynced ? "font-normal text-(--ink)" : "text-(--muted)"}`}
-                  >
-                    {line.text || (
-                      <span className="italic text-(--muted)">
-                        Blank line
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-16 text-right text-xs text-(--signal)">
-                    {typeof line.time === "number"
-                      ? `${line.time.toFixed(2)}s`
-                      : "Not synced"}
-                  </span>
-                  <Button
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onSetCurrentLineIndex(line.index);
-                      onSync(line.index);
-                    }}
-                    className="!text-xs"
-                    disabled={!isPlaying}
-                  >
-                    Sync now
-                  </Button>
-                  <Button
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onResetLine(line.index);
-                    }}
-                    className="!text-xs"
-                  >
-                    Clear
-                  </Button>
-                </div>
+              <div className="min-w-0 space-y-1">
+                <p className="type-meta">
+                  {t("pages.lyrics.sync.line", { number: line.index + 1 })}
+                </p>
+                <p
+                  className={cn(
+                    "type-body",
+                    isSynced ? "text-(--ink)" : "text-(--muted)",
+                  )}
+                >
+                  {line.text || t("pages.lyrics.sync.blankLine")}
+                </p>
               </div>
-            </section>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="min-w-16 text-right type-meta">
+                  {typeof line.time === "number"
+                    ? `${line.time.toFixed(2)}s`
+                    : t("pages.lyrics.sync.notSynced")}
+                </span>
+                <Button
+                  size="sm"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onSetCurrentLineIndex(line.index);
+                    onSync(line.index);
+                  }}
+                  disabled={!isPlaying}
+                >
+                  {t("pages.lyrics.sync.syncNow")}
+                </Button>
+                <Button
+                  size="sm"
+                  styled={false}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onResetLine(line.index);
+                  }}
+                >
+                  {t("pages.lyrics.sync.clear")}
+                </Button>
+              </div>
+            </div>
           );
         })}
       </div>
-    </section>
+    </SectionCard>
   );
 };
 

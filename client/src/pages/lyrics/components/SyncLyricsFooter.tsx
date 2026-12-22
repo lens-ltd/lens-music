@@ -1,41 +1,49 @@
 import Button from "@/components/inputs/Button";
-import { BackButton } from "@/components/layout/PageFooter";
-
-import { LuSave } from 'react-icons/lu';
+import { BackButton, PageFooter } from "@/components/layout/PageFooter";
+import { useI18n } from "@/i18n/i18n";
 
 type SyncLyricsFooterProps = {
   isBusy: boolean;
+  /** Without anything to save the page has no primary action. */
+  canSave: boolean;
   onBack: () => void;
   onSave: () => void;
 };
 
 const SyncLyricsFooter = ({
   isBusy,
+  canSave,
   onBack,
   onSave,
 }: SyncLyricsFooterProps) => {
+  const { t } = useI18n();
   return (
-    <footer className="flex w-full items-center justify-between gap-3">
-      <BackButton
-        onClick={(event) => {
-          event.preventDefault();
-          onBack();
-        }}
-      >
-        Back
-      </BackButton>
-      <Button
-        primary
-        icon={LuSave}
-        onClick={(event) => {
-          event.preventDefault();
-          onSave();
-        }}
-        isLoading={isBusy}
-      >
-        Save sync
-      </Button>
-    </footer>
+    <PageFooter
+      back={
+        <BackButton
+          onClick={(event) => {
+            event.preventDefault();
+            onBack();
+          }}
+        >
+          {t("action.back")}
+        </BackButton>
+      }
+      actions={
+        canSave ? (
+          <Button
+            primary
+            onClick={(event) => {
+              event.preventDefault();
+              onSave();
+            }}
+            isLoading={isBusy}
+          >
+            {t("pages.lyrics.sync.save")}
+          </Button>
+        ) : undefined
+      }
+    />
   );
 };
 

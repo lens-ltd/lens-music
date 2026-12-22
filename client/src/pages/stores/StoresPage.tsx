@@ -1,6 +1,6 @@
 import PageHeader from '@/components/layout/PageHeader';
 import { useEffect, useMemo } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import Table from "@/components/table/Table";
 import UserLayout from "@/containers/UserLayout";
 import { PERMISSIONS } from "@/constants/permission.constants";
@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n/i18n';
 
 const StoresPage = () => {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
   const { fetchStores, data, isFetching } = useFetchStores();
   const { storeColumns } = useStoreColumns();
@@ -39,11 +40,11 @@ const StoresPage = () => {
         description={t('pages.stores.description')}
       />
       <div className="flex w-full flex-col gap-4">
-
         <Table
           data={stores}
           columns={storeColumns}
           isLoading={isFetching}
+          rowClickHandler={(store) => navigate(`/stores/${store.id}`)}
           showPagination={stores.length > 10}
           page={0}
           size={Math.max(stores.length, 10)}

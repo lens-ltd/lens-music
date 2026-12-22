@@ -1,6 +1,8 @@
 import Button from "@/components/inputs/Button";
 import Input from "@/components/inputs/Input";
 import Loader from "@/components/inputs/Loader";
+import SectionCard from "@/components/layout/SectionCard";
+import { useI18n } from "@/i18n/i18n";
 import ContributorRoleMultiSelect from "@/components/contributors/ContributorRoleMultiSelect";
 import { Contributor } from "@/types/models/contributor.types";
 import { ContributorRole } from "@/types/models/releaseContributor.types";
@@ -56,6 +58,7 @@ const TrackContributorsPanel = ({
   onUpdateSequence,
   isUpdatingSequence,
 }: TrackContributorsPanelProps) => {
+  const { t } = useI18n();
   const unavailableRoles = trackContributors
     .filter(
       (contributor) => contributor.contributorId === selectedContributorId,
@@ -63,115 +66,104 @@ const TrackContributorsPanel = ({
     .map((contributor) => contributor.role);
 
   return (
-    <section className="card-framed p-5">
-      <header className="space-y-1">
-        <h2 className="type-body font-normal text-(--ink)">
-          Contributors
-        </h2>
-        <p className="type-body text-(--muted)">
-          Select a contributor once, then add every role they have on this
-          track.
-        </p>
-        <p className="type-body text-(--muted) mt-2">
-          Can't find the contributor you're looking for?{" "}
+    <SectionCard
+      variant="open"
+      title={t("pages.tracks.contributors.title")}
+      description={
+        <>
+          {t("pages.tracks.contributors.description")}{" "}
           <ExternalLink href="/contributors/create?redirect=CLOSE_TAB">
-              Create a new contributor
-            </ExternalLink>
-        </p>
-      </header>
-
+            {t("pages.tracks.contributors.create")}
+          </ExternalLink>
+        </>
+      }
+    >
       <form
-        className="w-full flex flex-col gap-4 my-4"
+        className="flex w-full flex-col gap-4"
         onSubmit={(event) => void onAddContributor(event)}
       >
-        <section className="grid w-full gap-4">
-          <label className="flex flex-col gap-2">
-            <span className="pl-0.5 type-body leading-none text-(--ink)">
-              Contributor
-            </span>
-            <search className="relative">
-              <Input
-                value={contributorSearchTerm}
-                onChange={(event) =>
-                  onContributorSearchChange(event.target.value)
-                }
-                placeholder="Search contributors by name, email, phone, or country"
-                prefixIcon={LuSearch}
-              />
-              {contributorSearchTerm?.trim()?.length > 0 && (
-                <aside className="mt-2 animate-in fade-in duration-150 rounded-md bg-(--paper) shadow-(--shadow-menu)">
-                  {isSearchingContributors ? (
-                    <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
-                      <Loader
-                        size="small"
-                        className="text-(--muted)"
-                      />
-                      Searching contributors...
-                    </span>
-                  ) : contributorSearchTerm?.trim()?.length <
-                    MIN_CONTRIBUTOR_SEARCH_CHARS ? (
-                    <p className="px-3 py-2 type-body text-(--muted)">
-                      Type at least {MIN_CONTRIBUTOR_SEARCH_CHARS} characters to
-                      search.
-                    </p>
-                  ) : contributorSearchResults?.length ? (
-                    <ul className="max-h-56 overflow-y-auto py-1">
-                      {contributorSearchResults?.map((contributor) => {
-                        const isSelected =
-                          selectedContributorId === contributor?.id;
-                        return (
-                          <li key={contributor?.id}>
-                            <button
-                              type="button"
-                              onClick={() => onSelectContributor(contributor)}
-                              className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left transition-colors hover:bg-(--surface)`}
-                            >
-                              <p className="flex flex-col items-start">
-                                <span className="type-body text-(--ink)">
-                                  {getContributorSearchName(contributor)}
-                                </span>
-                                <span className="text-xs text-(--muted)">
-                                  {[
-                                    contributor?.email,
-                                    formatPhone(contributor?.phoneNumber),
-                                    contributor?.country,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ") || "No extra details"}
-                                </span>
-                              </p>
-                              {isSelected && (
-                                <LuCheck className="h-3.5 w-3.5 shrink-0 text-(--signal)" />
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    !(isSearchingContributors || selectedContributorId) && (
-                      <p className="px-3 py-2 type-body text-(--muted)">
-                        No contributors found.
-                      </p>
-                    )
-                  )}
-                </aside>
-              )}
-            </search>
-          </label>
-
-          <ContributorRoleMultiSelect
-            value={selectedContributorRoles}
-            unavailableRoles={unavailableRoles}
-            onChange={onSelectRoles}
-            disabled={isSearchingContributors || !selectedContributorId}
+        <search className="relative">
+          <Input
+            required
+            label={t("pages.tracks.contributors.search")}
+            value={contributorSearchTerm}
+            onChange={(event) => onContributorSearchChange(event.target.value)}
+            placeholder={t("pages.tracks.contributors.searchPlaceholder")}
+            prefixIcon={LuSearch}
           />
-        </section>
+          {contributorSearchTerm?.trim()?.length > 0 && (
+            <aside className="mt-2 animate-in fade-in duration-150 rounded-md bg-(--paper) shadow-(--shadow-menu)">
+              {isSearchingContributors ? (
+                <span className="flex items-center gap-2 px-3 py-2 type-body text-(--muted)">
+                  <Loader size="small" className="text-(--muted)" />
+                  {t("pages.tracks.contributors.searching")}
+                </span>
+              ) : contributorSearchTerm?.trim()?.length <
+                MIN_CONTRIBUTOR_SEARCH_CHARS ? (
+                <p className="px-3 py-2 type-body text-(--muted)">
+                  {t("pages.tracks.contributors.minChars", {
+                    count: MIN_CONTRIBUTOR_SEARCH_CHARS,
+                  })}
+                </p>
+              ) : contributorSearchResults?.length ? (
+                <ul className="max-h-56 overflow-y-auto p-1">
+                  {contributorSearchResults?.map((contributor) => {
+                    const isSelected =
+                      selectedContributorId === contributor?.id;
+                    return (
+                      <li key={contributor?.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectContributor(contributor)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-(--surface)"
+                        >
+                          <span className="flex min-w-0 flex-col items-start">
+                            <span className="type-body text-(--ink)">
+                              {getContributorSearchName(contributor)}
+                            </span>
+                            <span className="type-meta [overflow-wrap:anywhere]">
+                              {[
+                                contributor?.email,
+                                formatPhone(contributor?.phoneNumber),
+                                contributor?.country,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") ||
+                                t("pages.tracks.contributors.noDetails")}
+                            </span>
+                          </span>
+                          {isSelected && (
+                            <LuCheck
+                              className="size-4 shrink-0 text-(--ink)"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                !(isSearchingContributors || selectedContributorId) && (
+                  <p className="px-3 py-2 type-body text-(--muted)">
+                    {t("pages.tracks.contributors.noResults")}
+                  </p>
+                )
+              )}
+            </aside>
+          )}
+        </search>
+
+        <ContributorRoleMultiSelect
+          value={selectedContributorRoles}
+          unavailableRoles={unavailableRoles}
+          onChange={onSelectRoles}
+          disabled={isSearchingContributors || !selectedContributorId}
+        />
 
         <Button
           submit
           type="submit"
-          primary
           isLoading={isCreatingContributor}
           disabled={
             isCreatingContributor ||
@@ -180,72 +172,75 @@ const TrackContributorsPanel = ({
           }
           className="w-fit self-end"
         >
-          Add contributor
+          {t("pages.tracks.contributors.add")}
         </Button>
       </form>
 
-      <ul className="mt-4 flex list-none flex-col gap-2 p-0">
-        {trackContributors?.length ? (
-          trackContributors?.map((trackContributor) => (
-            <li
-              key={trackContributor?.id}
-              className="flex items-start justify-between gap-3 rounded-md border border-(--line-soft) p-3"
-            >
-              <section className="flex flex-col gap-0.5">
-                <p className="type-body font-normal text-(--ink)">
-                  {getContributorCreditName(
-                    trackContributor?.contributor,
-                    trackContributor.role,
-                  )}
-                </p>
-                <p className="text-xs text-(--muted)">
-                  {capitalizeString(trackContributor?.role)}
-                </p>
-                {onUpdateSequence ? (
-                  <label className="mt-1 flex items-center gap-2 text-xs text-(--muted)">
-                    <span className="shrink-0">Order</span>
-                    <input
-                      type="number"
-                      min={0}
-                      className="field-chrome h-(--control-sm) min-h-(--control-sm) w-20 px-2"
-                      defaultValue={
-                        trackContributor.sequenceNumber ?? ""
-                      }
-                      disabled={isUpdatingSequence}
-                      onBlur={(e) => {
-                        const v = e.target.value.trim();
-                        const n = v === "" ? undefined : Number(v);
-                        if (n !== undefined && Number.isNaN(n)) return;
-                        void onUpdateSequence(trackContributor.id, n);
-                      }}
-                    />
-                  </label>
-                ) : null}
-              </section>
-              {isDeletingContributor ? (
-                <Loader className="text-(--signal)" />
-              ) : (
-                <button
-                  type="button"
-                  aria-label="Delete"
-                  className={iconButtonDangerClassName}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    void onDeleteContributor(trackContributor?.id ?? "");
-                  }}
-                >
-                  <LuTrash2 className="size-4" aria-hidden="true" />
-                </button>
-              )}
-            </li>
-          ))
-        ) : (
-          <li className="rounded-md bg-(--surface) p-3 type-body text-(--muted)">
-            No contributors added yet.
-          </li>
-        )}
-      </ul>
-    </section>
+      {trackContributors?.length ? (
+        <ul className="mt-4 flex list-none flex-col gap-2 p-0">
+          {trackContributors?.map((trackContributor) => {
+            const creditName = getContributorCreditName(
+              trackContributor?.contributor,
+              trackContributor.role,
+            );
+            return (
+              <li
+                key={trackContributor?.id}
+                className="flex items-start justify-between gap-3 rounded-md bg-(--surface) p-3"
+              >
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <p className="type-body text-(--ink)">{creditName}</p>
+                  <p className="type-meta">
+                    {capitalizeString(trackContributor?.role)}
+                  </p>
+                  {onUpdateSequence ? (
+                    <label className="mt-1 flex items-center gap-2 type-meta">
+                      <span className="shrink-0">
+                        {t("pages.tracks.contributors.order")}
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        className="field-chrome h-(--control-sm) min-h-(--control-sm) w-20 px-2"
+                        defaultValue={trackContributor.sequenceNumber ?? ""}
+                        disabled={isUpdatingSequence}
+                        onBlur={(e) => {
+                          const v = e.target.value.trim();
+                          const n = v === "" ? undefined : Number(v);
+                          if (n !== undefined && Number.isNaN(n)) return;
+                          void onUpdateSequence(trackContributor.id, n);
+                        }}
+                      />
+                    </label>
+                  ) : null}
+                </div>
+                {isDeletingContributor ? (
+                  <Loader className="text-(--muted)" />
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={t("pages.tracks.contributors.remove", {
+                      name: creditName,
+                    })}
+                    className={iconButtonDangerClassName}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      void onDeleteContributor(trackContributor?.id ?? "");
+                    }}
+                  >
+                    <LuTrash2 className="size-4" aria-hidden="true" />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="mt-4 type-body text-(--muted)">
+          {t("pages.tracks.contributors.empty")}
+        </p>
+      )}
+    </SectionCard>
   );
 };
 

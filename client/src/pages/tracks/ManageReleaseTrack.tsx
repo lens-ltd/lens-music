@@ -1,6 +1,11 @@
+import StatusBadge from "@/components/feedbacks/StatusBadge";
 import Button from "@/components/inputs/Button";
-import { BackButton } from "@/components/layout/PageFooter";
+import { BackButton, PageFooter } from "@/components/layout/PageFooter";
+import PageHeader from "@/components/layout/PageHeader";
+import Modal from "@/components/modals/Modal";
+import { PERMISSIONS } from "@/constants/permission.constants";
 import UserLayout from "@/containers/UserLayout";
+import { useCan } from "@/hooks/auth/useCan";
 import { useGetRelease } from "@/hooks/releases/release.hooks";
 import {
   useDeleteTrackAudio,
@@ -15,6 +20,7 @@ import {
   useUpdateTrackContributor,
 } from "@/hooks/tracks/track-contributor.hooks";
 import useTrackAudioUpload from "@/hooks/tracks/useTrackAudioUpload";
+import { useI18n } from "@/i18n/i18n";
 import { useAppSelector } from "@/state/hooks";
 import { ContributorRole } from "@/types/models/releaseContributor.types";
 import { TrackContributor } from "@/types/models/track.types";
@@ -32,12 +38,12 @@ import { toast } from "sonner";
 import { useDeleteLyricsMutation } from "@/state/api/apiMutationSlice";
 import { useLazyFetchContributorsQuery } from "@/state/api/apiQuerySlice";
 import { Contributor } from "@/types/models/contributor.types";
+import TrackAdminSettings from "./components/TrackAdminSettings";
 import TrackAudioPanel from "./components/TrackAudioPanel";
 import TrackContributorsPanel from "./components/TrackContributorsPanel";
 import TrackDetailsForm from "./components/TrackDetailsForm";
-import TrackEditorHeader from "./components/TrackEditorHeader";
 import TrackCopyrightLinesForm from "./components/TrackCopyrightLinesForm";
-import TrackRightsControllersPanel from "./components/TrackRightsControllersPanel";
+import TrackLyricsPanel from "./components/TrackLyricsPanel";
 import {
   defaultFormValues,
   FormValues,
@@ -45,29 +51,14 @@ import {
   MIN_CONTRIBUTOR_SEARCH_CHARS,
   ValidationResult,
 } from "./components/trackForm.helpers";
+import { formatTrackLyricsLabel } from "./components/trackLyrics.helpers";
 import useTrackMetadataAutosave from "./components/useTrackMetadataAutosave";
 import { Lyrics } from "@/types/models/lyrics.types";
-import { RelaxedHeading } from "@/components/text/Headings";
 import { getContributorSearchName } from "@/utils/contributorCredit.helper";
 
-import { LuTrash2 } from 'react-icons/lu';
-import { iconButtonDangerClassName } from '@/constants/input.constants';
-
-const formatTrackLyricsLabel = (lyrics: Lyrics) => {
-  const createdAt = lyrics.createdAt
-    ? new Date(lyrics.createdAt).toLocaleDateString()
-    : "Draft";
-  return `${lyrics.language.toUpperCase()} · ${createdAt}`;
-};
-
-const sortTrackLyricsByNewest = (lyrics: Lyrics[]) =>
-  [...lyrics].sort(
-    (first, second) =>
-      new Date(second.createdAt).getTime() -
-      new Date(first.createdAt).getTime(),
-  );
-
 const ManageReleaseTrack = () => {
+  const { t } = useI18n();
+  const can = useCan();
   const { id, trackId } = useParams();
   const navigate = useNavigate();
   const { control, getValues, reset } = useForm<FormValues>({
@@ -115,6 +106,7 @@ const ManageReleaseTrack = () => {
   const [isContributorSearchPending, setIsContributorSearchPending] =
     useState(false);
   const [uploadFileName, setUploadFileName] = useState("");
+  const [lyricsToDelete, setLyricsToDelete] = useState<Lyrics | null>(null);
   const latestSearchRequestRef = useRef(0);
 
   useEffect(() => {
@@ -176,7 +168,7 @@ const ManageReleaseTrack = () => {
           setContributorSearchResults([]);
           const errorMessage =
             (error as { data?: { message?: string } })?.data?.message ||
-            "Unable to search contributors.";
+            t("pages.tracks.toast.searchError");
           toast.error(errorMessage);
         } finally {
           if (latestSearchRequestRef.current === requestId) {
@@ -191,6 +183,7 @@ const ManageReleaseTrack = () => {
       setIsContributorSearchPending(false);
     };
   }, [
+    t,
     contributorSearchTerm,
     fetchContributors,
     selectedContributorId,
@@ -200,7 +193,13 @@ const ManageReleaseTrack = () => {
   const resetValidationResult = useCallback(() => {
     setValidationResult(null);
   }, []);
-  const { detailStateLabel, persistFieldUpdate, rightsStateLabel } =
+  const handleSaveError = useCallback(
+    (message?: string) => {
+      toast.error(message || t("pages.tracks.toast.saveError"));
+    },
+    [t],
+  );
+  const { detailState, persistFieldUpdate, rightsState } =
     useTrackMetadataAutosave({
       track,
       trackId,
@@ -208,7 +207,7 @@ const ManageReleaseTrack = () => {
       getTrack,
       updateTrack,
       onResetValidationResult: resetValidationResult,
-      onError: toast.error,
+      onError: handleSaveError,
     });
 
   const handleValidateTrack = useCallback(async () => {
@@ -218,16 +217,16 @@ const ManageReleaseTrack = () => {
       setValidationResult(response.data);
 
       if (response.data?.valid) {
-        toast.success("Track validated successfully.");
+        toast.success(t("pages.tracks.toast.validated"));
         navigate(`/releases/${id}/wizard`);
       }
     } catch (error) {
       const errorMessage =
         (error as { data?: { message?: string } })?.data?.message ||
-        "Track validation failed.";
+        t("pages.tracks.toast.validateError");
       toast.error(errorMessage);
     }
-  }, [id, navigate, trackId, validateTrack]);
+  }, [id, navigate, t, trackId, validateTrack]);
 
   const handleAudioUpload = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
@@ -238,18 +237,20 @@ const ManageReleaseTrack = () => {
       try {
         await uploadAudio(trackId, file);
         await getTrack({ id: trackId });
-        toast.success("Audio uploaded successfully.");
+        toast.success(t("pages.tracks.toast.audioUploaded"));
         setTimeout(() => resetUpload(), 3000);
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Unable to upload audio.";
+          error instanceof Error
+            ? error.message
+            : t("pages.tracks.toast.audioUploadError");
         toast.error(errorMessage);
         resetUpload();
       } finally {
         event.target.value = "";
       }
     },
-    [getTrack, resetUpload, resetValidationResult, trackId, uploadAudio],
+    [getTrack, resetUpload, resetValidationResult, t, trackId, uploadAudio],
   );
 
   const handleDeleteAudio = useCallback(
@@ -259,26 +260,26 @@ const ManageReleaseTrack = () => {
       try {
         await deleteTrackAudio({ id: trackId, audioFileId }).unwrap();
         await getTrack({ id: trackId });
-        toast.success("Audio removed successfully.");
+        toast.success(t("pages.tracks.toast.audioRemoved"));
       } catch (error) {
         const errorMessage =
           (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to remove audio.";
+          t("pages.tracks.toast.audioRemoveError");
         toast.error(errorMessage);
       }
     },
-    [deleteTrackAudio, getTrack, resetValidationResult, trackId],
+    [deleteTrackAudio, getTrack, resetValidationResult, t, trackId],
   );
 
   const handleAddContributor = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (!trackId || !selectedContributorId) {
-        toast.error("Select a contributor before adding.");
+        toast.error(t("pages.tracks.toast.selectContributor"));
         return;
       }
       if (selectedContributorRoles.length === 0) {
-        toast.error("Select at least one role before adding.");
+        toast.error(t("pages.tracks.toast.selectRole"));
         return;
       }
       resetValidationResult();
@@ -296,14 +297,19 @@ const ManageReleaseTrack = () => {
         setContributorSearchResults([]);
         const addedCount = response?.data?.createdRoles?.length ?? 0;
         toast.success(
-          addedCount > 0
-            ? `${addedCount} contributor role${addedCount === 1 ? "" : "s"} added.`
-            : "Those contributor roles are already assigned.",
+          addedCount === 0
+            ? t("pages.tracks.toast.rolesExist")
+            : t(
+                addedCount === 1
+                  ? "pages.tracks.toast.roleAdded"
+                  : "pages.tracks.toast.rolesAdded",
+                { count: addedCount },
+              ),
         );
       } catch (error) {
         const errorMessage =
           (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to add contributor.";
+          t("pages.tracks.toast.addContributorError");
         toast.error(errorMessage);
       }
     },
@@ -313,6 +319,7 @@ const ManageReleaseTrack = () => {
       resetValidationResult,
       selectedContributorId,
       selectedContributorRoles,
+      t,
       trackId,
     ],
   );
@@ -361,13 +368,14 @@ const ManageReleaseTrack = () => {
       } catch (error) {
         const errorMessage =
           (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to update order.";
+          t("pages.tracks.toast.orderError");
         toast.error(errorMessage);
       }
     },
     [
       fetchTrackContributors,
       resetValidationResult,
+      t,
       trackContributorsData?.data,
       trackId,
       updateTrackContributor,
@@ -381,11 +389,11 @@ const ManageReleaseTrack = () => {
       try {
         await deleteTrackContributor({ id: trackContributorId }).unwrap();
         await fetchTrackContributors({ trackId });
-        toast.success("Contributor removed successfully.");
+        toast.success(t("pages.tracks.toast.contributorRemoved"));
       } catch (error) {
         const errorMessage =
           (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to remove contributor.";
+          t("pages.tracks.toast.removeContributorError");
         toast.error(errorMessage);
       }
     },
@@ -393,182 +401,135 @@ const ManageReleaseTrack = () => {
       deleteTrackContributor,
       fetchTrackContributors,
       resetValidationResult,
+      t,
       trackId,
     ],
   );
 
-  const handleDeleteLyrics = useCallback(
-    async (lyricsIdToDelete: string) => {
-      if (!trackId) return;
-      if (
-        !window.confirm(
-          "Delete this lyrics record? Timed sync data will be lost.",
-        )
-      ) {
-        return;
-      }
-      resetValidationResult();
-      try {
-        await deleteLyrics({ id: lyricsIdToDelete }).unwrap();
-        await getTrack({ id: trackId });
-        toast.success("Lyrics deleted successfully.");
-      } catch (error) {
-        const errorMessage =
-          (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to delete lyrics.";
-        toast.error(errorMessage);
-      }
-    },
-    [deleteLyrics, getTrack, resetValidationResult, trackId],
-  );
+  const handleDeleteLyrics = useCallback(async () => {
+    if (!trackId || !lyricsToDelete) return;
+    resetValidationResult();
+    try {
+      await deleteLyrics({ id: lyricsToDelete.id }).unwrap();
+      await getTrack({ id: trackId });
+      toast.success(t("pages.tracks.toast.lyricsDeleted"));
+      setLyricsToDelete(null);
+    } catch (error) {
+      const errorMessage =
+        (error as { data?: { message?: string } })?.data?.message ||
+        t("pages.tracks.toast.lyricsDeleteError");
+      toast.error(errorMessage);
+    }
+  }, [deleteLyrics, getTrack, lyricsToDelete, resetValidationResult, t, trackId]);
+
+  const trackTitle = track?.title || t("pages.tracks.editor.fallbackTitle");
+  const lyricsToDeleteLabel = lyricsToDelete
+    ? formatTrackLyricsLabel(lyricsToDelete)
+    : "";
 
   return (
-    <UserLayout>
-      <main className="flex w-full flex-col gap-4">
-        <article className="flex flex-col gap-5">
-          <TrackEditorHeader
-            track={track}
-            release={release}
-            validationResult={validationResult}
-          />
+    <UserLayout
+      breadcrumb={[
+        { label: t("nav.releases"), to: "/releases" },
+        {
+          label: release?.title || t("pages.releaseDetails.fallbackTitle"),
+          to: id ? `/releases/${id}/wizard` : undefined,
+        },
+        { label: trackTitle },
+      ]}
+    >
+      <PageHeader
+        title={trackTitle}
+        description={t("pages.tracks.editor.description")}
+        meta={track?.status ? <StatusBadge status={track.status} /> : undefined}
+      />
 
-          <TrackDetailsForm
+      <div className="flex w-full max-w-[720px] flex-col gap-8">
+        <TrackDetailsForm
+          control={control}
+          saveState={detailState}
+          onPersistField={persistFieldUpdate}
+        />
+
+        <TrackCopyrightLinesForm
+          control={control}
+          saveState={rightsState}
+          onPersistField={persistFieldUpdate}
+        />
+
+        <TrackAudioPanel
+          track={track}
+          isUploadingAudio={isUploadingAudio}
+          isDeletingAudio={isDeletingAudio}
+          uploadProgress={uploadProgress}
+          uploadPhase={uploadPhase}
+          isUploadComplete={isUploadComplete}
+          uploadFileName={uploadFileName}
+          onAudioUpload={handleAudioUpload}
+          onDeleteAudio={handleDeleteAudio}
+          onSyncLyrics={() => {
+            if (!trackId) return;
+            navigate(`/lyrics/sync?trackId=${trackId}`);
+          }}
+        />
+
+        <TrackContributorsPanel
+          contributorSearchTerm={contributorSearchTerm}
+          contributorSearchResults={contributorSearchResults}
+          selectedContributorId={selectedContributorId}
+          selectedContributorRoles={selectedContributorRoles}
+          trackContributors={trackContributorsData?.data ?? []}
+          isSearchingContributors={
+            isContributorSearchPending || isSearchingContributors
+          }
+          isCreatingContributor={isCreatingContributor}
+          isDeletingContributor={isDeletingContributor}
+          onContributorSearchChange={handleContributorSearchChange}
+          onSelectContributor={handleSelectContributor}
+          onSelectRoles={setSelectedContributorRoles}
+          onAddContributor={handleAddContributor}
+          onDeleteContributor={handleDeleteContributor}
+          onUpdateSequence={handleUpdateContributorSequence}
+          isUpdatingSequence={isUpdatingContributorSequence}
+        />
+
+        <TrackLyricsPanel
+          lyrics={track?.lyrics ?? []}
+          isDeleting={isDeletingLyrics}
+          onOpenSync={(lyricsId) => {
+            if (!trackId) return;
+            navigate(`/lyrics/sync?trackId=${trackId}&lyricsId=${lyricsId}`);
+          }}
+          onDelete={setLyricsToDelete}
+        />
+
+        {can(PERMISSIONS.MANAGE_ALL_RELEASES) ? (
+          <TrackAdminSettings
             control={control}
-            stateLabel={detailStateLabel}
+            trackId={trackId}
             onPersistField={persistFieldUpdate}
           />
-
-          <TrackCopyrightLinesForm
-            control={control}
-            stateLabel={rightsStateLabel}
-            onPersistField={persistFieldUpdate}
-          />
-
-          <TrackRightsControllersPanel trackId={trackId} />
-
-          <TrackAudioPanel
-            track={track}
-            isUploadingAudio={isUploadingAudio}
-            isDeletingAudio={isDeletingAudio}
-            uploadProgress={uploadProgress}
-            uploadPhase={uploadPhase}
-            isUploadComplete={isUploadComplete}
-            uploadFileName={uploadFileName}
-            onAudioUpload={handleAudioUpload}
-            onDeleteAudio={handleDeleteAudio}
-            onSyncLyrics={() => {
-              if (!trackId) return;
-              navigate(`/lyrics/sync?trackId=${trackId}`);
-            }}
-          />
-
-          <TrackContributorsPanel
-            contributorSearchTerm={contributorSearchTerm}
-            contributorSearchResults={contributorSearchResults}
-            selectedContributorId={selectedContributorId}
-            selectedContributorRoles={selectedContributorRoles}
-            trackContributors={trackContributorsData?.data ?? []}
-            isSearchingContributors={
-              isContributorSearchPending || isSearchingContributors
-            }
-            isCreatingContributor={isCreatingContributor}
-            isDeletingContributor={isDeletingContributor}
-            onContributorSearchChange={handleContributorSearchChange}
-            onSelectContributor={handleSelectContributor}
-            onSelectRoles={setSelectedContributorRoles}
-            onAddContributor={handleAddContributor}
-            onDeleteContributor={handleDeleteContributor}
-            onUpdateSequence={handleUpdateContributorSequence}
-            isUpdatingSequence={isUpdatingContributorSequence}
-          />
-
-          <section className="card-framed p-5">
-            <header className="space-y-1">
-              <h2 className="type-body font-normal text-(--ink)">
-                Lyrics
-              </h2>
-              <p className="type-body text-(--muted)">
-                Lyrics records linked to this track. Open sync to edit timing,
-                or remove a record here.
-              </p>
-            </header>
-            {track?.lyrics?.length ? (
-              <ul className="mt-3 flex list-none flex-col gap-2 p-0">
-                {sortTrackLyricsByNewest(track.lyrics).map((lyric) => (
-                  <li
-                    key={lyric.id}
-                    className="flex items-center justify-between gap-3 rounded-md bg-(--surface) p-3"
-                  >
-                    <p className="type-body text-(--ink)">
-                      {formatTrackLyricsLabel(lyric)}
-                    </p>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <Button
-                        styled={false}
-                        className="!min-h-0 !px-2 !py-1"
-                        onClick={(event) => {
-                          event.preventDefault();
-                          if (!trackId) return;
-                          navigate(
-                            `/lyrics/sync?trackId=${trackId}&lyricsId=${lyric.id}`,
-                          );
-                        }}
-                      >
-                        Open sync
-                      </Button>
-                      <button
-                        type="button"
-                        aria-label="Delete"
-                        className={iconButtonDangerClassName}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          if (isDeletingLyrics) return;
-                          void handleDeleteLyrics(lyric.id);
-                        }}
-                      >
-                        <LuTrash2 className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 type-body text-(--muted)">
-                No lyrics records yet. Use Sync lyrics (with audio uploaded) or
-                create lyrics from the Lyrics section.
-              </p>
-            )}
-          </section>
-
-          {isUpdatingTrack && (
-            <p className="type-body text-(--muted)">
-              Saving track updates...
-            </p>
-          )}
-        </article>
+        ) : null}
 
         {validationResult && (
           <aside
-            className={`relative rounded-md px-4 py-3 type-body ${
+            className={`rounded-md px-4 py-3 ${
               validationResult.valid
-                ? "bg-(--success-soft) text-(--success)"
-                : "bg-(--danger-soft) text-(--danger)"
+                ? "bg-(--success-soft)"
+                : "bg-(--danger-soft)"
             }`}
             aria-live="polite"
             id="validation-result"
           >
-            <RelaxedHeading className="font-normal text-(--ink)">
+            <p className="type-body text-(--ink)">
               {validationResult.valid
-                ? "Track is complete."
-                : "Track still needs a few required details."}
-            </RelaxedHeading>
+                ? t("pages.tracks.validation.complete")
+                : t("pages.tracks.validation.incomplete")}
+            </p>
             {!validationResult.valid && (
               <ul className="mt-2 list-disc space-y-1 pl-4">
                 {validationResult.errors.map((error) => (
-                  <li
-                    className="type-body text-(--muted)"
-                    key={error}
-                  >
+                  <li className="type-body text-(--ink)" key={error}>
                     {error}
                   </li>
                 ))}
@@ -577,25 +538,68 @@ const ManageReleaseTrack = () => {
           </aside>
         )}
 
-        <footer className="flex w-full items-center justify-between gap-3">
-          <BackButton
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(-1);
-            }}
-          >
-            Back
-          </BackButton>
-          <Button
-            primary
-            submit
-            isLoading={isValidatingTrack}
-            onClick={handleValidateTrack}
-          >
-            Validate and continue
-          </Button>
-        </footer>
-      </main>
+        <PageFooter
+          back={
+            <BackButton
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(-1);
+              }}
+            >
+              {t("action.back")}
+            </BackButton>
+          }
+          actions={
+            <>
+              {isUpdatingTrack && (
+                <p className="type-meta" aria-live="polite">
+                  {t("pages.tracks.save.saving")}
+                </p>
+              )}
+              <Button
+                primary
+                size="lg"
+                isLoading={isValidatingTrack}
+                onClick={() => void handleValidateTrack()}
+              >
+                {t("pages.tracks.editor.validate")}
+              </Button>
+            </>
+          }
+        />
+      </div>
+
+      <Modal
+        isOpen={Boolean(lyricsToDelete)}
+        onClose={() => setLyricsToDelete(null)}
+        heading={t("pages.tracks.lyrics.deleteTitle", {
+          name: lyricsToDeleteLabel,
+        })}
+      >
+        <div className="flex flex-col gap-5">
+          <p className="type-body text-(--muted)">
+            {t("pages.tracks.lyrics.deleteBody", { name: lyricsToDeleteLabel })}
+          </p>
+          <footer className="flex flex-col gap-2">
+            <Button
+              danger
+              size="lg"
+              className="w-full"
+              isLoading={isDeletingLyrics}
+              onClick={() => void handleDeleteLyrics()}
+            >
+              {t("pages.tracks.lyrics.deleteConfirm")}
+            </Button>
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => setLyricsToDelete(null)}
+            >
+              {t("pages.tracks.cancel")}
+            </Button>
+          </footer>
+        </div>
+      </Modal>
     </UserLayout>
   );
 };

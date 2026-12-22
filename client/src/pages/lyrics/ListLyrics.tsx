@@ -1,4 +1,5 @@
 import PageHeader from '@/components/layout/PageHeader';
+import SectionCard from '@/components/layout/SectionCard';
 import Button from '@/components/inputs/Button';
 import UserLayout from '@/containers/UserLayout';
 
@@ -18,8 +19,14 @@ const ListLyrics = () => {
           </Button>
         }
       />
-      <div className="flex w-full flex-col gap-4">
-      </div>
+      <SectionCard>
+        <div className="flex flex-col items-center gap-4 py-10 text-center">
+          <p className="max-w-[52ch] type-body text-(--muted)">
+            {t('pages.lyrics.empty')}
+          </p>
+          <Button route="/releases">{t('pages.lyrics.emptyAction')}</Button>
+        </div>
+      </SectionCard>
     </UserLayout>
   );
 };

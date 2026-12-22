@@ -1,7 +1,8 @@
 import Button from "@/components/inputs/Button";
 import Combobox from "@/components/inputs/Combobox";
+import SectionCard from "@/components/layout/SectionCard";
 import type { SyncStateLine } from "@/hooks/lyrics/sync-lyrics.hooks";
-import { Link } from "react-router-dom";
+import { useI18n } from "@/i18n/i18n";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Lyrics } from "@/types/models/lyrics.types";
 
@@ -38,22 +39,17 @@ const SyncLyricsSidebar = ({
   formatSyncLabel,
   syncState,
 }: SyncLyricsSidebarProps) => {
+  const { t } = useI18n();
   return (
     <aside className="flex flex-col gap-4">
-      <section className="card-framed p-5">
-        <header className="space-y-1">
-          <h2 className="type-body font-normal text-(--ink)">
-            Record selection
-          </h2>
-          <p className="type-body text-(--muted)">
-            Multiple lyrics records can exist per track. Saving overwrites the
-            currently selected record.
-          </p>
-        </header>
-
-        <label className="mt-4 flex flex-col gap-2">
+      <SectionCard
+        title={t("pages.lyrics.sync.version")}
+        description={t("pages.lyrics.sync.versionDescription")}
+      >
+        <div className="flex flex-col gap-4">
           <Combobox
-            label="Lyrics record"
+            label={t("pages.lyrics.sync.versionLabel")}
+            required
             options={lyricsRecords.map((lyrics) => ({
               label: formatSyncLabel(lyrics),
               value: lyrics.id,
@@ -62,70 +58,66 @@ const SyncLyricsSidebar = ({
             onChange={onSelectLyrics}
             readOnly={lyricsRecords.length === 0}
           />
-        </label>
-
-        {lyricsRecords.length > 0 && selectedLyricsId ? (
-          <div className="mt-3">
+          <Combobox
+            label={t("pages.lyrics.language")}
+            required
+            options={languageOptions}
+            value={editorLanguage}
+            onChange={onChangeLanguage}
+            placeholder={t("pages.lyrics.languagePlaceholder")}
+          />
+          {lyricsRecords.length > 0 && selectedLyricsId ? (
             <Button
-              danger
+              styled={false}
               icon={LuTrash2}
+              className="self-start text-(--danger) hover:text-(--danger)"
               onClick={(event) => {
                 event.preventDefault();
                 onDeleteLyrics();
               }}
             >
-              Delete lyrics record
+              {t("pages.lyrics.sync.delete")}
             </Button>
-          </div>
-        ) : null}
-
-        <div className="mt-4">
-          <Combobox
-            label="Language"
-            options={languageOptions}
-            value={editorLanguage}
-            onChange={onChangeLanguage}
-            placeholder="Select language..."
-          />
+          ) : null}
         </div>
-      </section>
+      </SectionCard>
 
-      <section className="card-framed p-5">
-        <header className="space-y-1">
-          <h2 className="type-body font-normal text-(--ink)">
-            Lyrics editor
-          </h2>
-          <p className="type-body text-(--muted)">
-            Update the plain lyric lines here before syncing timestamps.
-          </p>
-        </header>
-
+      <SectionCard
+        title={t("pages.lyrics.sync.editor")}
+        description={t("pages.lyrics.sync.editorDescription")}
+        action={
+          <Button
+            size="sm"
+            styled={false}
+            icon={LuBook}
+            onClick={(event) => {
+              event.preventDefault();
+              onOpenGuidelines();
+            }}
+          >
+            {t("pages.lyrics.guidelines")}
+          </Button>
+        }
+      >
         <textarea
           value={plainTextLyrics}
           onChange={(event) => onChangePlainTextLyrics(event.target.value)}
           onKeyDown={onEditorKeyDown}
           rows={18}
-          className="field-chrome mt-4 h-auto py-2"
-          placeholder="Enter one lyric line per row"
+          aria-label={t("pages.lyrics.sync.editor")}
+          className="field-chrome h-auto py-2"
+          placeholder={t("pages.lyrics.contentPlaceholder")}
         />
 
-        <p className="mt-3 type-body text-(--muted)">
-          {syncState.length} editor line{syncState.length === 1 ? "" : "s"} ready
-          for syncing.
+        <p className="mt-3 type-meta">
+          {t(
+            syncState.length === 1
+              ? "pages.lyrics.sync.lineCount"
+              : "pages.lyrics.sync.lineCountPlural",
+            { count: syncState.length },
+          )}
         </p>
-      </section>
-
-      <Link
-        to="#"
-        onClick={(event) => {
-          event.preventDefault();
-          onOpenGuidelines();
-        }}
-        className="self-start type-body text-(--signal) hover:underline underline-offset-2"
-      >
-        <LuBook className="mr-1.5" />
-        View lyrics guidelines
-      </Link>
+      </SectionCard>
     </aside>
   );
 };

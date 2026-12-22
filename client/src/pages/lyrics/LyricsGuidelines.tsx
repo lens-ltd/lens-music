@@ -6,8 +6,10 @@ import ReactMarkdown from 'react-markdown';
 import { lyricsGuidelines } from '@/constants/lyrics.constants';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import { useI18n } from '@/i18n/i18n';
 
 const LyricsGuidelines = () => {
+  const { t } = useI18n();
   // STATE VARIABLES
   const dispatch: AppDispatch = useDispatch();
   const { lyricsGuideLinesModal } = useSelector(
@@ -18,8 +20,8 @@ const LyricsGuidelines = () => {
     <Modal
       isOpen={lyricsGuideLinesModal}
       onClose={() => dispatch(setLyricsGuideLinesModal(false))}
-      heading="Lyrics guidelines"
-      className="min-w-[60vw]"
+      heading={t('pages.lyrics.guidelines')}
+      className="max-w-[720px]"
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}

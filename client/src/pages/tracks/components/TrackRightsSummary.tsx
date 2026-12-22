@@ -1,5 +1,6 @@
-import Input from "@/components/inputs/Input";
-import DashboardSection from "@/pages/dashboard/components/DashboardSection";
+import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
+import SectionCard from "@/components/layout/SectionCard";
+import { useI18n } from "@/i18n/i18n";
 import { Track } from "@/types/models/track.types";
 
 interface TrackRightsSummaryProps {
@@ -7,35 +8,40 @@ interface TrackRightsSummaryProps {
 }
 
 const TrackRightsSummary = ({ track }: TrackRightsSummaryProps) => {
+  const { t } = useI18n();
+
   if (!track) return null;
 
+  const line = (year?: number | null, owner?: string | null) =>
+    [year, owner].filter(Boolean).join(" ") || undefined;
+  const yesNo = (value?: boolean) =>
+    value ? t("pages.tracks.summary.yes") : t("pages.tracks.summary.no");
+
   return (
-    <DashboardSection title="Copyright lines" label="Copyright">
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Input label="C-Line Year" value={track.cLineYear ?? "—"} readOnly />
-        <Input label="C-Line Owner" value={track.cLineOwner || "—"} readOnly />
-        <Input label="P-Line Year" value={track.pLineYear ?? "—"} readOnly />
-        <Input label="P-Line Owner" value={track.pLineOwner || "—"} readOnly />
-      </section>
-      <ul className="mt-4 flex list-none flex-wrap gap-4 p-0">
-        <li>
-          <Input
-            type="checkbox"
-            label="Bonus track"
-            checked={track.isBonusTrack}
-            readOnly
-          />
-        </li>
-        <li>
-          <Input
-            type="checkbox"
-            label="Hidden track"
-            checked={track.isHiddenTrack}
-            readOnly
-          />
-        </li>
-      </ul>
-    </DashboardSection>
+    <SectionCard title={t("pages.tracks.copyright.title")}>
+      <KeyValueList>
+        <KeyValuePair
+          keyText="cLine"
+          label={t("pages.tracks.summary.cLine")}
+          valueText={line(track.cLineYear, track.cLineOwner)}
+        />
+        <KeyValuePair
+          keyText="pLine"
+          label={t("pages.tracks.summary.pLine")}
+          valueText={line(track.pLineYear, track.pLineOwner)}
+        />
+        <KeyValuePair
+          keyText="isBonusTrack"
+          label={t("pages.tracks.field.bonusTrack")}
+          valueText={yesNo(track.isBonusTrack)}
+        />
+        <KeyValuePair
+          keyText="isHiddenTrack"
+          label={t("pages.tracks.field.hiddenTrack")}
+          valueText={yesNo(track.isHiddenTrack)}
+        />
+      </KeyValueList>
+    </SectionCard>
   );
 };
 

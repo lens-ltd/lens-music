@@ -10,8 +10,10 @@ import { COUNTRIES_LIST } from "@/constants/countries.constants";
 import Input from "@/components/inputs/Input";
 import Button from "@/components/inputs/Button";
 import { useNavigate } from "react-router-dom";
+import { useI18n } from "@/i18n/i18n";
 
 const CreateReleaseTrack = () => {
+  const { t } = useI18n();
   // STATE
   const dispatch = useAppDispatch();
   const { createReleaseTrackModal } = useAppSelector((state) => state.track);
@@ -99,39 +101,46 @@ const CreateReleaseTrack = () => {
 
   return (
     <Modal
-      heading={`Add track to ${release?.title}`}
+      heading={
+        release?.title
+          ? t("pages.tracks.create.titleFor", { release: release.title })
+          : t("pages.tracks.create.title")
+      }
       isOpen={createReleaseTrackModal}
       onClose={closeModal}
     >
-      <form className="w-full flex flex-col gap-4" onSubmit={onSubmit}>
-        <fieldset className="w-full grid grid-cols-2 gap-5 justify-between">
-          <Controller
-            name="title"
-            control={control}
-            render={({ field }) => (
-              <Input
-                {...field}
-                placeholder="Enter track title"
-                label="Title"
-                required
-              />
-            )}
-          />
-          <Controller
-            name="titleVersion"
-            control={control}
-            render={({ field }) => (
-              <Input
-                {...field}
-                placeholder="Enter track title version"
-                label="Title Version (Optional)"
-              />
-            )}
-          />
-        </fieldset>
-        <Button primary submit isLoading={isLoading} className="self-end">
-          Continue
-        </Button>
+      <form className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
+        <Controller
+          name="title"
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              placeholder={t("pages.tracks.field.titlePlaceholder")}
+              label={t("pages.tracks.field.title")}
+              required
+            />
+          )}
+        />
+        <Controller
+          name="titleVersion"
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              placeholder={t("pages.tracks.field.titleVersionPlaceholder")}
+              label={t("pages.tracks.field.titleVersion")}
+            />
+          )}
+        />
+        <footer className="flex flex-col gap-2 pt-2">
+          <Button primary submit size="lg" className="w-full" isLoading={isLoading}>
+            {t("pages.tracks.create.submit")}
+          </Button>
+          <Button type="button" className="w-full" onClick={closeModal}>
+            {t("pages.tracks.cancel")}
+          </Button>
+        </footer>
       </form>
     </Modal>
   );

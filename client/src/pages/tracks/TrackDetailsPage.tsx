@@ -1,13 +1,12 @@
 import { useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { motion } from "framer-motion";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
+import { useParams } from "react-router-dom";
+import StatusBadge from "@/components/feedbacks/StatusBadge";
+import PageHeader from "@/components/layout/PageHeader";
 import UserLayout from "@/containers/UserLayout";
 import { useGetRelease } from "@/hooks/releases/release.hooks";
 import { useGetTrack } from "@/hooks/tracks/track.hooks";
+import { useI18n } from "@/i18n/i18n";
 import { useAppSelector } from "@/state/hooks";
-import { getStatusBackgroundColor } from "@/utils/strings.helper";
-import { capitalizeString } from "@/utils/strings.helper";
 import TrackDetailsSummary from "./components/TrackDetailsSummary";
 import TrackRightsSummary from "./components/TrackRightsSummary";
 import TrackAudioSummary from "./components/TrackAudioSummary";
@@ -15,8 +14,8 @@ import TrackContributorsSummary from "./components/TrackContributorsSummary";
 import TrackLyricsSummary from "./components/TrackLyricsSummary";
 
 const TrackDetailsPage = () => {
+  const { t } = useI18n();
   const { id, trackId } = useParams<{ id: string; trackId: string }>();
-  const navigate = useNavigate();
   const { getTrack } = useGetTrack();
   const { getRelease } = useGetRelease();
   const { track } = useAppSelector((state) => state.track);
@@ -27,98 +26,37 @@ const TrackDetailsPage = () => {
     if (id) getRelease({ id });
   }, [getTrack, getRelease, id, trackId]);
 
+  const trackTitle = track?.title || t("pages.tracks.editor.fallbackTitle");
+
   return (
-    <UserLayout variant="card">
-      <main className="flex w-full flex-col gap-4">
-        <motion.header
-          className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
-        >
-          <section className="space-y-1">
-            <p className="text-xs text-(--muted)">
-              Track details
-            </p>
-            <h1
-              className="type-page-title leading-tight text-(--ink)"
-            >
-              {track?.title || "Loading..."}
-            </h1>
-            {release?.title && (
-              <p className="type-body text-(--muted)">
-                {release.title}
-              </p>
-            )}
-          </section>
-          {track?.status && (
-            <span className={getStatusBackgroundColor(track.status)}>
-              {capitalizeString(track.status)}
-            </span>
-          )}
-        </motion.header>
+    <UserLayout
+      breadcrumb={[
+        { label: t("nav.releases"), to: "/releases" },
+        {
+          label: release?.title || t("pages.releaseDetails.fallbackTitle"),
+          to: id ? `/releases/${id}/wizard` : undefined,
+        },
+        { label: trackTitle },
+      ]}
+    >
+      <PageHeader
+        title={trackTitle}
+        isLoading={!track}
+        description={release?.title}
+        meta={track?.status ? <StatusBadge status={track.status} /> : undefined}
+      />
 
-        <article className="flex flex-col gap-4">
-          <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05, duration: 0.35, ease: "easeOut" }}
-          >
-            <TrackDetailsSummary track={track} />
-          </motion.section>
-
-          <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1, duration: 0.35, ease: "easeOut" }}
-          >
-            <TrackRightsSummary track={track} />
-          </motion.section>
-
-          <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.35, ease: "easeOut" }}
-          >
-            <TrackAudioSummary track={track} />
-          </motion.section>
-
-          {trackId && (
-            <motion.section
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.35, ease: "easeOut" }}
-            >
-              <TrackContributorsSummary trackId={trackId} />
-            </motion.section>
-          )}
-
-          <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.35, ease: "easeOut" }}
-          >
-            <TrackLyricsSummary track={track} />
-          </motion.section>
-        </article>
-
-        <PageFooter
-          back={
-            <BackButton
-              onClick={(event) => {
-                event.preventDefault();
-                if (id) {
-                  navigate(`/releases/${id}/wizard`);
-                } else {
-                  navigate(-1);
-                }
-              }}
-            >
-              Back to release
-            </BackButton>
-          }
-        />
-      </main>
+      <div className="grid w-full gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <TrackDetailsSummary track={track} />
+          <TrackRightsSummary track={track} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <TrackAudioSummary track={track} />
+          {trackId && <TrackContributorsSummary trackId={trackId} />}
+          <TrackLyricsSummary track={track} />
+        </div>
+      </div>
     </UserLayout>
   );
 };

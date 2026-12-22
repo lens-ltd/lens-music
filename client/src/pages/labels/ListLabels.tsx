@@ -2,11 +2,10 @@ import PageHeader from '@/components/layout/PageHeader';
 import Combobox from '@/components/inputs/Combobox';
 import Button from '@/components/inputs/Button';
 import Input from '@/components/inputs/Input';
-import Loader from '@/components/inputs/Loader';
 import Modal from '@/components/modals/Modal';
 import Table from '@/components/table/Table';
 import { COUNTRIES_LIST } from '@/constants/countries.constants';
-import { labelColumns } from '@/constants/label.constants';
+import { PERMISSIONS } from '@/constants/permission.constants';
 import UserLayout from '@/containers/UserLayout';
 import {
   useCreateLabelMutation,
@@ -22,13 +21,15 @@ import {
 } from '@/state/features/labelSlice';
 import { AppDispatch, RootState } from '@/state/store';
 import { Label } from '@/types/models/label.types';
-import { Row } from '@tanstack/react-table';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { ErrorResponse } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { LuPlus, LuSquarePen } from 'react-icons/lu';
+import { LuPlus } from 'react-icons/lu';
+import { useCan } from '@/hooks/auth/useCan';
+import { useLabelColumns } from '@/hooks/labels/columns.labels';
+import { useI18n } from '@/i18n/i18n';
 
 type LabelFormState = {
   name: string;
@@ -47,6 +48,10 @@ const EMPTY_FORM: LabelFormState = {
 };
 
 const ListLabels = () => {
+  const { t } = useI18n();
+  const can = useCan();
+  // The delivery identifier is an operations field; everyone else keeps the saved value.
+  const canEditDeliveryId = can(PERMISSIONS.MANAGE_ALL_RELEASES);
   // STATE VARIABLES
   const dispatch: AppDispatch = useDispatch();
   const { labelsList, page, size, totalCount, totalPages } = useSelector(
@@ -80,7 +85,7 @@ const ListLabels = () => {
     if (labelsIsError) {
       const errorResponse =
         (labelsError as ErrorResponse)?.data?.message ||
-        'An error occurred while fetching labels';
+        t('pages.labels.loadError');
       toast.error(errorResponse);
     }
     if (labelsIsSuccess) {
@@ -88,7 +93,7 @@ const ListLabels = () => {
       dispatch(setLabelTotalCount(labelsData?.data?.totalCount));
       dispatch(setLabelTotalPages(labelsData?.data?.totalPages));
     }
-  }, [labelsIsError, labelsIsSuccess, labelsError, labelsData, dispatch]);
+  }, [labelsIsError, labelsIsSuccess, labelsError, labelsData, dispatch, t]);
 
   const countryOptions = useMemo(
     () =>
@@ -105,7 +110,7 @@ const ListLabels = () => {
     setIsLabelModalOpen(true);
   };
 
-  const openEditModal = (label: Label) => {
+  const openEditModal = useCallback((label: Label) => {
     setEditingLabel(label);
     setFormState({
       name: label.name || '',
@@ -115,7 +120,7 @@ const ListLabels = () => {
       ddexPartyId: label.ddexPartyId || '',
     });
     setIsLabelModalOpen(true);
-  };
+  }, []);
 
   const closeModal = () => {
     setEditingLabel(null);
@@ -129,7 +134,7 @@ const ListLabels = () => {
 
   const handleSaveLabel = async () => {
     if (!formState.name.trim()) {
-      toast.error('Label name is required.');
+      toast.error(t('pages.labels.nameRequired'));
       return;
     }
 
@@ -147,10 +152,10 @@ const ListLabels = () => {
           id: editingLabel.id,
           body,
         }).unwrap();
-        toast.success('Label updated successfully.');
+        toast.success(t('pages.labels.updated'));
       } else {
         await createLabel(body).unwrap();
-        toast.success('Label created successfully.');
+        toast.success(t('pages.labels.created'));
       }
 
       await refreshLabels();
@@ -158,100 +163,76 @@ const ListLabels = () => {
     } catch (error) {
       const message =
         (error as { data?: { message?: string } })?.data?.message ||
-        'Unable to save label.';
+        t('pages.labels.saveError');
       toast.error(message);
     }
   };
 
-  // LABEL EXTENDED COLUMNS
-  const labelExtendedColumns = [
-    ...labelColumns,
-    {
-      header: 'Actions',
-      accessorKey: 'actions',
-      cell: ({ row }: { row: Row<Label> }) => {
-        return (
-          <button
-            type="button"
-            className="inline-flex items-center gap-2 rounded-full bg-(--signal) px-3 py-1.5 text-xs text-white transition-all duration-200 hover:scale-[1.01]"
-            onClick={(e) => {
-              e.preventDefault();
-              openEditModal(row.original);
-            }}
-          >
-            <LuSquarePen />
-            Edit
-          </button>
-        );
-      },
-    },
-  ];
+  const { labelColumns } = useLabelColumns({ onEdit: openEditModal });
+
+  const setField =
+    (field: keyof LabelFormState) =>
+    (event: { target: { value: string } }) =>
+      setFormState((current) => ({ ...current, [field]: event.target.value }));
 
   return (
     <UserLayout>
       <PageHeader
-        title="Labels"
-        description="Imprints attached to your releases."
+        title={t('nav.labels')}
+        description={t('pages.labels.description')}
         action={
           <Button primary icon={LuPlus} onClick={openCreateModal}>
-            Create label
+            {t('pages.labels.create')}
           </Button>
         }
       />
       <div className="flex w-full flex-col gap-4">
-        <section className="w-full flex flex-col gap-2">
-          {labelsIsFetching ? (
-            <figure className="w-full flex items-center justify-center min-h-[30vh]">
-              <Loader className="text-(--signal)" />
-            </figure>
-          ) : (
-            <Table
-              columns={labelExtendedColumns}
-              data={labelsList}
-              page={page}
-              size={size}
-              totalCount={totalCount}
-              totalPages={totalPages}
-              setPage={setLabelPage}
-              setSize={setLabelSize}
-            />
-          )}
-        </section>
+        <Table
+          columns={labelColumns}
+          data={labelsList}
+          isLoading={labelsIsFetching}
+          page={page}
+          size={size}
+          totalCount={totalCount}
+          totalPages={totalPages}
+          setPage={setLabelPage}
+          setSize={setLabelSize}
+          noDataMessage={t('pages.labels.empty')}
+        />
       </div>
 
       <Modal
         isOpen={isLabelModalOpen}
         onClose={closeModal}
-        heading={editingLabel ? 'Edit label' : 'Create label'}
-        className="min-w-[min(720px,92vw)]"
+        heading={
+          editingLabel
+            ? t('pages.labels.editTitle', { name: editingLabel.name })
+            : t('pages.labels.create')
+        }
       >
-        <section className="flex flex-col gap-4 p-1">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSaveLabel();
+          }}
+        >
           <Input
-            label="Label name"
+            label={t('pages.labels.name')}
             value={formState.name}
-            onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                name: event.target.value,
-              }))
-            }
+            onChange={setField('name')}
             required
-            placeholder="Enter label name"
+            placeholder={t('pages.labels.namePlaceholder')}
           />
           <Input
-            label="Email"
+            label={t('table.email')}
             type="email"
             value={formState.email}
-            onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                email: event.target.value,
-              }))
-            }
-            placeholder="label@example.com"
+            onChange={setField('email')}
+            placeholder={t('pages.labels.emailPlaceholder')}
           />
           <Combobox
-            label="Country"
+            label={t('pages.labels.country')}
             options={countryOptions}
             value={formState.country}
             onChange={(value) =>
@@ -260,45 +241,37 @@ const ListLabels = () => {
                 country: value,
               }))
             }
-            placeholder="Select country"
+            placeholder={t('pages.labels.countryPlaceholder')}
           />
           <Input
-            label="DDEX Party ID"
-            value={formState.ddexPartyId}
-            onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                ddexPartyId: event.target.value,
-              }))
-            }
-            placeholder="Optional DDEX party identifier"
-          />
-          <Input
-            label="Description"
+            label={t('table.description')}
             value={formState.description}
-            onChange={(event) =>
-              setFormState((current) => ({
-                ...current,
-                description: event.target.value,
-              }))
-            }
-            placeholder="Optional label description"
+            onChange={setField('description')}
+            placeholder={t('pages.labels.descriptionPlaceholder')}
           />
+          {canEditDeliveryId ? (
+            <Input
+              label={t('pages.labels.partyId')}
+              value={formState.ddexPartyId}
+              onChange={setField('ddexPartyId')}
+            />
+          ) : null}
 
-          <footer className="flex items-center justify-between gap-3 pt-2">
-            <Button type="button" onClick={closeModal}>
-              Cancel
-            </Button>
+          <footer className="flex flex-col gap-2 pt-2">
             <Button
-              type="button"
+              submit
               primary
-              onClick={() => void handleSaveLabel()}
+              size="lg"
+              className="w-full"
               isLoading={isCreatingLabel || isUpdatingLabel}
             >
-              Save
+              {editingLabel ? t('pages.labels.save') : t('pages.labels.create')}
+            </Button>
+            <Button type="button" className="w-full" onClick={closeModal}>
+              {t('pages.labels.cancel')}
             </Button>
           </footer>
-        </section>
+        </form>
       </Modal>
     </UserLayout>
   );

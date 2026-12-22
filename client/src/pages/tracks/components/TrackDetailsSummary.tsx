@@ -1,58 +1,109 @@
-import Input from "@/components/inputs/Input";
-import DashboardSection from "@/pages/dashboard/components/DashboardSection";
+import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
+import SectionCard from "@/components/layout/SectionCard";
+import { LANGUAGES_LIST } from "@/constants/languages.constants";
+import { PERMISSIONS } from "@/constants/permission.constants";
+import { useCan } from "@/hooks/auth/useCan";
+import { useI18n } from "@/i18n/i18n";
 import { Track } from "@/types/models/track.types";
 import { capitalizeString } from "@/utils/strings.helper";
+import { formatDuration } from "./trackForm.helpers";
 
 interface TrackDetailsSummaryProps {
   track?: Track;
 }
 
 const TrackDetailsSummary = ({ track }: TrackDetailsSummaryProps) => {
+  const { t } = useI18n();
+  const can = useCan();
+
   if (!track) return null;
 
+  const languageName =
+    LANGUAGES_LIST.find((language) => language.code === track.primaryLanguage)
+      ?.name ?? track.primaryLanguage;
+
   return (
-    <DashboardSection title="Track Details" label="Metadata">
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Input label="Title" value={track.title || "—"} readOnly />
-        <Input label="Title Version" value={track.titleVersion || "—"} readOnly />
-        <Input label="ISRC" value={track.isrc || "—"} readOnly />
-        <Input label="ISWC" value={track.iswc || "—"} readOnly />
-        <Input label="Disc Number" value={track.discNumber ?? "—"} readOnly />
-        <Input label="Track Number" value={track.trackNumber ?? "—"} readOnly />
-        <Input label="BPM" value={track.bpm || "—"} readOnly />
-        <Input label="Musical Key" value={track.musicalKey || "—"} readOnly />
-        <Input
-          label="Parental Advisory"
-          value={capitalizeString(track.parentalAdvisory) || "—"}
-          readOnly
+    <SectionCard title={t("pages.tracks.details.title")}>
+      <KeyValueList>
+        <KeyValuePair
+          keyText="title"
+          label={t("pages.tracks.field.title")}
+          valueText={track.title}
         />
-        <Input
-          label="Primary Language"
-          value={track.primaryLanguage?.toUpperCase() || "—"}
-          readOnly
+        <KeyValuePair
+          keyText="titleVersion"
+          label={t("pages.tracks.field.titleVersion")}
+          valueText={track.titleVersion}
         />
-        <Input
-          label="Preview Start (ms)"
-          value={track.previewStartMs ?? "—"}
-          readOnly
+        <KeyValuePair
+          keyText="isrc"
+          label={t("pages.tracks.field.isrc")}
+          valueText={track.isrc}
         />
-        <Input
-          label="Preview Duration (ms)"
-          value={track.previewDurationMs ?? "—"}
-          readOnly
+        <KeyValuePair
+          keyText="iswc"
+          label={t("pages.tracks.field.iswc")}
+          valueText={track.iswc}
         />
-        <Input
-          label="Sound Recording Type"
-          value={capitalizeString(track.soundRecordingType) || "—"}
-          readOnly
+        <KeyValuePair
+          keyText="discNumber"
+          label={t("pages.tracks.field.discNumber")}
+          valueText={track.discNumber}
         />
-        <Input
-          label="Status"
-          value={capitalizeString(track.status)}
-          readOnly
+        <KeyValuePair
+          keyText="trackNumber"
+          label={t("pages.tracks.field.trackNumber")}
+          valueText={track.trackNumber}
         />
-      </section>
-    </DashboardSection>
+        <KeyValuePair
+          keyText="bpm"
+          label={t("pages.tracks.field.bpm")}
+          valueText={track.bpm}
+        />
+        <KeyValuePair
+          keyText="musicalKey"
+          label={t("pages.tracks.field.musicalKey")}
+          valueText={track.musicalKey}
+        />
+        <KeyValuePair
+          keyText="parentalAdvisory"
+          label={t("pages.tracks.field.parentalAdvisory")}
+          valueText={capitalizeString(track.parentalAdvisory)}
+        />
+        <KeyValuePair
+          keyText="primaryLanguage"
+          label={t("pages.tracks.field.language")}
+          valueText={languageName}
+        />
+        <KeyValuePair
+          keyText="previewStart"
+          label={t("pages.tracks.summary.previewStart")}
+          valueText={
+            track.previewStartMs === null || track.previewStartMs === undefined
+              ? undefined
+              : formatDuration(track.previewStartMs)
+          }
+        />
+        <KeyValuePair
+          keyText="previewDuration"
+          label={t("pages.tracks.summary.previewDuration")}
+          valueText={
+            track.previewDurationMs
+              ? t("pages.tracks.summary.seconds", {
+                  count: Math.round(track.previewDurationMs / 1000),
+                })
+              : undefined
+          }
+        />
+        {can(PERMISSIONS.MANAGE_ALL_RELEASES) ? (
+          <KeyValuePair
+            keyText="soundRecordingType"
+            label={t("pages.tracks.admin.soundRecordingType")}
+            valueText={capitalizeString(track.soundRecordingType)}
+          />
+        ) : null}
+      </KeyValueList>
+    </SectionCard>
   );
 };
 

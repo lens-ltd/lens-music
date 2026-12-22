@@ -1,26 +1,23 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import StatusBadge from "@/components/feedbacks/StatusBadge";
 import Button from "@/components/inputs/Button";
 import Combobox from "@/components/inputs/Combobox";
 import Input from "@/components/inputs/Input";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
-import Loader from "@/components/inputs/Loader";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
-import { Heading } from "@/components/text/Headings";
+import PageHeader from "@/components/layout/PageHeader";
+import SectionCard from "@/components/layout/SectionCard";
 import UserLayout from "@/containers/UserLayout";
 import { PERMISSIONS } from "@/constants/permission.constants";
 import { useGetStore, useUpdateStore } from "@/hooks/stores/store.hooks";
+import { useI18n } from "@/i18n/i18n";
 import { useAppSelector } from "@/state/hooks";
 import {
   StoreDeliveryProtocol,
   UpdateStorePayload,
 } from "@/types/models/store.types";
-import {
-  capitalizeString,
-  formatDate,
-  getStatusBackgroundColor,
-} from "@/utils/strings.helper";
+import { formatDate } from "@/utils/strings.helper";
 
 const deliveryProtocolOptions = Object.values(StoreDeliveryProtocol).map(
   (value) => ({
@@ -30,8 +27,8 @@ const deliveryProtocolOptions = Object.values(StoreDeliveryProtocol).map(
 );
 
 const StoreDetailsPage = () => {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
 
   const canRead =
@@ -76,45 +73,34 @@ const StoreDetailsPage = () => {
     return <Navigate to="/dashboard" replace />;
   }
 
+  const storesCrumb = { label: t("nav.stores"), to: "/stores" };
+
   if (isUninitialized || isFetching) {
     return (
-      <UserLayout>
-        <main className="flex min-h-[50vh] w-full items-center justify-center">
-          <Loader className="text-(--signal)" />
-        </main>
+      <UserLayout breadcrumb={[storesCrumb]}>
+        <PageHeader title="" isLoading />
       </UserLayout>
     );
   }
 
-  if (isError) {
-    const message =
-      (error as { data?: { message?: string } })?.data?.message ||
-      "Failed to load store details.";
+  const isMissing = isSuccess && (!store || store.id !== id);
+
+  if (isError || isMissing) {
+    const message = isError
+      ? (error as { data?: { message?: string } })?.data?.message ||
+        t("pages.stores.details.loadError")
+      : t("pages.stores.details.notFound");
     return (
-      <UserLayout>
-        <main className="flex w-full flex-col gap-4">
-          <Heading>Store details</Heading>
-          <section className="w-full card-framed p-8 text-center">
+      <UserLayout
+        breadcrumb={[storesCrumb, { label: t("pages.stores.details.fallbackTitle") }]}
+      >
+        <PageHeader title={t("pages.stores.details.fallbackTitle")} />
+        <SectionCard>
+          <div className="flex flex-col items-center gap-4 py-6 text-center">
             <p className="type-body text-(--muted)">{message}</p>
-          </section>
-          <PageFooter back={<BackButton route="/stores">Back to stores</BackButton>} />
-        </main>
-      </UserLayout>
-    );
-  }
-
-  if (isSuccess && (!store || store.id !== id)) {
-    return (
-      <UserLayout>
-        <main className="flex w-full flex-col gap-4">
-          <Heading>Store details</Heading>
-          <section className="w-full card-framed p-8 text-center">
-            <p className="type-body text-(--muted)">
-              Store not found.
-            </p>
-          </section>
-          <PageFooter back={<BackButton route="/stores">Back to stores</BackButton>} />
-        </main>
+            <Button route="/stores">{t("pages.stores.details.back")}</Button>
+          </div>
+        </SectionCard>
       </UserLayout>
     );
   }
@@ -131,76 +117,80 @@ const StoreDetailsPage = () => {
           deliveryEndpoint: formState.deliveryEndpoint?.trim() || undefined,
         },
       }).unwrap();
-      toast.success("Store updated successfully.");
+      toast.success(t("pages.stores.details.saved"));
       await getStore({ id });
     } catch (err) {
       const message =
         (err as { data?: { message?: string } })?.data?.message ||
-        "Unable to update store.";
+        t("pages.stores.details.saveError");
       toast.error(message);
     }
   };
 
-  const statusLabel = store?.isActive ? "ACTIVE" : "INACTIVE";
+  const storeName = store?.name || t("pages.stores.details.fallbackTitle");
 
   return (
-    <UserLayout>
-      <main className="flex w-full flex-col gap-5">
-        <header className="flex w-full flex-col gap-1">
-          <Heading>Store details</Heading>
-          <p className="type-body font-normal text-(--muted)">
-            Review store identity and configure DDEX delivery metadata.
-          </p>
-        </header>
+    <UserLayout breadcrumb={[storesCrumb, { label: storeName }]}>
+      <PageHeader
+        title={storeName}
+        description={t("pages.stores.details.description")}
+        meta={<StatusBadge status={store?.isActive ? "ACTIVE" : "INACTIVE"} />}
+      />
 
-        <section className="flex w-full flex-col gap-5 card-framed p-5 sm:p-6">
-          <div className="flex flex-col gap-3 pb-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="type-h3 text-(--ink)">
-                {store?.name || "Store"}
-              </h2>
-              <p className="mt-1 font-mono type-body text-(--muted)">
-                {store?.slug || "—"}
-              </p>
-            </div>
-            <span className={getStatusBackgroundColor(statusLabel)}>
-              {capitalizeString(statusLabel)}
-            </span>
-          </div>
+      <div className="flex w-full max-w-[720px] flex-col gap-8">
+        <SectionCard variant="open" title={t("pages.stores.details.overview")}>
+          <KeyValueList>
+            <KeyValuePair
+              keyText="name"
+              label={t("table.name")}
+              valueText={store?.name}
+            />
+            <KeyValuePair
+              keyText="connection"
+              label={t("table.connection")}
+              valueText={
+                store?.ddexPartyId?.trim()
+                  ? t("stores.connected")
+                  : t("stores.notConnected")
+              }
+            />
+            <KeyValuePair
+              keyText="slug"
+              label={t("pages.stores.details.identifier")}
+              valueText={store?.slug}
+            />
+            <KeyValuePair
+              keyText="sortOrder"
+              label={t("pages.stores.details.sortOrder")}
+              valueText={store?.sortOrder}
+            />
+            <KeyValuePair
+              keyText="lastUpdated"
+              label={t("table.lastUpdated")}
+              valueText={
+                store?.updatedAt
+                  ? formatDate(store.updatedAt, "D MMM YYYY, HH:mm")
+                  : undefined
+              }
+            />
+          </KeyValueList>
+        </SectionCard>
 
-          <div>
-            <Heading type="h3" className="type-card-title">
-              Overview
-            </Heading>
-            <p className="mt-1 type-body text-(--muted)">
-              Identity fields are managed by seeds and are read-only here.
-            </p>
-            <KeyValueList className="mt-4">
-              <KeyValuePair keyText="Name" valueText={store?.name} />
-              <KeyValuePair keyText="Slug" valueText={store?.slug} />
-              <KeyValuePair keyText="Sort order" valueText={store?.sortOrder} />
-              <KeyValuePair
-                keyText="Last updated"
-                valueText={
-                  store?.updatedAt
-                    ? formatDate(store.updatedAt, "DD/MM/YYYY HH:mm")
-                    : undefined
-                }
-              />
-            </KeyValueList>
-          </div>
-
-          <div>
-            <Heading type="h3" className="type-card-title">
-              Delivery
-            </Heading>
-            <p className="mt-1 type-body text-(--muted)">
-              Used during release validation and distribution routing.
-            </p>
-
-            <div className="mt-4 flex flex-col gap-4">
+        <SectionCard
+          variant="open"
+          title={t("pages.stores.details.delivery")}
+          description={t("pages.stores.details.deliveryDescription")}
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSave();
+            }}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                label="DDEX Party ID"
+                label={t("pages.stores.details.partyId")}
                 value={formState.ddexPartyId || ""}
                 readOnly={!canUpdate}
                 onChange={(event) =>
@@ -209,10 +199,10 @@ const StoreDetailsPage = () => {
                     ddexPartyId: event.target.value,
                   }))
                 }
-                placeholder="e.g. DSP_APPLE_MUSIC"
+                placeholder={t("pages.stores.details.partyIdPlaceholder")}
               />
               <Combobox
-                label="Delivery protocol"
+                label={t("pages.stores.details.protocol")}
                 options={deliveryProtocolOptions}
                 value={formState.deliveryProtocol || ""}
                 onChange={(value) =>
@@ -222,51 +212,32 @@ const StoreDetailsPage = () => {
                       undefined) as StoreDeliveryProtocol | undefined,
                   }))
                 }
-                placeholder="Select delivery protocol"
+                placeholder={t("pages.stores.details.protocolPlaceholder")}
                 readOnly={!canUpdate}
               />
-              <Input
-                label="Delivery endpoint"
-                value={formState.deliveryEndpoint || ""}
-                readOnly={!canUpdate}
-                onChange={(event) =>
-                  setFormState((current) => ({
-                    ...current,
-                    deliveryEndpoint: event.target.value,
-                  }))
-                }
-                placeholder="https:// or sftp:// destination"
-              />
-
             </div>
-          </div>
-        </section>
-
-        <PageFooter
-          back={
-            <BackButton
-              onClick={(event) => {
-                event.preventDefault();
-                navigate("/stores");
-              }}
-            >
-              Back to stores
-            </BackButton>
-          }
-          actions={
-            canUpdate ? (
-              <Button
-                type="button"
-                primary
-                isLoading={isSaving}
-                onClick={() => void handleSave()}
-              >
-                Save delivery settings
-              </Button>
-            ) : undefined
-          }
-        />
-      </main>
+            <Input
+              label={t("pages.stores.details.endpoint")}
+              value={formState.deliveryEndpoint || ""}
+              readOnly={!canUpdate}
+              onChange={(event) =>
+                setFormState((current) => ({
+                  ...current,
+                  deliveryEndpoint: event.target.value,
+                }))
+              }
+              placeholder={t("pages.stores.details.endpointPlaceholder")}
+            />
+            {canUpdate ? (
+              <div className="flex justify-end pt-2">
+                <Button submit primary size="lg" isLoading={isSaving}>
+                  {t("pages.stores.details.save")}
+                </Button>
+              </div>
+            ) : null}
+          </form>
+        </SectionCard>
+      </div>
     </UserLayout>
   );
 };

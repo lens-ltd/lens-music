@@ -1,6 +1,7 @@
 import type { TrackAudioUploadPhase } from "@/hooks/tracks/useTrackAudioUpload";
 
 import { LuCheck } from 'react-icons/lu';
+import { useI18n } from '@/i18n/i18n';
 
 type TrackUploadProgressProps = {
   progress: number;
@@ -17,12 +18,13 @@ const TrackUploadProgress = ({
   isComplete,
   fileName,
 }: TrackUploadProgressProps) => {
+  const { t } = useI18n();
   if (!isUploading && !isComplete) return null;
 
   const statusLabel = isComplete
     ? null
     : phase === "registering"
-      ? "Saving…"
+      ? t("pages.tracks.save.saving")
       : `${progress}%`;
 
   return (
@@ -34,8 +36,8 @@ const TrackUploadProgress = ({
         <output className="type-body font-normal text-(--muted) shrink-0">
           {isComplete ? (
             <p className="flex type-body font-normal items-center gap-1.5 bg-transparent text-(--success)">
-              <LuCheck className="text-xs" />
-              Uploaded
+              <LuCheck className="size-4" aria-hidden="true" />
+              {t("pages.tracks.audio.uploaded")}
             </p>
           ) : (
             statusLabel
@@ -44,8 +46,8 @@ const TrackUploadProgress = ({
       </figcaption>
 
       {phase === "registering" && !isComplete ? (
-        <p className="mt-2 text-xs text-(--muted)">
-          Saving file details…
+        <p className="mt-2 type-meta">
+          {t("pages.tracks.audio.savingDetails")}
         </p>
       ) : null}
 
@@ -54,7 +56,7 @@ const TrackUploadProgress = ({
         max={100}
         className={`mt-2 h-1.5 w-full appearance-none overflow-hidden rounded-full
           [&::-webkit-progress-bar]:rounded-full
-          [&::-webkit-progress-bar]:bg-(--surface)
+          [&::-webkit-progress-bar]:bg-(--surface-hover)
           [&::-webkit-progress-value]:rounded-full
           [&::-webkit-progress-value]:transition-all
           [&::-webkit-progress-value]:duration-300

@@ -21,7 +21,8 @@ type UseTrackMetadataAutosaveParams = {
     body: Partial<Record<FormField, string | number | boolean | null>>;
   }) => { unwrap: () => Promise<unknown> };
   onResetValidationResult: () => void;
-  onError: (message: string) => void;
+  /** Called with the API's message, or with nothing when it gave none. */
+  onError: (message?: string) => void;
 };
 
 const useTrackMetadataAutosave = ({
@@ -67,10 +68,7 @@ const useTrackMetadataAutosave = ({
         getTrack({ id: trackId });
       } catch (error) {
         setFieldState(field, "failed");
-        const errorMessage =
-          (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to save track changes.";
-        onError(errorMessage);
+        onError((error as { data?: { message?: string } })?.data?.message);
       }
     },
     [
@@ -85,31 +83,32 @@ const useTrackMetadataAutosave = ({
     ],
   );
 
-  const getSectionStateLabel = useCallback(
-    (fields: FormField[]) => {
+  // One state per section: saving wins over a failure, a failure over a save.
+  const getSectionState = useCallback(
+    (fields: FormField[]): SaveState | null => {
       const states = fields.map((field) => saveStates[field] || "idle");
 
-      if (states.includes("saving")) return "Saving...";
-      if (states.includes("failed")) return "Could not save";
-      if (states.includes("saved")) return "Saved";
+      if (states.includes("saving")) return "saving";
+      if (states.includes("failed")) return "failed";
+      if (states.includes("saved")) return "saved";
       return null;
     },
     [saveStates],
   );
 
-  const detailStateLabel = useMemo(
-    () => getSectionStateLabel(detailFields),
-    [getSectionStateLabel],
+  const detailState = useMemo(
+    () => getSectionState(detailFields),
+    [getSectionState],
   );
-  const rightsStateLabel = useMemo(
-    () => getSectionStateLabel(rightsFields),
-    [getSectionStateLabel],
+  const rightsState = useMemo(
+    () => getSectionState(rightsFields),
+    [getSectionState],
   );
 
   return {
-    detailStateLabel,
+    detailState,
     persistFieldUpdate,
-    rightsStateLabel,
+    rightsState,
   };
 };
 

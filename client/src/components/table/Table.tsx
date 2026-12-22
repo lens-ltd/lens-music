@@ -229,12 +229,7 @@ export default function Table<TData, TValue>({
                   colSpan={columns.length}
                   className="px-4 py-10 text-center"
                 >
-                  <p className="type-body font-normal text-(--ink)">
-                    {noDataMessage}
-                  </p>
-                  <p className="mt-1 type-body text-(--muted)">
-                    Try adjusting the current filters.
-                  </p>
+                  <div className="type-body text-(--muted)">{noDataMessage}</div>
                 </TableCell>
               </TableRow>
             )}

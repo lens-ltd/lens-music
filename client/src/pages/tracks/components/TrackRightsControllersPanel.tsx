@@ -15,6 +15,7 @@ import {
 import { capitalizeString } from '@/utils/strings.helper';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useI18n } from '@/i18n/i18n';
 
 const rightTypeOptions = Object.values(TrackRightType).map((v) => ({
   value: v,
@@ -31,7 +32,9 @@ type TrackRightsControllersPanelProps = {
   trackId: string | undefined;
 };
 
+/** The parties that hold delivery rights on a track. Shown to operations only. */
 const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelProps) => {
+  const { t } = useI18n();
   const { fetchTrackRightsControllers, data, isFetching, isSuccess } =
     useFetchTrackRightsControllers();
   const { createTrackRightsController, isLoading: isCreating } =
@@ -61,12 +64,12 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
     if (!trackId) return;
     const name = controllerName.trim();
     if (!name) {
-      toast.error('Controller name is required.');
+      toast.error(t('pages.tracks.rights.nameRequired'));
       return;
     }
     const territories = parseTerritories(territoriesInput);
     if (territories.length === 0) {
-      toast.error('Enter at least one territory code.');
+      toast.error(t('pages.tracks.rights.territoriesRequired'));
       return;
     }
     try {
@@ -74,14 +77,14 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
         trackId,
         body: { controllerName: name, rightType, territories },
       }).unwrap();
-      toast.success('Rights controller added.');
+      toast.success(t('pages.tracks.rights.added'));
       setControllerName('');
       setTerritoriesInput('');
       await fetchTrackRightsControllers({ trackId });
     } catch (e) {
       const msg =
         (e as { data?: { message?: string } })?.data?.message ||
-        'Could not add rights controller.';
+        t('pages.tracks.rights.addError');
       toast.error(msg);
     }
   }, [
@@ -91,18 +94,19 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
     rightType,
     territoriesInput,
     trackId,
+    t,
   ]);
 
   const handleDelete = async (trcId: string) => {
     if (!trackId) return;
     try {
       await deleteTrackRightsController({ trackId, trcId }).unwrap();
-      toast.success('Removed.');
+      toast.success(t('pages.tracks.rights.removed'));
       await fetchTrackRightsControllers({ trackId });
     } catch (e) {
       const msg =
         (e as { data?: { message?: string } })?.data?.message ||
-        'Could not remove.';
+        t('pages.tracks.rights.removeError');
       toast.error(msg);
     }
   };
@@ -126,11 +130,11 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
 
     const territories = parseTerritories(editTerritoriesInput);
     if (!editControllerName.trim()) {
-      toast.error('Controller name is required.');
+      toast.error(t('pages.tracks.rights.nameRequired'));
       return;
     }
     if (territories.length === 0) {
-      toast.error('Enter at least one territory code.');
+      toast.error(t('pages.tracks.rights.territoriesRequired'));
       return;
     }
 
@@ -144,13 +148,13 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
           territories,
         },
       }).unwrap();
-      toast.success('Rights controller updated.');
+      toast.success(t('pages.tracks.rights.updated'));
       closeEdit();
       await fetchTrackRightsControllers({ trackId });
     } catch (e) {
       const msg =
         (e as { data?: { message?: string } })?.data?.message ||
-        'Could not update rights controller.';
+        t('pages.tracks.rights.updateError');
       toast.error(msg);
     }
   };
@@ -160,123 +164,122 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
   }
 
   return (
-    <section className="card-framed p-5">
-      <header className="space-y-1">
-        <h2 className="type-body font-normal text-(--ink)">
-          DDEX rights controllers
-        </h2>
-        <p className="type-body text-(--muted)">
-          Each track needs at least one row with &quot;Making available&quot;
-          before release validation. Use the label or licensor name as
-          controller when unsure.
-        </p>
+    <section className="flex flex-col gap-4">
+      <header>
+        <h3 className="type-body text-(--ink)">{t('pages.tracks.rights.title')}</h3>
+        <p className="mt-0.5 type-meta">{t('pages.tracks.rights.description')}</p>
       </header>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {isFetching ? (
+        <p className="type-body text-(--muted)">{t('pages.tracks.rights.loading')}</p>
+      ) : rows.length === 0 ? (
+        <p className="type-body text-(--muted)">{t('pages.tracks.rights.empty')}</p>
+      ) : (
+        <ul className="flex list-none flex-col gap-2 p-0">
+          {rows.map((row) => (
+            <li
+              key={row.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-(--surface) px-3 py-2"
+            >
+              <div className="min-w-0">
+                <p className="type-body text-(--ink)">{row.controllerName}</p>
+                <p className="type-meta [overflow-wrap:anywhere]">
+                  {capitalizeString(row.rightType)} · {row.territories.join(', ')}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button size="sm" styled={false} onClick={() => openEdit(row)}>
+                  {t('pages.tracks.rights.edit')}
+                </Button>
+                <Button
+                  size="sm"
+                  styled={false}
+                  disabled={isDeleting}
+                  className="text-(--danger) hover:text-(--danger)"
+                  onClick={() => void handleDelete(row.id)}
+                >
+                  {t('pages.tracks.rights.remove')}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <Input
-          label="Controller name"
+          label={t('pages.tracks.rights.name')}
+          required
           value={controllerName}
           onChange={(e) => setControllerName(e.target.value)}
-          placeholder="e.g. Your Label LLC"
+          placeholder={t('pages.tracks.rights.namePlaceholder')}
         />
         <Combobox
-          label="Right type"
+          label={t('pages.tracks.rights.type')}
+          required
           options={rightTypeOptions}
           value={rightType}
           onChange={(v) => setRightType(v as TrackRightType)}
         />
-        <Input
-          className="sm:col-span-2"
-          label="Territories"
-          value={territoriesInput}
-          onChange={(e) => setTerritoriesInput(e.target.value)}
-          placeholder="ISO codes, comma-separated (e.g. US, GB)"
-        />
+        <div className="sm:col-span-2">
+          <Input
+            label={t('pages.tracks.rights.territories')}
+            required
+            value={territoriesInput}
+            onChange={(e) => setTerritoriesInput(e.target.value)}
+            placeholder={t('pages.tracks.rights.territoriesPlaceholder')}
+          />
+        </div>
       </div>
-      <div className="mt-3 flex justify-end">
-        <Button primary onClick={() => void handleCreate()} isLoading={isCreating}>
-          Add rights controller
+      <div className="flex justify-end">
+        <Button onClick={() => void handleCreate()} isLoading={isCreating}>
+          {t('pages.tracks.rights.add')}
         </Button>
-      </div>
-
-      <div className="mt-4 pt-3">
-        {isFetching ? (
-          <p className="type-body text-(--muted)">Loading…</p>
-        ) : rows.length === 0 ? (
-          <p className="type-body text-(--muted)">
-            No rights controllers yet.
-          </p>
-        ) : (
-          <ul className="flex list-none flex-col gap-2 p-0">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                className="flex items-start justify-between gap-2 rounded-md bg-(--surface) p-2 type-body"
-              >
-                <div>
-                  <p className="font-normal text-(--ink)">
-                    {row.controllerName}
-                  </p>
-                  <p className="text-xs text-(--muted)">
-                    {row.rightType} · {row.territories.join(', ')}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(row)}
-                    className="text-xs text-(--signal) hover:underline"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={() => void handleDelete(row.id)}
-                    className="text-xs text-(--danger) hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
 
       <Modal
         isOpen={Boolean(editingRow)}
         onClose={closeEdit}
-        heading="Edit rights controller"
-        className="min-w-[min(720px,92vw)]"
+        heading={t('pages.tracks.rights.editTitle', {
+          name: editingRow?.controllerName ?? '',
+        })}
       >
-        <section className="flex flex-col gap-4 p-1">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleUpdate();
+          }}
+        >
           <Input
-            label="Controller name"
+            label={t('pages.tracks.rights.name')}
+            required
             value={editControllerName}
             onChange={(e) => setEditControllerName(e.target.value)}
           />
           <Combobox
-            label="Right type"
+            label={t('pages.tracks.rights.type')}
+            required
             options={rightTypeOptions}
             value={editRightType}
             onChange={(v) => setEditRightType(v as TrackRightType)}
           />
           <Input
-            label="Territories"
+            label={t('pages.tracks.rights.territories')}
+            required
             value={editTerritoriesInput}
             onChange={(e) => setEditTerritoriesInput(e.target.value)}
-            placeholder="ISO codes, comma-separated (e.g. US, GB)"
+            placeholder={t('pages.tracks.rights.territoriesPlaceholder')}
           />
-          <footer className="flex items-center justify-between gap-3 pt-2">
-            <Button type="button" onClick={closeEdit}>
-              Cancel
+          <footer className="flex flex-col gap-2 pt-2">
+            <Button submit primary size="lg" className="w-full" isLoading={isUpdating}>
+              {t('pages.tracks.save.action')}
             </Button>
-            <Button type="button" primary onClick={() => void handleUpdate()} isLoading={isUpdating}>
-              Save
+            <Button type="button" className="w-full" onClick={closeEdit}>
+              {t('pages.tracks.cancel')}
             </Button>
           </footer>
-        </section>
+        </form>
       </Modal>
     </section>
   );
