@@ -196,7 +196,10 @@ const ReleaseDetailsPage = () => {
                     ))}
                   </dl>
                 </SectionCard>
-                <PreviewTerritoriesSection territories={current.territories ?? []} />
+                <PreviewTerritoriesSection
+                  territories={current.territories ?? []}
+                  mode={current.territoryMode}
+                />
                 <PreviewLabelsSection releaseId={current.id} />
                 <PreviewRelatedReleasesSection releaseId={current.id} />
               </>

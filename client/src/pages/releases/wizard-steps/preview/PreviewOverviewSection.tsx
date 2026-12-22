@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import Input from "@/components/inputs/Input";
+import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
 import DashboardSection from "@/pages/dashboard/components/DashboardSection";
 import { ContributorRole, ReleaseContributor } from "@/types/models/releaseContributor.types";
 import { Release } from "@/types/models/release.types";
@@ -67,48 +67,35 @@ const PreviewOverviewSection = ({
             </figure>
           )}
 
-          <section className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Input label="Title" value={release.title || ""} readOnly />
-            <Input label="Display Artist" value={displayArtist} readOnly />
-            <Input label="Title Version" value={release.titleVersion || "—"} readOnly />
-            <Input label="Type" value={capitalizeString(release.type) || "—"} readOnly />
-            <Input label="Language" value={release.primaryLanguage?.toUpperCase() || "—"} readOnly />
-            <Input label="Parental Advisory" value={capitalizeString(release.parentalAdvisory) || "—"} readOnly />
-            <Input label="Production Year" value={release.productionYear || "—"} readOnly />
-            <Input label="Original Release Date" value={formatDate(release.originalReleaseDate) || "—"} readOnly />
-            <Input label="Digital Release Date" value={formatDate(release.digitalReleaseDate) || "—"} readOnly />
-            <Input label="Preorder Date" value={formatDate(release.preorderDate) || "—"} readOnly />
-            <Input label="Catalog Number" value={release.catalogNumber || "—"} readOnly />
-            <Input label="UPC" value={release.upc || "—"} readOnly />
-            <Input label="Primary Genre" value={primaryGenre} readOnly />
-            <Input label="Secondary Genre" value={secondaryGenre} readOnly />
-            <Input
-              label="Metadata Language"
-              value={release.metadataLanguage?.toUpperCase() || "—"}
-              readOnly
-            />
-            <Input label="GRid" value={release.grid || "—"} readOnly />
-            <Input
-              label="Keywords"
-              value={release.keywords?.join(", ") || "—"}
-              readOnly
-            />
-            <Input
-              label="Marketing Comment"
-              value={release.marketingComment || "—"}
-              readOnly
-            />
-            <Input label="Description" value={release.description || "—"} readOnly />
-          </section>
+          <KeyValueList className="w-full md:grid-cols-2 lg:grid-cols-3">
+            <KeyValuePair keyText="Title" label="Title" valueText={release.title || ""} />
+            <KeyValuePair keyText="Display Artist" label="Display Artist" valueText={displayArtist} />
+            <KeyValuePair keyText="Title Version" label="Title Version" valueText={release.titleVersion || "—"} />
+            <KeyValuePair keyText="Type" label="Type" valueText={capitalizeString(release.type) || "—"} />
+            <KeyValuePair keyText="Language" label="Language" valueText={release.primaryLanguage?.toUpperCase() || "—"} />
+            <KeyValuePair keyText="Parental Advisory" label="Parental Advisory" valueText={capitalizeString(release.parentalAdvisory) || "—"} />
+            <KeyValuePair keyText="Production Year" label="Production Year" valueText={release.productionYear || "—"} />
+            <KeyValuePair keyText="Original Release Date" label="Original Release Date" valueText={formatDate(release.originalReleaseDate) || "—"} />
+            <KeyValuePair keyText="Digital Release Date" label="Digital Release Date" valueText={formatDate(release.digitalReleaseDate) || "—"} />
+            <KeyValuePair keyText="Preorder Date" label="Preorder Date" valueText={formatDate(release.preorderDate) || "—"} />
+            <KeyValuePair keyText="Catalog Number" label="Catalog Number" valueText={release.catalogNumber || "—"} />
+            <KeyValuePair keyText="UPC" label="UPC" valueText={release.upc || "—"} />
+            <KeyValuePair keyText="Primary Genre" label="Primary Genre" valueText={primaryGenre} />
+            <KeyValuePair keyText="Secondary Genre" label="Secondary Genre" valueText={secondaryGenre} />
+            <KeyValuePair keyText="Metadata Language" label="Metadata Language" valueText={release.metadataLanguage?.toUpperCase() || "—"} />
+            <KeyValuePair keyText="GRid" label="GRid" valueText={release.grid || "—"} />
+            <KeyValuePair keyText="Keywords" label="Keywords" valueText={release.keywords?.join(", ") || "—"} />
+            <KeyValuePair keyText="Marketing Comment" label="Marketing Comment" valueText={release.marketingComment || "—"} />
+            <KeyValuePair keyText="Description" label="Description" valueText={release.description || "—"} />
+          </KeyValueList>
         </section>
 
-        <fieldset className="mt-4 grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-          <legend className="sr-only">Rights Lines</legend>
-          <Input label="C-Line Year" value={release.cLine?.year || "—"} readOnly />
-          <Input label="C-Line Owner" value={release.cLine?.owner || "—"} readOnly />
-          <Input label="P-Line Year" value={release.pLine?.year || "—"} readOnly />
-          <Input label="P-Line Owner" value={release.pLine?.owner || "—"} readOnly />
-        </fieldset>
+        <KeyValueList className="mt-3 md:grid-cols-2 lg:grid-cols-4">
+          <KeyValuePair keyText="© line year" label="© line year" valueText={release.cLine?.year || "—"} />
+          <KeyValuePair keyText="© line owner" label="© line owner" valueText={release.cLine?.owner || "—"} />
+          <KeyValuePair keyText="℗ line year" label="℗ line year" valueText={release.pLine?.year || "—"} />
+          <KeyValuePair keyText="℗ line owner" label="℗ line owner" valueText={release.pLine?.owner || "—"} />
+        </KeyValueList>
       </DashboardSection>
     </motion.article>
   );
