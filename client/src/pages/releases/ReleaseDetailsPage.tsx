@@ -108,7 +108,7 @@ const ReleaseDetailsPage = () => {
                     }
                   />
                   <KeyValuePair
-                    keyText="updatedAt"
+                    keyText="lastUpdated"
                     label={t("pages.releaseDetails.lastUpdated")}
                     valueText={
                       current.updatedAt

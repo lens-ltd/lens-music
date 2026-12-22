@@ -4,3 +4,8 @@
 # Agents
 .claude/
 .bob/
+
+# Local screenshots and Playwright output
+.screenshots/
+test-results/
+playwright-report/

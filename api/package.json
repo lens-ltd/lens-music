@@ -61,6 +61,7 @@
     "ts-node": "^10.9.2",
     "typeorm": "^0.3.20",
     "typescript": "^5.4.5",
+    "uuid": "^9.0.1",
     "xmlbuilder2": "^4.0.3"
   },
   "devDependencies": {
