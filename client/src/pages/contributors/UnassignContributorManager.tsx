@@ -11,9 +11,12 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "./contributorForm";
 
 const UnassignContributorManager = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { unassignManagerModal, selectedManager, contributor } = useAppSelector(
     (state) => state.contributor,
   );
@@ -35,60 +38,65 @@ const UnassignContributorManager = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      toast.success(data?.message || "Manager unassigned");
+      toast.success(data?.message || t("pages.contributors.unassign.done"));
       if (contributor?.id) {
         fetchManagers({ id: contributor.id });
       }
       reset();
       closeModal();
     }
-  }, [isSuccess, data, reset, closeModal, contributor?.id, fetchManagers]);
+  }, [isSuccess, data, reset, closeModal, contributor?.id, fetchManagers, t]);
 
   useEffect(() => {
     if (isError) {
       const message =
         (error as { data?: { message?: string } })?.data?.message ||
-        "Failed to unassign manager";
+        t("pages.contributors.unassign.error");
       toast.error(message);
       reset();
     }
-  }, [isError, error, reset]);
+  }, [isError, error, reset, t]);
 
   const managerLabel =
     selectedManager?.user?.name ||
     selectedManager?.user?.email ||
-    "this user";
+    t("pages.contributors.thisUser");
 
   return (
     <Modal
       isOpen={unassignManagerModal}
       onClose={closeModal}
-      headingClassName="text-(--danger)"
-      heading={`Remove manager`}
+      heading={t("pages.contributors.unassign.title")}
     >
-      <article className="w-full flex flex-col gap-4">
-        <p>
-          Remove <strong>{managerLabel}</strong> as a manager of{" "}
-          {contributor?.displayName || contributor?.name || "this contributor"}?
-          They will no longer be able to update, delete, or verify this record
-          (unless they have admin assign rights).
+      <article className="flex w-full flex-col gap-5">
+        <p className="type-body text-(--ink)">
+          {t("pages.contributors.unassign.body", {
+            manager: managerLabel,
+            name:
+              getContributorName(contributor) ||
+              t("pages.contributors.thisContributor"),
+          })}
         </p>
-        <Button
-          danger
-          className="self-end"
-          isLoading={isLoading}
-          onClick={(e) => {
-            e.preventDefault();
-            if (contributor?.id && selectedManager?.userId) {
-              unassignManager({
-                id: contributor.id,
-                userId: selectedManager.userId,
-              });
-            }
-          }}
-        >
-          Remove manager
-        </Button>
+        <footer className="flex flex-wrap justify-end gap-2">
+          <Button onClick={closeModal} disabled={isLoading}>
+            {t("pages.contributors.cancel")}
+          </Button>
+          <Button
+            danger
+            isLoading={isLoading}
+            onClick={(e) => {
+              e.preventDefault();
+              if (contributor?.id && selectedManager?.userId) {
+                unassignManager({
+                  id: contributor.id,
+                  userId: selectedManager.userId,
+                });
+              }
+            }}
+          >
+            {t("pages.contributors.unassign.title")}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

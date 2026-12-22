@@ -1,209 +1,180 @@
 import CustomPopover from "@/components/inputs/CustomPopover";
-import CustomTooltip from "@/components/inputs/CustomTooltip";
 import TableActionButton from "@/components/inputs/TableActionButton";
 import { ellipsisHClassName } from "@/constants/input.constants";
 import { PERMISSIONS } from "@/constants/permission.constants";
+import { useCan } from "@/hooks/auth/useCan";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "@/pages/contributors/contributorForm";
+import ContributorVerification from "@/pages/contributors/ContributorVerification";
 import {
   setDeleteContributorModal,
   setRejectContributorModal,
   setSelectedContributor,
   setVerifyContributorModal,
 } from "@/state/features/contributorSlice";
-import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useAppDispatch } from "@/state/hooks";
 import {
   Contributor,
   ContributorType,
   ContributorVerificationStatus,
 } from "@/types/models/contributor.types";
-import {
-  capitalizeString,
-  formatDate,
-  getStatusBackgroundColor,
-} from "@/utils/strings.helper";
+import { UnknownAction } from "@reduxjs/toolkit";
 import { ColumnDef } from "@tanstack/react-table";
-import { useMemo } from "react";
+import { MouseEventHandler, useMemo } from "react";
+import { Link } from "react-router-dom";
 
-import { LuBadgeCheck, LuCircleCheck, LuCircleX, LuEllipsis, LuInfo, LuSquarePen, LuTrash2, LuUsers } from 'react-icons/lu';
-import { formatPhone } from "@/utils/phone.helper";
+import {
+  LuBadgeCheck,
+  LuCircleCheck,
+  LuCircleX,
+  LuEllipsis,
+  LuSquarePen,
+  LuTrash2,
+  LuUsers,
+} from "react-icons/lu";
+
+/**
+ * The whole row opens the contributor: the name is a link whose hit area is
+ * stretched over the row, so the row needs `contributorRowClassName`.
+ */
+export const contributorRowClassName = "relative";
 
 // CONTRIBUTOR COLUMNS
 export const useContributorColumns = () => {
-  // STATE
   const dispatch = useAppDispatch();
-  const { user } = useAppSelector((state) => state.auth);
-  const permissions = user?.permissions;
-  const isAdminAssigner = permissions?.includes(
-    PERMISSIONS.ASSIGN_CONTRIBUTOR_MANAGER,
-  );
+  const { t } = useI18n();
+  const can = useCan();
+  const canVerify = can(PERMISSIONS.VERIFY_CONTRIBUTOR);
+  const canUpdate = can(PERMISSIONS.UPDATE_CONTRIBUTOR);
+  const canDelete = can(PERMISSIONS.DELETE_CONTRIBUTOR);
 
-  const contributorColumns = useMemo<ColumnDef<Contributor>[]>(
-    () => [
+  const contributorColumns = useMemo<ColumnDef<Contributor>[]>(() => {
+    const columns: ColumnDef<Contributor>[] = [
       {
-        header: "Name",
+        header: t("table.name"),
         accessorKey: "name",
         cell: ({ row }) => (
-          <p className="font-normal type-body flex items-center gap-1">
-            {row?.original?.displayName || row?.original?.name}{" "}
-            {row?.original?.verificationStatus ===
-              ContributorVerificationStatus.VERIFIED && (
-              <CustomTooltip label="Verified">
-                <LuCircleCheck
-                 
-                  className="text-(--signal) cursor-pointer type-body" />
-              </CustomTooltip>
-            )}
-          </p>
+          <Link
+            to={`/contributors/${row.original.id}`}
+            className="text-(--ink) after:absolute after:inset-0 focus-visible:underline focus-visible:outline-hidden"
+          >
+            {getContributorName(row.original) || "—"}
+          </Link>
         ),
       },
       {
-        header: "Email",
-        accessorKey: "email",
-      },
-      {
-        header: "Phone Number",
-        accessorKey: "phoneNumber",
-        cell: ({ row }) => formatPhone(row.original.phoneNumber) || "—",
-      },
-      {
-        header: "Verification Status",
-        accessorKey: "verificationStatus",
-        cell: ({ row }) =>
-          row?.original?.verificationStatus ? (
-            <span
-              className={getStatusBackgroundColor(
-                row?.original?.verificationStatus,
-              )}
-            >
-              {capitalizeString(row?.original?.verificationStatus)}
-            </span>
-          ) : (
-            "-"
-          ),
-      },
-      {
-        header: "Type",
+        header: t("table.type"),
         accessorKey: "type",
         cell: ({ row }) =>
-          capitalizeString(row?.original?.type as ContributorType),
+          row.original.type
+            ? t(`pages.contributors.type.${row.original.type.toLowerCase()}`)
+            : "—",
       },
       {
-        header: "Last Updated",
-        accessorKey: "updatedAt",
-        cell: ({ row }) =>
-          row?.original?.updatedAt
-            ? formatDate(row?.original?.updatedAt, "DD/MM/YYYY HH:mm")
-            : "-",
+        header: t("pages.contributors.col.verification"),
+        accessorKey: "verificationStatus",
+        cell: ({ row }) => (
+          <ContributorVerification status={row.original.verificationStatus} />
+        ),
       },
-      {
-        header: "Actions",
-        accessorKey: "actions",
-        cell: ({ row }) => {
+    ];
 
-          const canVerify = [PERMISSIONS.VERIFY_CONTRIBUTOR].some((permission) =>
-            permissions?.includes(permission),
-          );
-          const canUpdate = permissions?.includes(PERMISSIONS.UPDATE_CONTRIBUTOR);
-          const canDelete = permissions?.includes(PERMISSIONS.DELETE_CONTRIBUTOR);
-          // Admins (assign rights) can act on any row; non-admins need assignment (API-enforced).
-          // List rows don't include canManage — show mutate actions when permission allows;
-          // details page uses currentUserCanManage for stricter gating.
-          const showMutateActions = Boolean(isAdminAssigner || canUpdate || canVerify || canDelete);
+    // Without a permission the menu would be empty, so the column is left out.
+    if (!canVerify && !canUpdate && !canDelete) return columns;
 
-          let verificationLabel = "Verify";
-          let verificationIcon = LuBadgeCheck;
-          if (['PENDING_VERIFICATION'].includes(row?.original?.verificationStatus)) {
-            verificationLabel = "Approve verification";
-            verificationIcon = LuCircleCheck;
-          }
+    columns.push({
+      header: () => <span className="sr-only">{t("table.actions")}</span>,
+      accessorKey: "actions",
+      cell: ({ row }) => {
+        const contributor = row.original;
+        const status = contributor.verificationStatus;
+        const showVerify =
+          canVerify && status !== ContributorVerificationStatus.VERIFIED;
+        const showReject =
+          canVerify && status !== ContributorVerificationStatus.NOT_VERIFIED;
+        const showMembers =
+          canUpdate && contributor.type === ContributorType.GROUP;
+        const awaitingReview =
+          status === ContributorVerificationStatus.PENDING_VERIFICATION;
 
-          return (
+        const open = (
+          action: (isOpen: boolean) => UnknownAction,
+        ): MouseEventHandler<HTMLAnchorElement> =>
+          (event) => {
+            event.preventDefault();
+            if (!contributor.id) return;
+            dispatch(setSelectedContributor(contributor));
+            dispatch(action(true));
+          };
+
+        return (
+          <div className="flex justify-end">
             <CustomPopover
               trigger={
-                <button type="button" className={ellipsisHClassName} aria-label="More actions"><LuEllipsis className="size-4" aria-hidden="true" /></button>
+                <button
+                  type="button"
+                  className={`${ellipsisHClassName} relative z-[1]`}
+                  aria-label={t("action.more")}
+                >
+                  <LuEllipsis className="size-4" aria-hidden="true" />
+                </button>
               }
             >
               <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
-                <TableActionButton
-                  icon={LuInfo}
-                  to={`/contributors/${row?.original?.id}`}
-                >
-                  View details
-                </TableActionButton>
-                {canUpdate && showMutateActions && (
+                {canUpdate && (
                   <TableActionButton
                     icon={LuSquarePen}
-                    to={`/contributors/${row?.original?.id}/update`}
+                    to={`/contributors/${contributor.id}/update`}
                   >
-                    Manage
+                    {t("pages.contributors.action.edit")}
                   </TableActionButton>
                 )}
-                {canVerify && !['VERIFIED'].includes(row?.original?.verificationStatus) && (
-                  <TableActionButton
-                    icon={verificationIcon}
-                    iconClassName="text-(--signal)"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (row?.original?.id) {
-                        dispatch(setSelectedContributor(row?.original));
-                        dispatch(setVerifyContributorModal(true));
-                      }
-                    }}
-                  >
-                    {verificationLabel}
-                  </TableActionButton>
-                )}
-                {canVerify &&
-                  !([
-                    ContributorVerificationStatus.NOT_VERIFIED,
-                  ] as string[]).includes(row?.original?.verificationStatus) && (
-                    <TableActionButton
-                      icon={LuCircleX}
-                      iconClassName="text-(--danger) type-body"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (row?.original?.id) {
-                          dispatch(setSelectedContributor(row?.original));
-                          dispatch(setRejectContributorModal(true));
-                        }
-                      }}
-                    >
-                      Reject
-                    </TableActionButton>
-                  )}
-                {canUpdate &&
-                  [ContributorType.GROUP].includes(
-                    row?.original?.type as ContributorType,
-                  ) && (
+                {showMembers && (
                   <TableActionButton
                     icon={LuUsers}
-                    to={`/contributors/${row?.original?.id}/memberships`}
+                    to={`/contributors/${contributor.id}/memberships`}
                   >
-                    Manage memberships
+                    {t("pages.contributors.action.members")}
+                  </TableActionButton>
+                )}
+                {showVerify && (
+                  <TableActionButton
+                    icon={awaitingReview ? LuCircleCheck : LuBadgeCheck}
+                    onClick={open(setVerifyContributorModal)}
+                  >
+                    {t(
+                      awaitingReview
+                        ? "pages.contributors.action.approveVerification"
+                        : "pages.contributors.action.verify",
+                    )}
+                  </TableActionButton>
+                )}
+                {showReject && (
+                  <TableActionButton
+                    icon={LuCircleX}
+                    onClick={open(setRejectContributorModal)}
+                  >
+                    {t("pages.contributors.action.reject")}
                   </TableActionButton>
                 )}
                 {canDelete && (
                   <TableActionButton
                     icon={LuTrash2}
-                    iconClassName="text-(--danger)"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (row?.original?.id) {
-                        dispatch(setSelectedContributor(row?.original));
-                        dispatch(setDeleteContributorModal(true));
-                      }
-                    }}
+                    iconClassName="size-4 text-(--danger)"
+                    onClick={open(setDeleteContributorModal)}
                   >
-                    Delete
+                    {t("action.delete")}
                   </TableActionButton>
                 )}
               </menu>
             </CustomPopover>
-          );
-        },
+          </div>
+        );
       },
-    ],
-    [dispatch, permissions, isAdminAssigner],
-  );
+    });
+
+    return columns;
+  }, [dispatch, t, canVerify, canUpdate, canDelete]);
 
   return { contributorColumns };
 };

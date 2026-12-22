@@ -1,73 +1,46 @@
-import CustomPopover from "@/components/inputs/CustomPopover";
-import TableActionButton from "@/components/inputs/TableActionButton";
-import { ellipsisHClassName } from "@/constants/input.constants";
+import StatusBadge from "@/components/feedbacks/StatusBadge";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "@/pages/contributors/contributorForm";
 import { ContributorMembership } from "@/types/models/contributor.types";
-import {
-  capitalizeString,
-  formatDate,
-  getStatusBackgroundColor,
-} from "@/utils/strings.helper";
+import { formatDate } from "@/utils/strings.helper";
 import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
-
-import { LuEllipsis, LuInfo } from 'react-icons/lu';
+import { Link } from "react-router-dom";
 
 // MEMBER CONTRIBUTOR MEMBERSHIPS COLUMNS
 export const useMemberContributorMembershipsColumns = () => {
+  const { t } = useI18n();
+
   const memberContributorMembershipsColumns = useMemo<
     ColumnDef<ContributorMembership>[]
   >(
     () => [
       {
-        header: `Group`,
+        header: t("pages.contributors.members.col.group"),
         accessorKey: "parentContributor",
-        cell: ({ row }) =>
-          row?.original?.parentContributor?.displayName ||
-          row?.original?.parentContributor?.name,
-      },
-      {
-        header: "Status",
-        accessorKey: "status",
         cell: ({ row }) => (
-          <p
-            className={getStatusBackgroundColor(
-              row?.original?.memberContributor?.status,
-            )}
+          <Link
+            to={`/contributors/${row.original.parentContributor?.id}`}
+            className="text-(--ink) hover:underline focus-visible:underline focus-visible:outline-hidden"
           >
-            {capitalizeString(row?.original?.memberContributor?.status)}
-          </p>
+            {getContributorName(row.original.parentContributor) || "—"}
+          </Link>
         ),
       },
       {
-        header: "Date joined",
-        accessorKey: "createdAt",
-        cell: ({ row }) =>
-          formatDate(row?.original?.createdAt, "DD/MM/YYYY HH:mm"),
+        header: t("table.status"),
+        accessorKey: "status",
+        cell: ({ row }) => (
+          <StatusBadge status={row.original.memberContributor?.status} />
+        ),
       },
       {
-        header: "Actions",
-        accessorKey: "actions",
-        cell: ({ row }) => {
-          return (
-            <CustomPopover
-              trigger={
-                <button type="button" className={ellipsisHClassName} aria-label="More actions"><LuEllipsis className="size-4" aria-hidden="true" /></button>
-              }
-            >
-              <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
-                <TableActionButton
-                  to={`/contributors/${row?.original?.parentContributor?.id}`}
-                  icon={LuInfo}
-                >
-                  View details
-                </TableActionButton>
-              </menu>
-            </CustomPopover>
-          );
-        },
+        header: t("pages.contributors.members.col.joined"),
+        accessorKey: "createdAt",
+        cell: ({ row }) => formatDate(row.original.createdAt, "D MMM YYYY"),
       },
     ],
-    [],
+    [t],
   );
 
   return { memberContributorMembershipsColumns };
@@ -75,38 +48,32 @@ export const useMemberContributorMembershipsColumns = () => {
 
 // PARENT CONTRIBUTOR MEMBERSHIPS COLUMNS
 export const useParentContributorMembershipsColumns = () => {
+  const { t } = useI18n();
+
   const parentContributorMembershipsColumns = useMemo<
     ColumnDef<ContributorMembership>[]
   >(
     () => [
       {
-        header: "Parent",
+        header: t("table.name"),
         accessorKey: "memberContributor",
         cell: ({ row }) =>
-          row?.original?.memberContributor?.displayName ||
-          row?.original?.memberContributor?.name,
+          getContributorName(row.original.memberContributor) || "—",
       },
       {
-        header: "Status",
+        header: t("table.status"),
         accessorKey: "status",
         cell: ({ row }) => (
-          <p
-            className={getStatusBackgroundColor(
-              row?.original?.memberContributor?.status,
-            )}
-          >
-            {capitalizeString(row?.original?.memberContributor?.status)}
-          </p>
+          <StatusBadge status={row.original.memberContributor?.status} />
         ),
       },
       {
-        header: "Date joined",
+        header: t("pages.contributors.members.col.joined"),
         accessorKey: "createdAt",
-        cell: ({ row }) =>
-          formatDate(row?.original?.createdAt, "DD/MM/YYYY HH:mm"),
+        cell: ({ row }) => formatDate(row.original.createdAt, "D MMM YYYY"),
       },
     ],
-    [],
+    [t],
   );
 
   return { parentContributorMembershipsColumns };

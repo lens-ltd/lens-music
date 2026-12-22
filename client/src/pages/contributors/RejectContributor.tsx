@@ -8,9 +8,13 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "./contributorForm";
+import TextArea from "@/components/inputs/TextArea";
 
 const RejectContributor = () => {
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { rejectContributorModal, selectedContributor } = useAppSelector(
     (state) => state.contributor,
   );
@@ -28,54 +32,53 @@ const RejectContributor = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      toast.success(data?.message || "Contributor verification rejected");
+      toast.success(data?.message || t("pages.contributors.reject.done"));
       reset();
       closeModal();
     }
-  }, [isSuccess, data, reset, closeModal]);
+  }, [isSuccess, data, reset, closeModal, t]);
 
   return (
     <Modal
       isOpen={rejectContributorModal}
       onClose={closeModal}
-      heading={`Reject ${
-        selectedContributor?.displayName || selectedContributor?.name || ""
-      }`}
+      heading={t("pages.contributors.reject.title")}
     >
-      <article className="w-full flex flex-col gap-4">
-        <p className="type-body text-(--muted)">
-          This marks the contributor as not verified. You can optionally include
-          a note explaining why.
+      <article className="flex w-full flex-col gap-5">
+        <p className="type-body text-(--ink)">
+          {t("pages.contributors.reject.body", {
+            name:
+              getContributorName(selectedContributor) ||
+              t("pages.contributors.thisContributor"),
+          })}
         </p>
-        <label className="flex flex-col gap-1">
-          <span className="type-body text-(--ink)">
-            Note (optional)
-          </span>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={3}
-            placeholder="Reason for rejecting verification"
-            className="field-chrome h-auto min-h-[7.5rem] py-2"
-          />
-        </label>
-        <Button
-          primary
-          submit
-          isLoading={isLoading}
-          className="self-end"
-          onClick={(e) => {
-            e.preventDefault();
-            if (selectedContributor?.id) {
-              rejectContributor({
-                id: selectedContributor.id,
-                notes: notes.trim() || undefined,
-              });
-            }
-          }}
-        >
-          Reject verification
-        </Button>
+        <TextArea
+          label={t("pages.contributors.reject.note")}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows={3}
+          placeholder={t("pages.contributors.reject.notePlaceholder")}
+        />
+        <footer className="flex flex-wrap justify-end gap-2">
+          <Button onClick={closeModal} disabled={isLoading}>
+            {t("pages.contributors.cancel")}
+          </Button>
+          <Button
+            danger
+            isLoading={isLoading}
+            onClick={(e) => {
+              e.preventDefault();
+              if (selectedContributor?.id) {
+                rejectContributor({
+                  id: selectedContributor.id,
+                  notes: notes.trim() || undefined,
+                });
+              }
+            }}
+          >
+            {t("pages.contributors.reject.title")}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

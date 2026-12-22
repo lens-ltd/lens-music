@@ -1,7 +1,10 @@
 import PageHeader from '@/components/layout/PageHeader';
 import Table from "@/components/table/Table";
 import UserLayout from "@/containers/UserLayout";
-import { useContributorColumns } from "@/hooks/contributors/columns.contributors";
+import {
+  contributorRowClassName,
+  useContributorColumns,
+} from "@/hooks/contributors/columns.contributors";
 import { useFetchContributors } from "@/hooks/contributors/contributor.hooks";
 import { useAppSelector } from "@/state/hooks";
 import { ContributorVerificationStatus } from "@/types/models/contributor.types";
@@ -66,6 +69,8 @@ const ContributorVerificationQueuePage = () => {
           totalPages={totalPages}
           setPage={setPage}
           setSize={setSize}
+          rowClassName={contributorRowClassName}
+          noDataMessage={t('pages.contributors.verificationEmpty')}
         />
       </div>
       <VerifyContributor />

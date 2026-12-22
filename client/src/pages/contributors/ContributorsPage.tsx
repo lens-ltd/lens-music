@@ -2,7 +2,10 @@ import PageHeader from '@/components/layout/PageHeader';
 import Button from "@/components/inputs/Button";
 import Table from "@/components/table/Table";
 import UserLayout from "@/containers/UserLayout";
-import { useContributorColumns } from "@/hooks/contributors/columns.contributors";
+import {
+  contributorRowClassName,
+  useContributorColumns,
+} from "@/hooks/contributors/columns.contributors";
 import { useFetchContributors } from "@/hooks/contributors/contributor.hooks";
 import { useAppSelector } from "@/state/hooks";
 import { useEffect } from "react";
@@ -78,6 +81,8 @@ const ContributorsPage = () => {
           totalPages={totalPages}
           setPage={setPage}
           setSize={setSize}
+          rowClassName={contributorRowClassName}
+          noDataMessage={t('pages.contributors.empty')}
         />
       </div>
       <DeleteContributor />

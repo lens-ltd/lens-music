@@ -1,69 +1,53 @@
 import Button from "@/components/inputs/Button";
-import { BackButton } from "@/components/layout/PageFooter";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
+import StatusBadge from "@/components/feedbacks/StatusBadge";
+import PageHeader from "@/components/layout/PageHeader";
 import SectionCard from "@/components/layout/SectionCard";
-import TableActionButton from "@/components/inputs/TableActionButton";
-import { Heading } from "@/components/text/Headings";
+import Table from "@/components/table/Table";
 import { getCountryName } from "@/constants/countries.constants";
 import { PERMISSIONS } from "@/constants/permission.constants";
 import UserLayout from "@/containers/UserLayout";
+import { useMemberContributorMembershipsColumns } from "@/hooks/contributors/columns.contributorMemberships";
 import {
   useFetchContributorManagers,
   useGetContributor,
 } from "@/hooks/contributors/contributor.hooks";
-import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useFetchContributorMemberships } from "@/hooks/contributors/contributorMembership.hooks";
+import { useI18n } from "@/i18n/i18n";
+import { useRequestContributorVerificationMutation } from "@/state/api/apiMutationSlice";
 import {
   setAssignManagerModal,
   setSelectedManager,
   setUnassignManagerModal,
 } from "@/state/features/contributorSlice";
+import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { UUID } from "@/types/common.types";
 import {
   Contributor,
   ContributorProfileLinkType,
   ContributorType,
   ContributorVerificationStatus,
 } from "@/types/models/contributor.types";
-import { GROUP_CONTRIBUTOR_TYPES } from "./contributorForm";
-import { UUID } from "@/types/common.types";
-import { capitalizeString, formatDate } from "@/utils/strings.helper";
-import { useEffect, useMemo, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
-import { socialProfileFields, storeProfileFields } from "./contributorForm";
-import { getGenderLabel } from "@/constants/input.constants";
-import { useMemberContributorMembershipsColumns } from "@/hooks/contributors/columns.contributorMemberships";
-import { useFetchContributorMemberships } from "@/hooks/contributors/contributorMembership.hooks";
-import Table from "@/components/table/Table";
-import AssignContributorManager from "./AssignContributorManager";
-import UnassignContributorManager from "./UnassignContributorManager";
-import { useRequestContributorVerificationMutation } from "@/state/api/apiMutationSlice";
-
-import { LuBadgeCheck, LuPlus, LuSquarePen, LuTrash2 } from 'react-icons/lu';
 import { formatPhone } from "@/utils/phone.helper";
+import { formatDate } from "@/utils/strings.helper";
+import { ReactNode, useEffect, useMemo, useRef } from "react";
+import { useParams } from "react-router-dom";
+import { toast } from "sonner";
+import AssignContributorManager from "./AssignContributorManager";
+import {
+  GROUP_CONTRIBUTOR_TYPES,
+  socialProfileFields,
+  storeProfileFields,
+} from "./contributorForm";
+import { getContributorName } from "./contributorForm";
+import UnassignContributorManager from "./UnassignContributorManager";
 
-const statusBadgeClassNames: Record<string, string> = {
-  ACTIVE: "bg-(--success-soft) text-(--success)",
-  INACTIVE: "bg-(--surface) text-(--muted)",
-  VERIFIED: "bg-(--signal-soft) text-(--signal)",
-  PENDING: "bg-(--surface) text-(--ink)",
-  NOT_VERIFIED: "bg-(--danger-soft) text-(--danger)",
-};
+import { LuBadgeCheck, LuPlus, LuSquarePen } from "react-icons/lu";
 
 type FieldConfig = {
   keyText: string;
-  label?: string;
+  label: string;
   valueText?: string;
-};
-
-const getBadgeClassName = (status?: string) => {
-  if (!status) {
-    return "bg-(--surface) text-(--muted)";
-  }
-
-  return (
-    statusBadgeClassNames[status] ||
-    "bg-(--surface) text-(--muted)"
-  );
 };
 
 const getProfileLinkMap = (selectedContributor?: Contributor) => {
@@ -83,6 +67,7 @@ const getProfileLinkMap = (selectedContributor?: Contributor) => {
 const ContributorDetailsPage = () => {
   // STATE
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
   const { contributor, managersList, assignManagerModal, unassignManagerModal } =
     useAppSelector((state) => state.contributor);
   const { user: authUser } = useAppSelector((state) => state.auth);
@@ -126,7 +111,6 @@ const ContributorDetailsPage = () => {
   }, [fetchContributorMemberships, contributor?.id]);
 
   // NAVIGATION
-  const navigate = useNavigate();
   const { id } = useParams<{ id: UUID }>();
 
   // FETCH CONTRIBUTOR
@@ -136,13 +120,13 @@ const ContributorDetailsPage = () => {
 
   useEffect(() => {
     if (!id) {
-      toast.error("Contributor ID is missing.");
+      toast.error(t("pages.contributors.toast.idMissing"));
       return;
     }
 
     hasRequestedContributor.current = true;
     getContributor({ id });
-  }, [getContributor, id]);
+  }, [getContributor, id, t]);
 
   useEffect(() => {
     if (id && canAssignManagers && !assignManagerModal && !unassignManagerModal) {
@@ -180,20 +164,18 @@ const ContributorDetailsPage = () => {
         ContributorVerificationStatus.NOT_VERIFIED,
       ].includes(contributorDetails.verificationStatus),
   );
-  const verificationRequested =
-    contributorDetails?.verificationStatus ===
-    ContributorVerificationStatus.PENDING_VERIFICATION;
-
   const handleRequestVerification = async () => {
     if (!id || !canRequestVerification) return;
     try {
       const response = await requestVerification(id).unwrap();
-      toast.success(response.message || "Verification requested successfully.");
+      toast.success(response.message ||
+          t("pages.contributors.toast.verificationRequested"),
+     );
       getContributor({ id });
     } catch (error) {
       toast.error(
         (error as { data?: { message?: string } })?.data?.message ||
-          "Unable to request verification.",
+          t("pages.contributors.toast.verificationFailed"),
       );
     }
   };
@@ -203,78 +185,61 @@ const ContributorDetailsPage = () => {
     [contributorDetails],
   );
 
-  const personalInformation = useMemo<FieldConfig[]>(
-    () => [
-      {
-        keyText: "Display name",
-        valueText: contributorDetails?.displayName,
-      },
-      {
-        keyText: "Full name",
-        valueText: contributorDetails?.name,
-      },
-      {
-        keyText: "Email",
-        valueText: contributorDetails?.email,
-      },
-      {
-        keyText: "Phone number",
-        valueText: formatPhone(contributorDetails?.phoneNumber),
-      },
-      {
-        keyText: "Country",
-        valueText: contributorDetails?.country
-          ? getCountryName(contributorDetails.country)
+  const details = useMemo<FieldConfig[]>(() => {
+    const field = (key: string, valueText?: string): FieldConfig => ({
+      keyText: key,
+      label: t(`pages.contributors.field.${key}`),
+      valueText,
+    });
+    const c = contributorDetails;
+
+    return [
+      field("displayName", c?.displayName),
+      field("fullName", c?.name),
+      field(
+        "type",
+        c?.type
+          ? t(`pages.contributors.type.${c.type.toLowerCase()}`)
           : undefined,
-      },
-      {
-        keyText: "Gender",
-        valueText: contributorDetails?.gender
-          ? capitalizeString(getGenderLabel(contributorDetails?.gender))
-          : undefined,
-      },
-      {
-        keyText: "dateOfBirth",
-        label: "Date of birth",
-        valueText: contributorDetails?.dateOfBirth
-          ? `${contributorDetails.dateOfBirth}`
-          : undefined,
-      },
-      {
-        keyText: "Status",
-        valueText: contributorDetails?.status
-          ? capitalizeString(contributorDetails.status)
-          : undefined,
-      },
-      {
-        keyText: "Verification status",
-        valueText: contributorDetails?.verificationStatus
-          ? capitalizeString(contributorDetails.verificationStatus)
-          : undefined,
-      },
-      {
-        keyText: "Type",
-        valueText: contributorDetails?.type
-          ? capitalizeString(contributorDetails.type)
-          : undefined,
-      },
-    ],
-    [contributorDetails],
-  );
+      ),
+      field(
+        "status",
+        c?.status ? t(`status.${c.status.toLowerCase()}`) : undefined,
+      ),
+      field("email", c?.email),
+      field("phone", formatPhone(c?.phoneNumber)),
+      field("country", c?.country ? getCountryName(c.country) : undefined),
+      field(
+        "gender",
+        c?.gender && ["M", "F"].includes(c.gender)
+          ? t(`pages.contributors.gender.${c.gender.toLowerCase()}`)
+          : c?.gender,
+      ),
+      field(
+        "dateOfBirth",
+        c?.dateOfBirth ? formatDate(c.dateOfBirth, "D MMM YYYY") : undefined,
+      ),
+    ];
+  }, [contributorDetails, t]);
 
   const socialProfiles = useMemo<FieldConfig[]>(
     () =>
       socialProfileFields.map((field) => ({
-        keyText: field.label,
+        keyText: field.name,
+        label:
+          field.type === ContributorProfileLinkType.WEBSITE
+            ? t("pages.contributors.field.website")
+            : field.label,
         valueText: profileLinksMap[field.type],
       })),
-    [profileLinksMap],
+    [profileLinksMap, t],
   );
 
   const storeProfiles = useMemo<FieldConfig[]>(
     () =>
       storeProfileFields.map((field) => ({
-        keyText: field.label,
+        keyText: field.name,
+        label: field.label,
         valueText: profileLinksMap[field.type],
       })),
     [profileLinksMap],
@@ -284,180 +249,109 @@ const ContributorDetailsPage = () => {
     isSuccess || (!isFetching && hasRequestedContributor.current);
   const isNotFound = !id || (hasFetchedContributor && !contributorDetails);
 
+  const name = getContributorName(contributorDetails);
+  const isGroup = Boolean(
+    contributorDetails?.type &&
+      GROUP_CONTRIBUTOR_TYPES.includes(
+        contributorDetails.type as ContributorType,
+      ),
+  );
+
+  const emptyNote = (text: ReactNode) => (
+    <p className="rounded-md bg-(--surface) px-3 py-2.5 type-body text-(--muted)">
+      {text}
+    </p>
+  );
+
   const renderProfileSection = (
     title: string,
-    description: string,
     fields: FieldConfig[],
     emptyState: string,
   ) => {
-    const hasValues = fields.some((field) => field.valueText);
+    const filled = fields.filter((field) => field.valueText);
 
     return (
-      <SectionCard title={title} description={description}>
-        {isFetching ? (
+      <SectionCard title={title}>
+        {isFetching || filled.length > 0 ? (
           <KeyValueList>
-            {fields.map((field) => (
+            {(isFetching ? fields : filled).map((field) => (
               <KeyValuePair
                 key={field.keyText}
                 keyText={field.keyText}
-                isLoading
+                label={field.label}
+                valueText={field.valueText}
+                isLoading={isFetching}
               />
             ))}
           </KeyValueList>
-        ) : hasValues ? (
-          <KeyValueList>
-            {fields
-              .filter((field) => field.valueText)
-              .map((field) => (
-                <KeyValuePair
-                  key={field.keyText}
-                  keyText={field.keyText}
-                  valueText={field.valueText}
-                />
-              ))}
-          </KeyValueList>
         ) : (
-          <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--muted)">
-            {emptyState}
-          </p>
+          emptyNote(emptyState)
         )}
       </SectionCard>
     );
   };
 
   return (
-    <UserLayout>
-      <main className="w-full flex flex-col gap-6">
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <Heading isLoading={isFetching}>
-              {contributorDetails?.displayName ||
-                contributorDetails?.name ||
-                "Contributor details"}
-            </Heading>
-            <p className="mt-2 type-body text-(--muted)">
-              Review the contributor record, supported profile links, and
-              current verification metadata.
+    <UserLayout
+      breadcrumb={[
+        { label: t("nav.contributors"), to: "/contributors" },
+        { label: name || t("pages.contributors.details.fallbackTitle") },
+      ]}
+    >
+      {isNotFound ? (
+        <>
+          <PageHeader title={t("pages.contributors.details.notFound.title")} />
+          <SectionCard bodyClassName="flex flex-col items-center gap-4 py-6 text-center">
+            <p className="type-body text-(--muted)">
+              {t("pages.contributors.details.notFound.body")}
             </p>
-          </div>
-          {canManage && (
-            <div className="flex flex-wrap items-center gap-2">
-              {(canRequestVerification || verificationRequested) && (
-                <Button
-                  icon={LuBadgeCheck}
-                  primary={canRequestVerification}
-                  disabled={verificationRequested || isRequestingVerification}
-                  isLoading={isRequestingVerification}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    handleRequestVerification();
-                  }}
-                >
-                  {verificationRequested
-                    ? "Verification requested"
-                    : "Request verification"}
-                </Button>
-              )}
-              <Button
-                icon={LuSquarePen}
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigate(`/contributors/${id}/update`);
-                }}
-              >
-                Edit contributor
-              </Button>
-            </div>
-          )}
-        </header>
-
-        {isNotFound ? (
-          <section className="card-framed p-8 text-center">
-            <Heading type="h3" className="!text-(--ink)">
-              Contributor not found
-            </Heading>
-            <p className="mt-2 type-body text-(--muted)">
-              The contributor record could not be loaded or does not exist.
-            </p>
-            <menu className="mt-5 flex justify-center">
-              <BackButton
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigate(-1);
-                }}
-              >
-                Back
-              </BackButton>
-            </menu>
-          </section>
-        ) : (
-          <>
-            <section className="card-framed p-5">
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-(--muted)">
-                    Contributor overview
-                  </p>
-                  <h2 className="mt-2 type-h3 text-(--ink)">
-                    {isFetching
-                      ? "Loading contributor..."
-                      : contributorDetails?.displayName ||
-                        contributorDetails?.name ||
-                        "Contributor details"}
-                  </h2>
-                  {!isFetching && (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 type-body text-(--muted)">
-                      {contributorDetails?.email && (
-                        <span className="text-(--signal) type-body">
-                          {contributorDetails?.email}
-                        </span>
-                      )}
-                      {contributorDetails?.phoneNumber && (
-                        <span className="text-(--signal) type-body">
-                          {formatPhone(contributorDetails?.phoneNumber)}
-                        </span>
-                      )}
-                      {!contributorDetails?.email &&
-                        !contributorDetails?.phoneNumber && (
-                          <span className="type-body text-(--muted)">
-                            No direct contact details available.
-                          </span>
-                        )}
-                    </div>
+            <Button route="/contributors">
+              {t("pages.contributors.details.notFound.back")}
+            </Button>
+          </SectionCard>
+        </>
+      ) : (
+        <>
+          <PageHeader
+            title={name || t("pages.contributors.details.fallbackTitle")}
+            isLoading={isFetching && !name}
+            description={t("pages.contributors.details.description")}
+            meta={
+              contributorDetails?.verificationStatus ? (
+                <StatusBadge status={contributorDetails.verificationStatus} />
+              ) : undefined
+            }
+            action={
+              canManage ? (
+                <>
+                  <Button
+                    icon={LuSquarePen}
+                    primary={!canRequestVerification}
+                    route={`/contributors/${id}/update`}
+                  >
+                    {t("pages.contributors.action.edit")}
+                  </Button>
+                  {canRequestVerification && (
+                    <Button
+                      icon={LuBadgeCheck}
+                      primary
+                      isLoading={isRequestingVerification}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        handleRequestVerification();
+                      }}
+                    >
+                      {t("pages.contributors.details.requestVerification")}
+                    </Button>
                   )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {isFetching ? (
-                    <>
-                      <span className="h-7 w-24 animate-pulse rounded-full bg-(--surface)" />
-                      <span className="h-7 w-28 animate-pulse rounded-full bg-(--surface)" />
-                    </>
-                  ) : (
-                    <>
-                      {contributorDetails?.verificationStatus && (
-                        <span
-                          className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-normal ${getBadgeClassName(
-                            contributorDetails.verificationStatus,
-                          )}`}
-                        >
-                          {capitalizeString(
-                            contributorDetails.verificationStatus,
-                          )}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <SectionCard
-              title="Personal information"
-              description="Supported contributor identity, contact, and lifecycle fields."
-            >
+                </>
+              ) : undefined
+            }
+          />
+          <div className="flex w-full flex-col gap-4">
+            <SectionCard title={t("pages.contributors.details.section.profile")}>
               <KeyValueList>
-                {personalInformation.map((field) => (
+                {details.map((field) => (
                   <KeyValuePair
                     key={field.keyText}
                     keyText={field.keyText}
@@ -470,124 +364,126 @@ const ContributorDetailsPage = () => {
             </SectionCard>
 
             {renderProfileSection(
-              "Social media",
-              "Supported links are shown from the contributor profile references.",
+              t("pages.contributors.details.section.social"),
               socialProfiles,
-              "No social profiles added.",
+              t("pages.contributors.details.social.empty"),
             )}
 
             {renderProfileSection(
-              "Store IDs",
-              "Supported store identifiers and profile URLs for this contributor.",
+              t("pages.contributors.details.section.stores"),
               storeProfiles,
-              "No store identifiers added.",
+              t("pages.contributors.details.stores.empty"),
             )}
 
-            {contributorDetails?.type &&
-              GROUP_CONTRIBUTOR_TYPES.includes(
-                contributorDetails.type as ContributorType,
-              ) &&
-              canManage && (
-                <SectionCard
-                  title="Members"
-                  description="This contributor is a group. You can manage its members."
-                >
-                  <Button primary route={`/contributors/${id}/memberships`}>
-                    Manage members
+            {isGroup && canManage && (
+              <SectionCard
+                title={t("pages.contributors.details.section.members")}
+                description={t("pages.contributors.details.members.description")}
+                action={
+                  <Button route={`/contributors/${id}/memberships`}>
+                    {t("pages.contributors.action.members")}
                   </Button>
-                </SectionCard>
-              )}
+                }
+                bodyClassName="hidden"
+              >
+                {null}
+              </SectionCard>
+            )}
 
             {canAssignManagers && (
               <SectionCard
-                title="Managers"
-                description="Users assigned to manage this contributor. Assignment is admin-only; managers also need contributor permissions."
+                title={t("pages.contributors.details.section.managers")}
+                description={t(
+                  "pages.contributors.details.managers.description",
+                )}
                 action={
                   <Button
-                    primary
                     icon={LuPlus}
                     onClick={(e) => {
                       e.preventDefault();
                       dispatch(setAssignManagerModal(true));
                     }}
                   >
-                    Assign manager
+                    {t("pages.contributors.details.managers.assign")}
                   </Button>
                 }
-                bodyClassName="flex flex-col gap-2"
               >
-                  {managersIsFetching ? (
-                    <p className="type-body text-(--muted)">Loading managers…</p>
-                  ) : managersList.length === 0 ? (
-                    <p className="rounded-md bg-(--surface) px-4 py-3 type-body text-(--muted)">
-                      No managers assigned yet. The creator is auto-assigned on
-                      create; assign additional users as needed.
-                    </p>
-                  ) : (
-                    managersList.map((manager) => (
-                      <div
+                {managersIsFetching ? (
+                  <p className="type-body text-(--muted)">
+                    {t("pages.contributors.details.managers.loading")}
+                  </p>
+                ) : managersList.length === 0 ? (
+                  emptyNote(t("pages.contributors.details.managers.empty"))
+                ) : (
+                  <ul className="m-0 flex list-none flex-col divide-y divide-(--line) p-0">
+                    {managersList.map((manager) => (
+                      <li
                         key={manager.id}
-                        className="flex flex-col gap-2 rounded-md bg-(--surface) p-3 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
                       >
                         <div className="min-w-0">
-                          <p className="type-body font-normal text-(--ink)">
-                            {manager.user?.name || "User"}
+                          <p className="truncate type-body text-(--ink)">
+                            {manager.user?.name || t("common.user")}
                           </p>
-                          <p className="truncate type-body text-(--muted)">
-                            {manager.user?.email || manager.userId}
-                          </p>
-                          <p className="mt-1 text-xs text-(--muted)">
-                            Assigned{" "}
-                            {manager.createdAt
-                              ? formatDate(manager.createdAt, "DD/MM/YYYY HH:mm")
-                              : "—"}
+                          <p className="truncate type-meta">
+                            {[
+                              manager.user?.email,
+                              manager.createdAt
+                                ? t(
+                                    "pages.contributors.details.managers.assigned",
+                                    {
+                                      date: formatDate(
+                                        manager.createdAt,
+                                        "D MMM YYYY",
+                                      ),
+                                    },
+                                  )
+                                : undefined,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </p>
                         </div>
-                        <TableActionButton
-                          icon={LuTrash2}
-                          iconClassName="text-(--danger)"
+                        <Button
+                          size="sm"
                           onClick={(e) => {
                             e.preventDefault();
                             dispatch(setSelectedManager(manager));
                             dispatch(setUnassignManagerModal(true));
                           }}
                         >
-                          Remove
-                        </TableActionButton>
-                      </div>
-                    ))
-                  )}
+                          {t("pages.contributors.details.managers.remove")}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </SectionCard>
             )}
 
             {membershipsIsSuccess && contributorMembershipsList.length > 0 && (
-              <SectionCard title="Group memberships" description="Groups this contributor is a member of.">
-                  <Table
-                    data={contributorMembershipsList}
-                    columns={memberContributorMembershipsColumns}
-                    isLoading={membershipsIsFetching}
-                    page={membershipsPage}
-                    size={membershipsSize}
-                    totalCount={membershipsTotalCount}
-                    totalPages={membershipsTotalPages}
-                    setPage={setMembershipsPage}
-                    setSize={setMembershipsSize}
-                  />
+              <SectionCard
+                variant="open"
+                title={t("pages.contributors.details.section.groups")}
+                description={t("pages.contributors.details.groups.description")}
+                className="mt-4"
+              >
+                <Table
+                  data={contributorMembershipsList}
+                  columns={memberContributorMembershipsColumns}
+                  isLoading={membershipsIsFetching}
+                  page={membershipsPage}
+                  size={membershipsSize}
+                  totalCount={membershipsTotalCount}
+                  totalPages={membershipsTotalPages}
+                  setPage={setMembershipsPage}
+                  setSize={setMembershipsSize}
+                />
               </SectionCard>
             )}
-          </>
-        )}
-        <footer className="flex w-full items-center justify-between gap-3">
-          <BackButton
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(-1);
-            }}
-          >
-            Back
-          </BackButton>
-        </footer>
-      </main>
+          </div>
+        </>
+      )}
       <AssignContributorManager />
       <UnassignContributorManager />
     </UserLayout>

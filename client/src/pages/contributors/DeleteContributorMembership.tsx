@@ -8,10 +8,14 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n/i18n";
+import { getContributorName } from "./contributorForm";
 
 const DeleteContributorMembership = () => {
   // STATE
   const dispatch = useAppDispatch();
+  const { t } = useI18n();
+  const { contributor } = useAppSelector((state) => state.contributor);
   const { deleteContributorMembershipModal, selectedContributorMembership } =
     useAppSelector((state) => state.contributorMembership);
 
@@ -29,43 +33,58 @@ const DeleteContributorMembership = () => {
     if (isSuccess) {
       if (selectedContributorMembership?.id) {
         toast.success(
-          `${selectedContributorMembership?.memberContributor?.displayName || selectedContributorMembership?.memberContributor?.name} has been removed successfully.`,
+          t("pages.contributors.removeMember.done", {
+            member:
+              getContributorName(
+                selectedContributorMembership?.memberContributor,
+              ) || t("pages.contributors.thisContributor"),
+          }),
         );
       }
       reset();
       closeModal();
     }
-  }, [isSuccess, selectedContributorMembership, reset, closeModal]);
+  }, [isSuccess, selectedContributorMembership, reset, closeModal, t]);
+
+  const member =
+    getContributorName(selectedContributorMembership?.memberContributor) ||
+    t("pages.contributors.thisContributor");
+  const group =
+    getContributorName(selectedContributorMembership?.parentContributor) ||
+    (contributor?.id === selectedContributorMembership?.parentContributorId
+      ? getContributorName(contributor)
+      : "") ||
+    t("pages.contributors.thisGroup");
 
   return (
     <Modal
       isOpen={deleteContributorMembershipModal}
       onClose={closeModal}
-      heading={`Delete ${selectedContributorMembership?.memberContributor?.displayName || selectedContributorMembership?.memberContributor?.name}`}
-      headingClassName="text-(--danger)"
+      heading={t("pages.contributors.removeMember.title")}
     >
-      <article className="w-full flex flex-col gap-4">
-        <p>
-          Are you sure you want to delete{" "}
-          {selectedContributorMembership?.memberContributor?.displayName ||
-            selectedContributorMembership?.memberContributor?.name}
-          ? This action cannot be undone.
+      <article className="flex w-full flex-col gap-5">
+        <p className="type-body text-(--ink)">
+          {t("pages.contributors.removeMember.body", { member, group })}
         </p>
-        <Button
-          danger
-          className="self-end"
-          onClick={(e) => {
-            e.preventDefault();
-            if (selectedContributorMembership?.id) {
-              deleteContributorMembership({
-                id: selectedContributorMembership?.id,
-              });
-            }
-          }}
-          isLoading={isLoading}
-        >
-          Delete
-        </Button>
+        <footer className="flex flex-wrap justify-end gap-2">
+          <Button onClick={closeModal} disabled={isLoading}>
+            {t("pages.contributors.cancel")}
+          </Button>
+          <Button
+            danger
+            onClick={(e) => {
+              e.preventDefault();
+              if (selectedContributorMembership?.id) {
+                deleteContributorMembership({
+                  id: selectedContributorMembership?.id,
+                });
+              }
+            }}
+            isLoading={isLoading}
+          >
+            {t("pages.contributors.removeMember.title")}
+          </Button>
+        </footer>
       </article>
     </Modal>
   );

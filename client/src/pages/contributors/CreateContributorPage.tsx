@@ -1,34 +1,25 @@
 import Button from "@/components/inputs/Button";
-import { BackButton } from "@/components/layout/PageFooter";
-import Combobox from "@/components/inputs/Combobox";
-import Input from "@/components/inputs/Input";
-import { Heading } from "@/components/text/Headings";
-import { COUNTRIES_LIST } from "@/constants/countries.constants";
 import UserLayout from "@/containers/UserLayout";
 import { useCreateContributorMutation } from "@/state/api/apiMutationSlice";
-import { capitalizeString } from "@/utils/strings.helper";
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   buildContributorPayload,
-  contributorGenderOptions,
   ContributorFormValues,
-  contributorTypeOptions,
   getContributorFormDefaults,
-  socialProfileFields,
-  statusOptions,
-  storeProfileFields,
 } from "./contributorForm";
+import ContributorFormFields from "./ContributorFormFields";
+import { getContributorName } from "./contributorForm";
+import PageHeader from "@/components/layout/PageHeader";
+import { useI18n } from "@/i18n/i18n";
 import { Contributor } from "@/types/models/contributor.types";
 import { useLazyFetchContributorsQuery } from "@/state/api/apiQuerySlice";
 
-import { LuSave } from 'react-icons/lu';
-import PhoneField from "@/components/inputs/PhoneField";
-import { phoneRules } from "@/utils/phone.helper";
-
 const CreateContributorPage = () => {
+  const { t } = useI18n();
+
   // NAVIGATION
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -62,7 +53,7 @@ const CreateContributorPage = () => {
   const parentContributorOptions = (
     (contributorsData?.data?.rows as Contributor[]) || []
   ).map((c) => ({
-    label: c.displayName || c.name || "",
+    label: getContributorName(c),
     value: c.id,
   }));
 
@@ -84,12 +75,12 @@ const CreateContributorPage = () => {
     if (isError) {
       const errorMessage =
         (error as { data?: { message?: string } })?.data?.message ||
-        "An error occurred while creating the contributor.";
+        t("pages.contributors.form.createError");
       toast.error(errorMessage);
     }
 
     if (isSuccess) {
-      toast.success(data?.message || "Contributor created successfully.");
+      toast.success(data?.message || t("pages.contributors.form.created"));
       reset();
       resetCreateContributor();
       if (searchParams.get("redirect")) {
@@ -114,6 +105,7 @@ const CreateContributorPage = () => {
     reset,
     resetCreateContributor,
     searchParams,
+    t,
   ]);
 
   // HANDLE FORM SUBMISSION
@@ -122,312 +114,42 @@ const CreateContributorPage = () => {
   });
 
   return (
-    <UserLayout>
-      <main className="w-full flex flex-col gap-6">
-        <header className="flex w-full items-center justify-between gap-3">
-          <Heading>Create contributor</Heading>
-        </header>
-
-        <form className="w-full flex flex-col gap-6" onSubmit={onSubmit}>
-          <section
-            className="card-framed flex w-full flex-col gap-4 p-5 sm:p-6"
-            aria-labelledby="contributor-personal-heading"
+    <UserLayout
+      breadcrumb={[
+        { label: t("nav.contributors"), to: "/contributors" },
+        { label: t("create.contributor") },
+      ]}
+    >
+      <PageHeader
+        title={t("create.contributor")}
+        description={t("pages.contributors.form.createDescription")}
+      />
+      <form
+        className="flex w-full max-w-[720px] flex-col gap-8"
+        onSubmit={onSubmit}
+        noValidate
+      >
+        <ContributorFormFields
+          control={control}
+          errors={errors}
+          belongsToGroup={belongsToGroup}
+          onBelongsToGroupChange={setBelongsToGroup}
+          parentContributorOptions={parentContributorOptions}
+        />
+        <footer className="flex w-full flex-wrap items-center justify-end gap-2">
+          <Button
+            onClick={(event) => {
+              event.preventDefault();
+              navigate(-1);
+            }}
           >
-            <header className="flex flex-col gap-1">
-              <Heading type="h3" id="contributor-personal-heading">
-                Personal information
-              </Heading>
-              <p className="type-body font-normal text-(--muted)">
-                Capture the supported contributor details and optional profile
-                references.
-              </p>
-            </header>
-
-            <fieldset className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Controller
-                name="displayName"
-                control={control}
-                rules={{ required: "Please enter the display name" }}
-                render={({ field }) => (
-                  <Input
-                    label="Display name/Artist name"
-                    placeholder="Enter the display name/artist name"
-                    {...field}
-                    errorMessage={errors?.displayName?.message}
-                    required
-                  />
-                )}
-              />
-              <Controller
-                name="name"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    label="Full name"
-                    placeholder="Enter the contributor's government name"
-                    {...field}
-                    errorMessage={errors?.name?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="email"
-                control={control}
-                rules={{
-                  pattern: {
-                    value: /^\S+@\S+\.\S+$/,
-                    message: "Please enter a valid email address",
-                  },
-                }}
-                render={({ field }) => (
-                  <Input
-                    label="Email"
-                    placeholder="name@example.com"
-                    type="email"
-                    {...field}
-                    errorMessage={errors?.email?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="phoneNumber"
-                control={control}
-                rules={phoneRules}
-                render={({ field }) => (
-                  <PhoneField label="Phone number" {...field} errorMessage={errors.phoneNumber?.message} />
-                )}
-              />
-              <Controller
-                name="country"
-                control={control}
-                render={({ field }) => (
-                  <Combobox
-                    label="Country"
-                    placeholder="Select the country"
-                    {...field}
-                    options={COUNTRIES_LIST.map((country) => ({
-                      label: capitalizeString(country?.name),
-                      value: country?.code,
-                    }))}
-                    errorMessage={errors?.country?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="gender"
-                control={control}
-                render={({ field }) => (
-                  <Combobox
-                    label="Gender"
-                    placeholder="Select gender"
-                    {...field}
-                    options={contributorGenderOptions}
-                    errorMessage={errors?.gender?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="dateOfBirth"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    label="Date of birth"
-                    placeholder="Select date of birth"
-                    type="date"
-                    value={field.value}
-                    onChange={field.onChange}
-                    errorMessage={errors?.dateOfBirth?.message}
-                    toDate={new Date()}
-                  />
-                )}
-              />
-              <Controller
-                name="status"
-                control={control}
-                render={({ field }) => (
-                  <Combobox
-                    label="Status"
-                    placeholder="Select contributor status"
-                    {...field}
-                    options={statusOptions}
-                    errorMessage={errors?.status?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="type"
-                control={control}
-                render={({ field }) => (
-                  <Combobox
-                    label="Contributor type"
-                    placeholder="Select contributor type"
-                    {...field}
-                    options={contributorTypeOptions}
-                    errorMessage={errors?.type?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="ipn"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    label="IPN"
-                    placeholder="Interested Party Number"
-                    {...field}
-                    errorMessage={errors?.ipn?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="ipi"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    label="IPI"
-                    placeholder="Interested Party Information number"
-                    {...field}
-                    errorMessage={errors?.ipi?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="isni"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    label="ISNI"
-                    placeholder="International Standard Name Identifier"
-                    {...field}
-                    errorMessage={errors?.isni?.message}
-                  />
-                )}
-              />
-            </fieldset>
-          </section>
-
-          <section
-            className="card-framed flex w-full flex-col gap-4 p-5 sm:p-6"
-            aria-labelledby="contributor-group-heading"
-          >
-            <header className="flex flex-col gap-1">
-              <Heading type="h3" id="contributor-group-heading">
-                Group membership
-              </Heading>
-              <p className="type-body font-normal text-(--muted)">
-                Optionally associate this contributor with a parent group.
-              </p>
-            </header>
-
-            <label className="flex items-center gap-2 cursor-pointer w-fit">
-              <input
-                type="checkbox"
-                checked={belongsToGroup}
-                onChange={(e) => setBelongsToGroup(e.target.checked)}
-                className="size-4 accent-(--signal)"
-              />
-              <span className="type-body text-(--muted)">
-                This contributor belongs to a group
-              </span>
-            </label>
-
-            {belongsToGroup && (
-              <fieldset className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Controller
-                  name="parentContributorId"
-                  control={control}
-                  render={({ field }) => (
-                    <Combobox
-                      label="Parent group"
-                      placeholder="Search and select a contributor"
-                      {...field}
-                      options={parentContributorOptions}
-                      errorMessage={errors?.parentContributorId?.message}
-                    />
-                  )}
-                />
-              </fieldset>
-            )}
-          </section>
-
-          <section
-            className="card-framed flex w-full flex-col gap-4 p-5 sm:p-6"
-            aria-labelledby="contributor-social-heading"
-          >
-            <header className="flex flex-col gap-1">
-              <Heading type="h3" id="contributor-social-heading">
-                Social media
-              </Heading>
-              <p className="type-body font-normal text-(--muted)">
-                Supported links are stored as contributor profile links.
-              </p>
-            </header>
-
-            <fieldset className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-              {socialProfileFields.map((field) => (
-                <Controller
-                  key={field.name}
-                  name={field.name}
-                  control={control}
-                  render={({ field: controllerField }) => (
-                    <Input
-                      label={field.label}
-                      placeholder={field.placeholder}
-                      {...controllerField}
-                    />
-                  )}
-                />
-              ))}
-            </fieldset>
-          </section>
-
-          <section
-            className="card-framed flex w-full flex-col gap-4 p-5 sm:p-6"
-            aria-labelledby="contributor-stores-heading"
-          >
-            <header className="flex flex-col gap-1">
-              <Heading type="h3" id="contributor-stores-heading">
-                Store IDs
-              </Heading>
-              <p className="type-body font-normal text-(--muted)">
-                Enter supported store identifiers or profile URLs. Unsupported
-                services from the reference screen are intentionally excluded.
-              </p>
-            </header>
-
-            <fieldset className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-              {storeProfileFields.map((field) => (
-                <Controller
-                  key={field.name}
-                  name={field.name}
-                  control={control}
-                  render={({ field: controllerField }) => (
-                    <Input
-                      label={field.label}
-                      placeholder={field.placeholder}
-                      {...controllerField}
-                    />
-                  )}
-                />
-              ))}
-            </fieldset>
-          </section>
-
-          <footer className="flex w-full items-center justify-between gap-3">
-            <BackButton
-              onClick={(event) => {
-                event.preventDefault();
-                navigate(-1);
-              }}
-            >
-              Back
-            </BackButton>
-            <Button icon={LuSave} primary submit isLoading={isLoading}>
-              Save
-            </Button>
-          </footer>
-        </form>
-      </main>
+            {t("pages.contributors.cancel")}
+          </Button>
+          <Button primary submit size="lg" isLoading={isLoading}>
+            {t("pages.contributors.form.save")}
+          </Button>
+        </footer>
+      </form>
     </UserLayout>
   );
 };

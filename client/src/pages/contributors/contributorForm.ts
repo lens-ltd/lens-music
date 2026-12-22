@@ -6,7 +6,6 @@ import {
     CreateContributorPayload,
     UserStatus,
 } from "@/types/models/contributor.types";
-import { capitalizeString } from "@/utils/strings.helper";
 
 export type ContributorFormValues = {
     name: string;
@@ -56,17 +55,7 @@ export const storeProfileFields = [
     { name: "tidal", label: "Tidal", type: ContributorProfileLinkType.TIDAL, placeholder: "Store ID or profile URL" },
 ] as const;
 
-export const statusOptions = Object.values(UserStatus).map((value) => ({
-    label: capitalizeString(value),
-    value,
-}));
-
 export const contributorGenderOptions = genderOptions;
-
-export const contributorTypeOptions = Object.values(ContributorType).map((value) => ({
-    label: capitalizeString(value),
-    value,
-}));
 
 export const GROUP_CONTRIBUTOR_TYPES = [
     ContributorType.GROUP,
@@ -160,3 +149,8 @@ export const getContributorFormDefaults = (
 
     return formDefaults;
 };
+
+/** The name a contributor is shown by: the artist name, else the full name. */
+export const getContributorName = (
+  contributor?: Pick<Contributor, 'displayName' | 'name'> | null,
+) => contributor?.displayName || contributor?.name || '';
