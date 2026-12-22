@@ -1,5 +1,5 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Table from "@/components/table/Table";
-import { Heading } from "@/components/text/Headings";
 import UserLayout from "@/containers/UserLayout";
 import { useContributorColumns } from "@/hooks/contributors/columns.contributors";
 import { useFetchContributors } from "@/hooks/contributors/contributor.hooks";
@@ -51,13 +51,11 @@ const ContributorVerificationQueuePage = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex flex-col gap-1">
-          <Heading>{t('pages.contributors.verification')}</Heading>
-          <p className="type-meta">
-            {t('pages.contributors.verificationDescription')}
-          </p>
-        </nav>
+      <PageHeader
+        title={t('pages.contributors.verification')}
+        description={t('pages.contributors.verificationDescription')}
+      />
+      <div className="flex w-full flex-col gap-4">
         <Table
           data={contributorsList}
           columns={contributorColumns}
@@ -69,7 +67,7 @@ const ContributorVerificationQueuePage = () => {
           setPage={setPage}
           setSize={setSize}
         />
-      </main>
+      </div>
       <VerifyContributor />
       <RejectContributor />
     </UserLayout>

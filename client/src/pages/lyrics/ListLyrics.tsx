@@ -1,4 +1,4 @@
-import { Heading } from '@/components/text/Headings';
+import PageHeader from '@/components/layout/PageHeader';
 import Button from '@/components/inputs/Button';
 import UserLayout from '@/containers/UserLayout';
 
@@ -9,19 +9,17 @@ const ListLyrics = () => {
   const { t } = useI18n();
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>{t('nav.lyrics')}</Heading>
-            <p className="type-meta mt-1">
-              {t('pages.lyrics.description')}
-            </p>
-          </div>
+      <PageHeader
+        title={t('nav.lyrics')}
+        description={t('pages.lyrics.description')}
+        action={
           <Button primary icon={LuPlus} route='create'>
             {t('pages.lyrics.add')}
           </Button>
-        </nav>
-      </main>
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
+      </div>
     </UserLayout>
   );
 };

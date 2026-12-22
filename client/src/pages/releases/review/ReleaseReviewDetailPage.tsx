@@ -1,3 +1,4 @@
+import PageHeader from '@/components/layout/PageHeader';
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/inputs/Button";
@@ -68,16 +69,12 @@ const ReleaseReviewDetailPage = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex flex-col gap-1">
-          <Heading isLoading={isFetching}>
-            {release?.title || "Release review"}
-          </Heading>
-          <p className="type-body text-(--muted)">
-            Everything submitted for this release, along with any prior
-            feedback, to help you decide whether to approve it.
-          </p>
-        </nav>
+      <PageHeader
+        title={release?.title || "Release review"}
+        description="Everything submitted for this release, along with any prior feedback, to help you decide whether to approve it."
+        isLoading={isFetching}
+      />
+      <div className="flex w-full flex-col gap-4">
 
         {isNotFound ? (
           <section className="card-framed p-8 text-center">
@@ -220,7 +217,7 @@ const ReleaseReviewDetailPage = () => {
             </footer>
           </>
         )}
-      </main>
+      </div>
       <ApproveRelease />
       <RejectRelease />
     </UserLayout>

@@ -1,5 +1,5 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Table from '@/components/table/Table';
-import { Heading } from '@/components/text/Headings';
 import { useReleaseColumns } from '@/hooks/releases/columns.releases';
 import UserLayout from '@/containers/UserLayout';
 import {
@@ -58,14 +58,10 @@ const ReleasesPage = () => {
 
   return (
     <UserLayout>
-      <div className="w-full flex flex-col gap-4">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>{t('nav.releases')}</Heading>
-            <p className="type-meta mt-1">
-              {t('pages.releases.description')}
-            </p>
-          </div>
+      <PageHeader
+        title={t('nav.releases')}
+        description={t('pages.releases.description')}
+        action={
           <Button
             type="button"
             primary
@@ -77,7 +73,9 @@ const ReleasesPage = () => {
           >
             {t('pages.releases.create')}
           </Button>
-        </nav>
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
         {hasFilters ? (
           <aside className="flex flex-col gap-3 rounded-md bg-(--surface) px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="type-meta">

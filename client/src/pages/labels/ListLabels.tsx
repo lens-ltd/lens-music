@@ -1,10 +1,10 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Combobox from '@/components/inputs/Combobox';
 import Button from '@/components/inputs/Button';
 import Input from '@/components/inputs/Input';
 import Loader from '@/components/inputs/Loader';
 import Modal from '@/components/modals/Modal';
 import Table from '@/components/table/Table';
-import { Heading } from '@/components/text/Headings';
 import { COUNTRIES_LIST } from '@/constants/countries.constants';
 import { labelColumns } from '@/constants/label.constants';
 import UserLayout from '@/containers/UserLayout';
@@ -189,18 +189,16 @@ const ListLabels = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex items-center gap-3 justify-between">
-          <div>
-            <Heading>Labels</Heading>
-            <p className="type-meta mt-1">
-              Imprints attached to your releases.
-            </p>
-          </div>
+      <PageHeader
+        title="Labels"
+        description="Imprints attached to your releases."
+        action={
           <Button primary icon={LuPlus} onClick={openCreateModal}>
             Create label
           </Button>
-        </nav>
+        }
+      />
+      <div className="flex w-full flex-col gap-4">
         <section className="w-full flex flex-col gap-2">
           {labelsIsFetching ? (
             <figure className="w-full flex items-center justify-center min-h-[30vh]">
@@ -219,7 +217,7 @@ const ListLabels = () => {
             />
           )}
         </section>
-      </main>
+      </div>
 
       <Modal
         isOpen={isLabelModalOpen}

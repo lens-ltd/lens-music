@@ -1,5 +1,5 @@
+import PageHeader from '@/components/layout/PageHeader';
 import Table from "@/components/table/Table";
-import { Heading } from "@/components/text/Headings";
 import UserLayout from "@/containers/UserLayout";
 import { useReviewReleaseColumns } from "@/hooks/releases/columns.reviewReleases";
 import { useFetchReleaseReviewQueue } from "@/hooks/releases/release-review.hooks";
@@ -42,14 +42,11 @@ const ReleaseReviewPage = () => {
 
   return (
     <UserLayout>
-      <main className="w-full flex flex-col gap-4">
-        <nav className="w-full flex flex-col gap-1">
-          <Heading>Release review</Heading>
-          <p className="type-meta">
-            Releases submitted for review. Approve to advance them, or request
-            changes with feedback.
-          </p>
-        </nav>
+      <PageHeader
+        title="Release review"
+        description="Releases submitted for review. Approve to advance them, or request changes with feedback."
+      />
+      <div className="flex w-full flex-col gap-4">
         <section className="w-full flex flex-col gap-2">
           <Table
             columns={reviewReleaseColumns}
@@ -63,7 +60,7 @@ const ReleaseReviewPage = () => {
             isLoading={isFetching}
           />
         </section>
-      </main>
+      </div>
       <ApproveRelease />
       <RejectRelease />
     </UserLayout>
