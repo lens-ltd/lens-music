@@ -43,6 +43,7 @@ import {
 } from './dto/delivery.dto';
 import { PACKAGE_STORAGE, PackageStorage } from './packaging/package-storage';
 import { PartnersService } from './partners.service';
+import { Audited } from '../audit/audited.decorator';
 
 const STAFF_PERMISSIONS: string[] = [
   PERMISSIONS.READ_DELIVERY,
@@ -98,6 +99,7 @@ export class DeliveryController {
   @Post('deliveries/:id/retry')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.MANAGE_DELIVERY)
+  @Audited('delivery')
   async retry(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     await this.service.retry(id, user);
     return { message: 'Delivery queued again', data: await this.query.detail(id) };
@@ -106,6 +108,7 @@ export class DeliveryController {
   @Post('deliveries/:id/cancel')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.MANAGE_DELIVERY)
+  @Audited('delivery')
   async cancel(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     await this.service.cancel(id, user);
     return { message: 'Delivery cancelled', data: await this.query.detail(id) };
@@ -115,6 +118,7 @@ export class DeliveryController {
   @Post('deliveries/:id/mark-sent')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.MANAGE_DELIVERY)
+  @Audited('delivery')
   async markSent(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     await this.service.markSent(id, user);
     return { message: 'Delivery marked as sent', data: await this.query.detail(id) };
@@ -124,6 +128,7 @@ export class DeliveryController {
   @Post('deliveries/:id/status')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.MANAGE_DELIVERY)
+  @Audited('delivery')
   async recordStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordDeliveryStatusDto,
@@ -217,6 +222,7 @@ export class DeliveryController {
   @Post('releases/:releaseId/deliver')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.MANAGE_DELIVERY)
+  @Audited('release', 'releaseId')
   async deliver(
     @Param('releaseId', ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
@@ -231,6 +237,7 @@ export class DeliveryController {
   @Post('releases/:releaseId/takedown-request')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.REQUEST_TAKEDOWN)
+  @Audited('release', 'releaseId')
   async requestTakedown(
     @Param('releaseId', ParseUUIDPipe) releaseId: string,
     @Body() dto: RequestTakedownDto,
@@ -245,6 +252,7 @@ export class DeliveryController {
   @Post('releases/:releaseId/takedown-request/approve')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.APPROVE_TAKEDOWN)
+  @Audited('release', 'releaseId')
   async approveTakedown(
     @Param('releaseId', ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
@@ -259,6 +267,7 @@ export class DeliveryController {
   @Post('releases/:releaseId/takedown-request/decline')
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.APPROVE_TAKEDOWN)
+  @Audited('release', 'releaseId')
   async declineTakedown(
     @Param('releaseId', ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
@@ -277,12 +286,14 @@ export class DeliveryController {
 
   @Post('delivery-partners')
   @Permissions(PERMISSIONS.MANAGE_PARTNERS)
+  @Audited('partner')
   async createPartner(@Body() dto: CreatePartnerDto, @CurrentUser() user: AuthUser) {
     return { message: 'Partner created', data: await this.partners.create(dto, user) };
   }
 
   @Patch('delivery-partners/:id')
   @Permissions(PERMISSIONS.MANAGE_PARTNERS)
+  @Audited('partner')
   async updatePartner(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePartnerDto,

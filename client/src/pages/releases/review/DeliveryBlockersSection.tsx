@@ -1,13 +1,18 @@
 import SectionCard from '@/components/layout/SectionCard';
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import { useI18n } from '@/i18n/i18n';
+import { Link } from 'react-router-dom';
 import { useGetReleaseDeliveryBlockersQuery } from '@/state/api/apiQuerySlice';
 
 /**
- * What would stop this release from being delivered once it is approved. It
- * can still be approved: it then waits, approved, until these are settled.
+ * What stands between this release and the stores. An unverified primary
+ * artist stops approval itself; the rest stops delivery, so the release can
+ * still be approved and then waits until those are settled.
  */
 const DeliveryBlockersSection = ({ releaseId }: { releaseId: string }) => {
   const { t } = useI18n();
+  const canVerify = useCan()(PERMISSIONS.VERIFY_CONTRIBUTOR);
   const { data, isLoading, isError } = useGetReleaseDeliveryBlockersQuery(
     { releaseId },
     { refetchOnMountOrArgChange: true },
@@ -33,6 +38,23 @@ const DeliveryBlockersSection = ({ releaseId }: { releaseId: string }) => {
               className="type-body text-(--ink) [overflow-wrap:anywhere]"
             >
               {blocker.message}
+              {blocker.code === 'artist.unverified' && (
+                <>
+                  {'. '}
+                  {t('pages.review.delivery.artistUnverified')}
+                  {canVerify && (
+                    <>
+                      {' '}
+                      <Link
+                        to="/contributors/verification"
+                        className="text-(--signal) underline-offset-4 hover:underline"
+                      >
+                        {t('pages.review.delivery.openVerification')}
+                      </Link>
+                    </>
+                  )}
+                </>
+              )}
             </li>
           ))}
         </ul>

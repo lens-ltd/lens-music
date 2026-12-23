@@ -1,6 +1,6 @@
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from "typeorm";
 import { Person } from "./person.entity";
-import { User } from "./user.entity";
+import { ContributorVerificationRequest } from "./contributor-verification-request.entity";
 import {
   ContributorProfileLinkType,
   ContributorType,
@@ -31,14 +31,6 @@ export class Contributor extends Person {
     default: ContributorVerificationStatus.NOT_VERIFIED,
   })
   verificationStatus!: ContributorVerificationStatus;
-
-  // VERIFIED BY ID
-  @Column({ name: "verified_by_id", type: "uuid", nullable: true })
-  verifiedById: UUID;
-
-  // VERIFIED AT
-  @Column({ name: "verified_at", type: "timestamp", nullable: true })
-  verifiedAt: Date;
 
   // TYPE
   @Column({
@@ -83,14 +75,12 @@ export class Contributor extends Person {
    * RELATIONS
    */
 
-  // VERIFIED BY
-  @ManyToOne(() => User, {
-    onDelete: "SET NULL",
-    onUpdate: "CASCADE",
-    nullable: true,
-  })
-  @JoinColumn({ name: "verified_by_id" })
-  verifiedBy: User;
+  // VERIFICATION REQUESTS: who asked, with what evidence, and who decided
+  @OneToMany(
+    () => ContributorVerificationRequest,
+    (request: ContributorVerificationRequest) => request.contributor
+  )
+  verificationRequests: ContributorVerificationRequest[];
 
   // PARENT MEMBERSHIPS (THIS CONTRIBUTOR IS THE PARENT/GROUP)
   @OneToMany(

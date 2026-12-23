@@ -8,15 +8,12 @@ import { getContributorName } from "@/pages/contributors/contributorForm";
 import ContributorVerification from "@/pages/contributors/ContributorVerification";
 import {
   setDeleteContributorModal,
-  setRejectContributorModal,
   setSelectedContributor,
-  setVerifyContributorModal,
 } from "@/state/features/contributorSlice";
 import { useAppDispatch } from "@/state/hooks";
 import {
   Contributor,
   ContributorType,
-  ContributorVerificationStatus,
 } from "@/types/models/contributor.types";
 import { UnknownAction } from "@reduxjs/toolkit";
 import { ColumnDef } from "@tanstack/react-table";
@@ -24,9 +21,6 @@ import { MouseEventHandler, useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import {
-  LuBadgeCheck,
-  LuCircleCheck,
-  LuCircleX,
   LuEllipsis,
   LuSquarePen,
   LuTrash2,
@@ -44,7 +38,6 @@ export const useContributorColumns = () => {
   const dispatch = useAppDispatch();
   const { t } = useI18n();
   const can = useCan();
-  const canVerify = can(PERMISSIONS.VERIFY_CONTRIBUTOR);
   const canUpdate = can(PERMISSIONS.UPDATE_CONTRIBUTOR);
   const canDelete = can(PERMISSIONS.DELETE_CONTRIBUTOR);
 
@@ -80,23 +73,15 @@ export const useContributorColumns = () => {
     ];
 
     // Without a permission the menu would be empty, so the column is left out.
-    if (!canVerify && !canUpdate && !canDelete) return columns;
+    if (!canUpdate && !canDelete) return columns;
 
     columns.push({
       header: () => <span className="sr-only">{t("table.actions")}</span>,
       accessorKey: "actions",
       cell: ({ row }) => {
         const contributor = row.original;
-        const status = contributor.verificationStatus;
-        const showVerify =
-          canVerify && status !== ContributorVerificationStatus.VERIFIED;
-        const showReject =
-          canVerify && status !== ContributorVerificationStatus.NOT_VERIFIED;
         const showMembers =
           canUpdate && contributor.type === ContributorType.GROUP;
-        const awaitingReview =
-          status === ContributorVerificationStatus.PENDING_VERIFICATION;
-
         const open = (
           action: (isOpen: boolean) => UnknownAction,
         ): MouseEventHandler<HTMLAnchorElement> =>
@@ -137,26 +122,6 @@ export const useContributorColumns = () => {
                     {t("pages.contributors.action.members")}
                   </TableActionButton>
                 )}
-                {showVerify && (
-                  <TableActionButton
-                    icon={awaitingReview ? LuCircleCheck : LuBadgeCheck}
-                    onClick={open(setVerifyContributorModal)}
-                  >
-                    {t(
-                      awaitingReview
-                        ? "pages.contributors.action.approveVerification"
-                        : "pages.contributors.action.verify",
-                    )}
-                  </TableActionButton>
-                )}
-                {showReject && (
-                  <TableActionButton
-                    icon={LuCircleX}
-                    onClick={open(setRejectContributorModal)}
-                  >
-                    {t("pages.contributors.action.reject")}
-                  </TableActionButton>
-                )}
                 {canDelete && (
                   <TableActionButton
                     icon={LuTrash2}
@@ -174,7 +139,7 @@ export const useContributorColumns = () => {
     });
 
     return columns;
-  }, [dispatch, t, canVerify, canUpdate, canDelete]);
+  }, [dispatch, t, canUpdate, canDelete]);
 
   return { contributorColumns };
 };

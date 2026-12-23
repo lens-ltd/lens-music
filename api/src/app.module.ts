@@ -28,6 +28,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CatalogAccessModule } from './modules/catalog-access/catalog-access.module';
 import { envValidationOptions, envValidationSchema } from './config/env.validation';
 import { AccessModule } from './modules/access/access.module';
+import { AuditModule } from './modules/audit/audit.module';
 import { resolveDbSsl } from './helpers/database.helper';
 
 @Module({
@@ -58,6 +59,7 @@ import { resolveDbSsl } from './helpers/database.helper';
       ssl: resolveDbSsl(),
     }),
     AccessModule,
+    AuditModule,
     AuthModule,
     CatalogAccessModule,
     UsersModule,

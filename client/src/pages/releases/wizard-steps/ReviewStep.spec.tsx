@@ -7,6 +7,17 @@ import ReviewStep from './ReviewStep';
 const wizard = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const submit = vi.hoisted(() => ({ trigger: undefined as unknown as ReturnType<typeof vi.fn> }));
 const navigate = vi.hoisted(() => vi.fn());
+const account = vi.hoisted(() => ({ needsConfirmation: false, refresh: undefined as unknown as ReturnType<typeof vi.fn> }));
+vi.mock('@/hooks/auth/useEmailConfirmation', () => ({
+  useEmailConfirmation: () => ({
+    signedIn: true,
+    needsConfirmation: account.needsConfirmation,
+    email: 'imena@example.com',
+    resend: vi.fn(),
+    isSending: false,
+    refresh: account.refresh,
+  }),
+}));
 vi.mock('../wizard/wizard.context', () => ({ useWizard: () => wizard.current }));
 vi.mock('react-router-dom', async (original) => ({
   ...(await original<typeof import('react-router-dom')>()),
@@ -30,6 +41,8 @@ const TITLE_MISSING = {
 beforeEach(() => {
   submit.trigger.mockClear();
   navigate.mockClear();
+  account.needsConfirmation = false;
+  account.refresh = vi.fn();
   wizard.current = wizardValue(release(), [], { step: 'review' });
 });
 afterEach(cleanup);
@@ -83,6 +96,27 @@ describe('ReviewStep', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /I own or control the rights/ }));
     expect((screen.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Files are still uploading/)).toBeTruthy();
+  });
+
+  it('keeps submit off and says why while the email is not confirmed', async () => {
+    account.needsConfirmation = true;
+    renderStep(<ReviewStep />);
+    await userEvent.click(screen.getByRole('checkbox', { name: /I own or control the rights/ }));
+    expect((screen.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/Confirm your email before you submit/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send again' })).toBeTruthy();
+  });
+
+  it('checks the account again when the API refuses an unconfirmed email', async () => {
+    submit.trigger.mockImplementationOnce(() => ({
+      unwrap: () =>
+        Promise.reject({ status: 403, data: { message: 'Confirm your email', code: 'email.unverified' } }),
+    }));
+    renderStep(<ReviewStep />);
+    await userEvent.click(screen.getByRole('checkbox', { name: /I own or control the rights/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() => expect(account.refresh).toHaveBeenCalled());
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('has exactly one primary button', () => {

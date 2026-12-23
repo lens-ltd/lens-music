@@ -844,9 +844,9 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | REST-1 to REST-6 | REST adapter | 4 | open |
 | RPT-1 to RPT-5 | Reporting in | 6 | open |
 | RBAC-1 to RBAC-8 | Many roles per user, permission resolver, granting rules, role editor, new permissions and system roles, client gating, user and role screens (with ADMIN-4, ADMIN-5) | 7 | done (#22). `READ_ALL_CONTRIBUTORS` is enforced with workspaces (RBAC-9) |
-| RBAC-10 | Audit log (ADMIN-2) | 7 | open; second PR of phase 7 |
+| RBAC-10 | Audit log (ADMIN-2) | 7 | done (#23) |
 | RBAC-9 | Workspaces, teams and the label roster (ACCT-1, ACCT-5) | 7 | open; fourth PR of phase 7 |
-| VER-1 to VER-4, VER-6 | Verification requests with evidence, approval gate, email verification (SEC-11, email part) | 7 | open; second PR of phase 7. VER-5 was done in phase 2 (#20) |
+| VER-1 to VER-4, VER-6 | Verification requests with evidence, approval gate, email verification (SEC-11, email part) | 7 | done (#23); evidence is links and a note, no documents yet. VER-5 was done in phase 2 (#20) |
 | VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | open; third PR of phase 7 |
 
 ---

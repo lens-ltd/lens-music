@@ -20,6 +20,7 @@ import { AuthUser, CurrentUser } from '../../common/decorators/current-user.deco
 import { SetUserRolesDto } from './dto/set-user-roles.dto';
 import { SetUserStatusDto } from './dto/set-user-status.dto';
 import { UserStatus } from '../../constants/user.constants';
+import { Audited } from '../audit/audited.decorator';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -56,6 +57,7 @@ export class UsersController {
   /** Replaces the user's roles with this list. */
   @Put(':id/roles')
   @Permissions(PERMISSIONS.ASSIGN_ROLE)
+  @Audited('user')
   async setUserRoles(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetUserRolesDto,
@@ -74,6 +76,7 @@ export class UsersController {
   /** Deactivates or reactivates the account. Accounts are never deleted. */
   @Patch(':id/status')
   @Permissions(PERMISSIONS.UPDATE_USER)
+  @Audited('user')
   async setUserStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetUserStatusDto,

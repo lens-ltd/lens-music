@@ -4,6 +4,7 @@ import { useAppSelector } from '@/state/hooks';
 import { useStartRelease } from '@/hooks/releases/useStartRelease';
 import type { QuickCreateEntry } from '@/constants/sidebar.constants';
 import { cn } from '@/lib/utils';
+import EmailConfirmationBanner from '@/components/feedbacks/EmailConfirmationBanner';
 import CommandPalette from './CommandPalette';
 import Navbar, { BreadcrumbItem } from './Navbar';
 import Sidebar from './Sidebar';
@@ -77,6 +78,7 @@ const UserLayout = ({
           isOpen ? 'sm:ml-(--nav-open)' : 'sm:ml-(--nav-collapsed)',
         )}
       >
+        <EmailConfirmationBanner />
         {variant === 'editor' ? (
           children
         ) : (

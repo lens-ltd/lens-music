@@ -39,6 +39,7 @@ import { memoryStorage } from "multer";
 import { UpsertReleaseGenreDto } from "./dto/upsert-release-genre.dto";
 import { ReleaseGenreType } from "../../constants/release.constants";
 import { CatalogAccessService } from "../catalog-access/catalog-access.service";
+import { Audited } from "../audit/audited.decorator";
 @Controller("releases")
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class ReleasesController {
@@ -149,6 +150,7 @@ export class ReleasesController {
   @Post(":id/submit")
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Audited('release')
   async submitRelease(
     @Param("id") id: string,
     @Body() dto: SubmitReleaseDto,
@@ -176,6 +178,7 @@ export class ReleasesController {
   @Post(":id/approve")
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.APPROVE_RELEASE)
+  @Audited('release')
   async approveRelease(
     @Param("id") id: string,
     @CurrentUser() user: AuthUser,
@@ -186,6 +189,7 @@ export class ReleasesController {
   @Post(":id/reject")
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.REJECT_RELEASE)
+  @Audited('release')
   async rejectRelease(
     @Param("id") id: string,
     @Body() dto: RejectReleaseDto,
@@ -240,6 +244,7 @@ export class ReleasesController {
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
   @Permissions(PERMISSIONS.DELETE_RELEASE)
+  @Audited('release')
   async deleteRelease(
     @Param("id") id: string,
     @CurrentUser() user: AuthUser,

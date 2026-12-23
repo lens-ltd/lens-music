@@ -14,7 +14,9 @@ import {
 } from "@/hooks/contributors/contributor.hooks";
 import { useFetchContributorMemberships } from "@/hooks/contributors/contributorMembership.hooks";
 import { useI18n } from "@/i18n/i18n";
-import { useRequestContributorVerificationMutation } from "@/state/api/apiMutationSlice";
+import { useFetchContributorVerificationRequestsQuery } from "@/state/api/apiQuerySlice";
+import RequestVerification from "./RequestVerification";
+import VerificationHistory from "./VerificationHistory";
 import {
   setAssignManagerModal,
   setSelectedManager,
@@ -30,7 +32,7 @@ import {
 } from "@/types/models/contributor.types";
 import { formatPhone } from "@/utils/phone.helper";
 import { formatDate } from "@/utils/strings.helper";
-import { ReactNode, useEffect, useMemo, useRef } from "react";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import AssignContributorManager from "./AssignContributorManager";
@@ -115,8 +117,6 @@ const ContributorDetailsPage = () => {
 
   // FETCH CONTRIBUTOR
   const { getContributor, isFetching, data, isSuccess } = useGetContributor();
-  const [requestVerification, { isLoading: isRequestingVerification }] =
-    useRequestContributorVerificationMutation();
 
   useEffect(() => {
     if (!id) {
@@ -162,23 +162,20 @@ const ContributorDetailsPage = () => {
       [
         ContributorVerificationStatus.PENDING,
         ContributorVerificationStatus.NOT_VERIFIED,
+        ContributorVerificationStatus.NEEDS_INFO,
+        ContributorVerificationStatus.REJECTED,
       ].includes(contributorDetails.verificationStatus),
   );
-  const handleRequestVerification = async () => {
-    if (!id || !canRequestVerification) return;
-    try {
-      const response = await requestVerification(id).unwrap();
-      toast.success(response.message ||
-          t("pages.contributors.toast.verificationRequested"),
-     );
-      getContributor({ id });
-    } catch (error) {
-      toast.error(
-        (error as { data?: { message?: string } })?.data?.message ||
-          t("pages.contributors.toast.verificationFailed"),
-      );
-    }
-  };
+  const [requestModal, setRequestModal] = useState(false);
+  const {
+    data: verificationData,
+    refetch: refetchVerification,
+  } = useFetchContributorVerificationRequestsQuery(id as string, {
+    skip: !id || !canManage,
+    refetchOnMountOrArgChange: true,
+  });
+  const verificationRequests = verificationData?.data ?? [];
+  const latestRequest = verificationRequests[0];
 
   const profileLinksMap = useMemo(
     () => getProfileLinkMap(contributorDetails),
@@ -335,13 +332,16 @@ const ContributorDetailsPage = () => {
                     <Button
                       icon={LuBadgeCheck}
                       primary
-                      isLoading={isRequestingVerification}
                       onClick={(event) => {
                         event.preventDefault();
-                        handleRequestVerification();
+                        setRequestModal(true);
                       }}
                     >
-                      {t("pages.contributors.details.requestVerification")}
+                      {t(
+                        latestRequest
+                          ? "pages.verification.request.again"
+                          : "pages.contributors.details.requestVerification",
+                      )}
                     </Button>
                   )}
                 </>
@@ -362,6 +362,15 @@ const ContributorDetailsPage = () => {
                 ))}
               </KeyValueList>
             </SectionCard>
+
+            {canManage && verificationRequests.length > 0 && (
+              <SectionCard
+                title={t("pages.verification.history.title")}
+                description={t("pages.verification.history.description")}
+              >
+                <VerificationHistory requests={verificationRequests} />
+              </SectionCard>
+            )}
 
             {renderProfileSection(
               t("pages.contributors.details.section.social"),
@@ -486,6 +495,18 @@ const ContributorDetailsPage = () => {
       )}
       <AssignContributorManager />
       <UnassignContributorManager />
+      <RequestVerification
+        isOpen={requestModal}
+        onClose={() => setRequestModal(false)}
+        onRequested={() => {
+          if (id) getContributor({ id });
+          refetchVerification();
+        }}
+        contributorId={id}
+        contributorName={name || t("pages.contributors.thisContributor")}
+        defaultLinks={(contributorDetails?.profileLinks ?? []).flatMap((link) => (link.url ? [link.url] : []))}
+        reviewerNote={latestRequest?.status === "NEEDS_INFO" ? latestRequest.reasonNote : undefined}
+      />
     </UserLayout>
   );
 };

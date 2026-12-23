@@ -1,3 +1,4 @@
+import { renderEmailVerificationEmail } from './templates/email-verification-email.template';
 import { Injectable } from '@nestjs/common';
 import { renderInvitationEmail } from './templates/invitation-email.template';
 import { renderWelcomeEmail } from './templates/welcome-email.template';
@@ -70,6 +71,30 @@ export class EmailService {
       html: renderWelcomeEmail({
         name,
         dashboardUrl: `${this.appUrl}/dashboard`,
+        logoUrl: this.logoUrl,
+        appUrl: this.appUrl,
+      }),
+    });
+  }
+
+  async sendEmailVerificationEmail({
+    to,
+    name,
+    verifyUrl,
+    expiresInHours,
+  }: {
+    to: string;
+    name: string;
+    verifyUrl: string;
+    expiresInHours: number;
+  }) {
+    return this.sendEmail({
+      to,
+      subject: 'Confirm your email for Lens Music',
+      html: renderEmailVerificationEmail({
+        name,
+        verifyUrl,
+        expiresInHours,
         logoUrl: this.logoUrl,
         appUrl: this.appUrl,
       }),
@@ -166,7 +191,9 @@ export class EmailService {
       subject:
         outcome === 'VERIFIED'
           ? `Contributor "${contributorName}" was verified`
-          : `Contributor "${contributorName}" was not verified`,
+          : outcome === 'NEEDS_INFO'
+            ? `More is needed to verify "${contributorName}"`
+            : `Contributor "${contributorName}" was not verified`,
       html: renderContributorVerificationEmail({
         contributorName,
         outcome,

@@ -13,8 +13,6 @@ import { usePagination } from "../common/pagination.hooks";
 import { useEffect } from "react";
 import {
   useDeleteContributorMutation,
-  useVerifyContributorMutation,
-  useRejectContributorMutation,
   useAssignContributorManagerMutation,
   useUnassignContributorManagerMutation,
 } from "@/state/api/apiMutationSlice";
@@ -84,22 +82,6 @@ export const useDeleteContributor = () => {
 };
 
 // VERIFY CONTRIBUTOR
-export const useVerifyContributor = () => {
-  const [verifyContributor, { isLoading, data, isSuccess, reset }] =
-    useVerifyContributorMutation();
-
-  return { verifyContributor, isLoading, data, isSuccess, reset };
-};
-
-// REJECT CONTRIBUTOR
-export const useRejectContributor = () => {
-  const [rejectContributor, { isLoading, data, isSuccess, reset }] =
-    useRejectContributorMutation();
-
-  return { rejectContributor, isLoading, data, isSuccess, reset };
-};
-
-// FETCH CONTRIBUTOR MANAGERS
 export const useFetchContributorManagers = () => {
   const dispatch = useAppDispatch();
   const [fetchManagers, { isFetching, data, isSuccess, isError, error }] =

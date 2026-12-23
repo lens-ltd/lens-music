@@ -28,6 +28,14 @@ export class User extends Person {
   password!: string;
 
   // AVATAR URL
+  /**
+   * When the user proved the address is theirs (VER-6). Empty only for an
+   * open sign-up that has not clicked its link yet; such a user can draft but
+   * not submit.
+   */
+  @Column({ name: 'email_verified_at', type: 'timestamptz', nullable: true })
+  emailVerifiedAt?: Date | null;
+
   @Column({ name: 'avatar_url', type: 'varchar', length: 255, nullable: true })
   avatarUrl?: string;
 }

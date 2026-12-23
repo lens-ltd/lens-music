@@ -27,8 +27,10 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ConfirmPasswordResetDto } from './dto/confirm-password-reset.dto';
 import { RequestUserInvitationDto } from './dto/request-user-invitation.dto';
 import { RegisterDto } from './dto/register.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
 import { User } from '../../entities/user.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { Audited } from '../audit/audited.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -66,6 +68,7 @@ export class AuthController {
   @Post('invitations')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions(PERMISSIONS.CREATE_INVITATION)
+  @Audited('invitation')
   async createInvitation(
     @Body() dto: CreateUserInvitationDto,
     @CurrentUser() user: { id: string },
@@ -197,6 +200,7 @@ export class AuthController {
   @Post('invitations/:id/revoke')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions(PERMISSIONS.REVOKE_INVITATION)
+  @Audited('invitation')
   async revokeInvitation(@Param('id') id: string) {
     const invitation = await this.authService.revokeInvitation(id);
     return {
@@ -208,6 +212,7 @@ export class AuthController {
   @Post('invitations/:id/approve')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions(PERMISSIONS.APPROVE_INVITATION)
+  @Audited('invitation')
   async approveInvitation(
     @Param('id') id: string,
     @CurrentUser() user: { id: string },
@@ -223,6 +228,24 @@ export class AuthController {
         status: invitation.status,
       },
     };
+  }
+
+  /** Confirms an email address from the link sent at sign-up (VER-6). */
+  @Post('email/verify')
+  @HttpCode(HttpStatus.OK)
+  @Public('the confirmation link is the proof')
+  async verifyEmail(@Body() dto: VerifyEmailDto) {
+    await this.authService.verifyEmail(dto.token);
+    return { message: 'Your email is confirmed.' };
+  }
+
+  @Post('email/resend')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @Public('any signed-in user asks for their own confirmation link')
+  async resendEmailVerification(@CurrentUser() user: { id: string }) {
+    await this.authService.resendEmailVerification(user.id);
+    return { message: 'We sent you a new confirmation link.' };
   }
 
   @Post('password-reset/request')

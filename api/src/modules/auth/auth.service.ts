@@ -7,8 +7,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
-import { randomBytes } from 'crypto';
+import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
+import { createHash, randomBytes } from 'crypto';
 import { User } from '../../entities/user.entity';
 import { comparePasswords, hashPassword } from '../../helpers/encryptions.helper';
 import {
@@ -19,6 +19,7 @@ import {
 import { UserStatus } from '../../constants/user.constants';
 import { InvitationStatus } from '../../constants/invitation.constants';
 import { UserInvitation } from '../../entities/user-invitation.entity';
+import { EmailVerificationToken } from '../../entities/email-verification-token.entity';
 import { PasswordResetToken } from '../../entities/password-reset-token.entity';
 import { UserService } from '../users/users.service';
 import { EmailService } from '../email/email.service';
@@ -33,6 +34,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 
 /** User fields returned to the client, with the roles held and what they allow. */
 export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
+  emailVerified: boolean;
   roles: Array<{ id: string; name: string }>;
   permissions: string[];
 };
@@ -48,6 +50,8 @@ export class AuthService {
     private readonly userInvitationRepository: Repository<UserInvitation>,
     @InjectRepository(PasswordResetToken)
     private readonly passwordResetRepository: Repository<PasswordResetToken>,
+    @InjectRepository(EmailVerificationToken)
+    private readonly emailVerificationRepository: Repository<EmailVerificationToken>,
     private readonly userService: UserService,
     private readonly emailService: EmailService,
     private readonly jwtService: JwtService,
@@ -128,6 +132,7 @@ export class AuthService {
       password,
       roleIds,
       assignedById,
+      emailVerified,
     }: {
       email: string;
       name: string;
@@ -135,6 +140,8 @@ export class AuthService {
       password: string;
       roleIds: string[];
       assignedById?: string | null;
+      /** True when the way the account was made already proves the address. */
+      emailVerified: boolean;
     },
   ): Promise<User> {
     const userRepository = manager.getRepository(User);
@@ -151,6 +158,7 @@ export class AuthService {
         name: name.trim(),
         phoneNumber: this.normalizeOptionalString(phoneNumber) ?? undefined,
         password,
+        emailVerifiedAt: emailVerified ? new Date() : null,
       }),
     );
     await manager.getRepository(UserRole).save(
@@ -219,7 +227,12 @@ export class AuthService {
   private async toPublicAuthUser(user: User): Promise<AuthResponseUser> {
     const access = await this.resolver.resolve(user.id);
     const { password: _password, userRoles: _userRoles, ...rest } = user;
-    return { ...rest, roles: access?.roles ?? [], permissions: access?.permissions ?? [] };
+    return {
+      ...rest,
+      emailVerified: Boolean(user.emailVerifiedAt),
+      roles: access?.roles ?? [],
+      permissions: access?.permissions ?? [],
+    };
   }
 
   private async loadUserForAuth(email: string): Promise<User | null> {
@@ -293,10 +306,19 @@ export class AuthService {
         phoneNumber,
         password: hashedPassword,
         roleIds: await this.signupRoleIds(manager),
+        // Anyone can type any address here, so this one has to be proved.
+        emailVerified: false,
       }),
     );
 
     this.sendWelcomeEmailSafely(normalizedEmail, name.trim());
+    void this.sendEmailVerification(user).catch((error) => {
+      this.logger.warn(
+        `Failed to send the email confirmation link to user ${user.id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
 
     return this.buildAuthResponse(user);
   }
@@ -565,6 +587,8 @@ export class AuthService {
         password: hashedPassword,
         roleIds: await this.signupRoleIds(manager, invitation.roleIds ?? []),
         assignedById: invitation.createdById,
+        // The invitation link reached this address, which proves it.
+        emailVerified: true,
       });
 
       invitation.status = InvitationStatus.COMPLETED;
@@ -643,6 +667,70 @@ export class AuthService {
       throw new NotFoundError('User not found', 'AUTH SERVICE');
     }
     return this.buildAuthResponse(refreshedUser);
+  }
+
+  private hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
+
+  private getEmailVerificationExpiryHours(): number {
+    return Number(process.env.EMAIL_VERIFICATION_EXPIRES_IN_HOURS || 48);
+  }
+
+  /** Makes a fresh confirmation link for the user, replacing any earlier one, and emails it. */
+  private async sendEmailVerification(user: Pick<User, 'id' | 'email' | 'name'>): Promise<void> {
+    if (!user.email) return;
+    const token = this.createToken();
+    const expiresInHours = this.getEmailVerificationExpiryHours();
+    const existing = await this.emailVerificationRepository.findOne({ where: { userId: user.id } });
+    await this.emailVerificationRepository.save(
+      this.emailVerificationRepository.create({
+        ...(existing ?? {}),
+        userId: user.id,
+        tokenHash: this.hashToken(token),
+        expiresAt: new Date(Date.now() + expiresInHours * 60 * 60 * 1000),
+      }),
+    );
+    await this.emailService.sendEmailVerificationEmail({
+      to: user.email,
+      name: user.name,
+      verifyUrl: `${this.getAppUrl()}/auth/verify-email/${token}`,
+      expiresInHours,
+    });
+  }
+
+  /** Sends the confirmation link again. At most one a minute per user. */
+  async resendEmailVerification(userId: string): Promise<void> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundError('User not found', 'AUTH SERVICE');
+    if (user.emailVerifiedAt) {
+      throw new ValidationError('Your email is already confirmed', 'AUTH SERVICE');
+    }
+    const existing = await this.emailVerificationRepository.findOne({ where: { userId } });
+    if (existing && Date.now() - new Date(existing.updatedAt).getTime() < 60_000) {
+      throw new ValidationError(
+        'A link was sent a moment ago. Check your inbox, or try again in a minute',
+        'AUTH SERVICE',
+      );
+    }
+    await this.sendEmailVerification(user);
+  }
+
+  /** Confirms the address the link was sent to. The link works once. */
+  async verifyEmail(token: string): Promise<void> {
+    const record = await this.emailVerificationRepository.findOne({
+      where: { tokenHash: this.hashToken(token) },
+    });
+    if (!record) {
+      throw new NotFoundError('This confirmation link is not valid or was already used', 'AUTH SERVICE');
+    }
+    this.ensureFutureDate(record.expiresAt, 'This confirmation link has expired. Ask for a new one');
+    await this.dataSource.transaction(async (manager) => {
+      await manager
+        .getRepository(User)
+        .update({ id: record.userId, emailVerifiedAt: IsNull() }, { emailVerifiedAt: new Date() });
+      await manager.getRepository(EmailVerificationToken).delete({ id: record.id });
+    });
   }
 
   async requestPasswordReset(email: string): Promise<void> {

@@ -37,7 +37,10 @@ import {
   RELEASE_TYPE_TRACK_LIMITS,
 } from '../../constants/release.constants';
 import { ReleaseLabelType } from '../../constants/release-label.constants';
-import { ContributorRole } from '../../constants/contributor.constants';
+import {
+  ContributorRole,
+  ContributorVerificationStatus,
+} from '../../constants/contributor.constants';
 import { UpdateReleaseOverviewDto } from './dto/update-release-overview.dto';
 import { UpdateReleaseTerritoriesDto } from './dto/update-release-territories.dto';
 import { UpsertReleaseGenreDto } from './dto/upsert-release-genre.dto';
@@ -307,6 +310,17 @@ export class ReleaseService {
         `This release is ${describeReleaseStatus(current.status)} and cannot be submitted again`,
       );
     }
+    // An address nobody has proved cannot put a release in front of reviewers (VER-6).
+    const [submitter]: Array<{ verified: boolean }> = await this.dataSource.query(
+      `SELECT "email_verified_at" IS NOT NULL AS "verified" FROM "user" WHERE "id" = $1`,
+      [user.id],
+    );
+    if (!submitter?.verified) {
+      throw new ForbiddenException({
+        message: 'Confirm your email address before you submit a release. We sent you a link when you signed up',
+        code: 'email.unverified',
+      });
+    }
     if (options.rightsConfirmed !== true && !current.rightsConfirmedAt) {
       throw new BadRequestException(
         'Confirm that you own or control the rights to this release before you submit it',
@@ -408,6 +422,15 @@ export class ReleaseService {
       throw new ForbiddenException(
         'You submitted this release, so someone else has to approve it',
       );
+    }
+    // Nothing goes to stores under an artist nobody has checked (VER-4).
+    const unverified = await this.unverifiedPrimaryArtists(id);
+    if (unverified.length > 0) {
+      throw new ConflictException({
+        message: `Verify ${unverified.map((artist) => artist.name).join(', ')} before approving this release`,
+        code: 'artist.unverified',
+        contributors: unverified,
+      });
     }
     // The release may have been edited in review; approve only what is valid now.
     const errors = await this.blockingIssuesInReview(id);
@@ -575,6 +598,21 @@ export class ReleaseService {
    * only if it still holds. The date is not rechecked: time passing in the
    * queue is not the artist's error.
    */
+  /** The release's primary artists who are not verified, in credit order. */
+  async unverifiedPrimaryArtists(
+    id: UUID,
+  ): Promise<Array<{ id: UUID; name: string; verificationStatus: ContributorVerificationStatus }>> {
+    return this.dataSource.query(
+      `SELECT c."id", COALESCE(NULLIF(c."display_name", ''), c."name") AS "name",
+         c."verification_status" AS "verificationStatus"
+       FROM "release_contributors" rc
+       JOIN "contributors" c ON c."id" = rc."contributor_id"
+       WHERE rc."release_id" = $1 AND rc."role" = $2 AND c."verification_status" <> $3
+       ORDER BY rc."sequence_number" NULLS LAST, c."name"`,
+      [id, ContributorRole.PRIMARY_ARTIST, ContributorVerificationStatus.VERIFIED],
+    );
+  }
+
   private async blockingIssuesInReview(id: UUID): Promise<string[]> {
     const manager = this.dataSource.manager;
     const artist = await this.readiness.evaluate(id, manager, {

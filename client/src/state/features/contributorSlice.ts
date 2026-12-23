@@ -10,8 +10,6 @@ const initialState: {
   createContributorModal: boolean;
   deleteContributorModal: boolean;
   selectedContributor?: Contributor;
-  verifyContributorModal: boolean;
-  rejectContributorModal: boolean;
   assignManagerModal: boolean;
   unassignManagerModal: boolean;
   selectedManager?: ContributorManager;
@@ -22,8 +20,6 @@ const initialState: {
   createContributorModal: false,
   deleteContributorModal: false,
   selectedContributor: undefined,
-  verifyContributorModal: false,
-  rejectContributorModal: false,
   assignManagerModal: false,
   unassignManagerModal: false,
   selectedManager: undefined,
@@ -49,12 +45,6 @@ const contributorSlice = createSlice({
     setSelectedContributor: (state, action) => {
       state.selectedContributor = action.payload;
     },
-    setVerifyContributorModal: (state, action) => {
-      state.verifyContributorModal = action.payload;
-    },
-    setRejectContributorModal: (state, action) => {
-      state.rejectContributorModal = action.payload;
-    },
     setAssignManagerModal: (state, action) => {
       state.assignManagerModal = action.payload;
     },
@@ -76,8 +66,6 @@ export const {
   setCreateContributorModal,
   setDeleteContributorModal,
   setSelectedContributor,
-  setVerifyContributorModal,
-  setRejectContributorModal,
   setAssignManagerModal,
   setUnassignManagerModal,
   setSelectedManager,

@@ -32,12 +32,57 @@ export enum ContributorRole {
     COPYRIGHT_OWNER = 'COPYRIGHT_OWNER',
 }
 
+/**
+ * Where a contributor stands. It is never set by hand: it follows the
+ * contributor's latest verification request (VER-1).
+ */
 export enum ContributorVerificationStatus {
+    /** Not used since verification requests; kept for rows written before them. */
     PENDING = 'PENDING',
     VERIFIED = 'VERIFIED',
+    /** Never asked. */
     NOT_VERIFIED = 'NOT_VERIFIED',
     PENDING_VERIFICATION = 'PENDING_VERIFICATION',
+    /** The reviewer asked for more evidence. */
+    NEEDS_INFO = 'NEEDS_INFO',
+    REJECTED = 'REJECTED',
 }
+
+export enum VerificationRequestStatus {
+    PENDING = 'PENDING',
+    NEEDS_INFO = 'NEEDS_INFO',
+    APPROVED = 'APPROVED',
+    REJECTED = 'REJECTED',
+}
+
+/** The contributor status each request status means. */
+export const CONTRIBUTOR_STATUS_OF_REQUEST: Record<VerificationRequestStatus, ContributorVerificationStatus> = {
+    [VerificationRequestStatus.PENDING]: ContributorVerificationStatus.PENDING_VERIFICATION,
+    [VerificationRequestStatus.NEEDS_INFO]: ContributorVerificationStatus.NEEDS_INFO,
+    [VerificationRequestStatus.APPROVED]: ContributorVerificationStatus.VERIFIED,
+    [VerificationRequestStatus.REJECTED]: ContributorVerificationStatus.REJECTED,
+};
+
+export type VerificationDecision = Exclude<VerificationRequestStatus, VerificationRequestStatus.PENDING>;
+
+/**
+ * The reasons a reviewer can give (VER-3). A fixed list, so decisions can be
+ * counted and compared; `OTHER` needs a note.
+ */
+export const VERIFICATION_REASONS: Record<VerificationDecision, readonly string[]> = {
+    [VerificationRequestStatus.APPROVED]: ['PROFILES_MATCH', 'KNOWN_TO_LENS', 'OTHER'],
+    [VerificationRequestStatus.NEEDS_INFO]: ['MORE_LINKS_NEEDED', 'LINKS_UNREACHABLE', 'NAME_MISMATCH', 'OTHER'],
+    [VerificationRequestStatus.REJECTED]: [
+        'NOT_THE_ARTIST',
+        'PROFILES_DO_NOT_MATCH',
+        'DUPLICATE_CONTRIBUTOR',
+        'INSUFFICIENT_EVIDENCE',
+        'OTHER',
+    ],
+};
+
+/** A claim older than this no longer holds a request. */
+export const VERIFICATION_CLAIM_MINUTES = 60;
 
 export enum ContributorProfileLinkType {
     WEBSITE = 'WEBSITE',
