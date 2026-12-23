@@ -13,6 +13,8 @@ import {
   UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
+import { LongRunning } from "../../common/interceptors/request-timeout.interceptor";
+import { RateLimit } from "../rate-limit/rate-limits";
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   CurrentUser,
@@ -83,6 +85,7 @@ export class TracksController {
     return { message: "Track validation completed", data: result };
   }
   @Get(":id/audio/sign")
+  @RateLimit("upload")
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async getAudioUploadSignature(
     @Param("id") id: string,
@@ -109,6 +112,8 @@ export class TracksController {
     return { message: "Audio file registered successfully", data: audioFile };
   }
   @Post(":id/audio")
+  @RateLimit("upload")
+  @LongRunning()
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor("file"))
   @Permissions(PERMISSIONS.UPDATE_TRACK)

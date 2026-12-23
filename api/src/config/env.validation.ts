@@ -1,4 +1,5 @@
 import * as Joi from 'joi';
+import { corsOriginsSchema, requireHttpSettings } from './http.config';
 
 const requiredInProduction = Joi.string().when('NODE_ENV', {
   is: 'production',
@@ -25,6 +26,10 @@ export const envValidationSchema = Joi.object({
 
   JWT_SECRET: Joi.string().min(8).required(),
   APP_URL: Joi.string().uri().required(),
+  // The addresses the site is served from, comma-separated.
+  CORS_ORIGINS: corsOriginsSchema.optional(),
+  // How many proxies are in front of the API (SEC-1).
+  TRUST_PROXY_HOPS: Joi.number().integer().min(0).max(10).optional(),
   LOGO_URL: Joi.string().uri().optional().allow(''),
 
   CLOUDINARY_CLOUD_NAME: requiredInProduction,
@@ -59,6 +64,6 @@ export const envValidationSchema = Joi.object({
   // Days between submission and the earliest release date offered as
   // "as soon as possible" (WIZ-29).
   RELEASE_LEAD_TIME_DAYS: Joi.number().integer().min(0).max(90).default(7),
-});
+}).custom(requireHttpSettings);
 
 export const envValidationOptions = { allowUnknown: true, abortEarly: false };

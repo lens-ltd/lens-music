@@ -30,6 +30,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
       });
     }
 
+    // Thrown while the body was read, before any handler: too large, cut short
+    // or in an unknown encoding. The parser says which through a 4xx status.
+    const refused = (exception as { status?: unknown; type?: unknown } | null) ?? {};
+    if (typeof refused.type === 'string' && Number(refused.status) >= 400 && Number(refused.status) < 500) {
+      return response.status(Number(refused.status)).json({
+        message: refused.status === HttpStatus.PAYLOAD_TOO_LARGE ? 'This request is too large' : 'This request could not be read',
+      });
+    }
+
     logger.child({ module: 'HttpExceptionFilter' }).error(
       { err: exception },
       exception instanceof Error ? exception.message : 'Unhandled exception',

@@ -126,6 +126,7 @@ The API uses JWT-based authentication, request validation, and entity-backed per
    - `DB_NAME`
    - `JWT_SECRET`
    - `APP_URL`
+   - `CORS_ORIGINS` and `TRUST_PROXY_HOPS`, once `APP_URL` is not a local address
    - `RESEND_API_KEY`
    - `RESEND_FROM_EMAIL`
 

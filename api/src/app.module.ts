@@ -30,6 +30,7 @@ import { CatalogAccessModule } from './modules/catalog-access/catalog-access.mod
 import { envValidationOptions, envValidationSchema } from './config/env.validation';
 import { AccessModule } from './modules/access/access.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { RateLimitModule } from './modules/rate-limit/rate-limit.module';
 import { resolveDbSsl } from './helpers/database.helper';
 
 @Module({
@@ -59,6 +60,7 @@ import { resolveDbSsl } from './helpers/database.helper';
       migrations: [`${__dirname}/**/migrations/*.{ts,js}`],
       ssl: resolveDbSsl(),
     }),
+    RateLimitModule,
     AccessModule,
     AuditModule,
     AuthModule,
