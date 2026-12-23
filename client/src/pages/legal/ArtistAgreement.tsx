@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED } from './legal.constants';
 import ContactEmail from '@/components/text/ContactEmail';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,7 +35,7 @@ export default function ArtistAgreement() {
             Artist Agreement
           </h1>
           <p className="type-meta">
-            Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+            Last updated: {LEGAL_UPDATED.en}
           </p>
         </header>
 
@@ -139,9 +140,9 @@ export default function ArtistAgreement() {
               5.2 Payment Schedule
             </h3>
             <ul className="list-disc pl-6 mb-4 space-y-2" >
-              <li>Royalty statements and payments are issued monthly</li>
-              <li>Payments are subject to a minimum threshold of $10 USD (or equivalent)</li>
-              <li>Earnings below the threshold roll over to the next payment period</li>
+              <li>Statements and payouts are not available on the platform yet. We will tell you by email before they start, with the schedule and any minimum amount</li>
+              <li>Until then, your share of what Lens Music receives for your music is recorded and remains owed to you</li>
+              <li>Once payouts start, amounts below the minimum are carried over to the next payment</li>
               <li>Payment timing depends on when Lens Music receives funds from Distribution Partners (typically 60-90 days after the reporting period)</li>
             </ul>
 
@@ -149,10 +150,10 @@ export default function ArtistAgreement() {
               5.3 Payment Methods
             </h3>
             <p className="mb-4 leading-relaxed" >
-              Payments are made via:
+              Once payouts start, we intend to offer:
             </p>
             <ul className="list-disc pl-6 mb-4 space-y-2" >
-              <li>Bank transfer (preferred method)</li>
+              <li>Bank transfer</li>
               <li>Mobile money (for supported regions)</li>
               <li>Other methods as mutually agreed upon</li>
             </ul>
@@ -245,7 +246,7 @@ export default function ArtistAgreement() {
               8. Analytics and Reporting
             </h2>
             <p className="mb-4 leading-relaxed" >
-              Lens Music provides analytics and reporting tools to track:
+              Lens Music is preparing reports, which are not available yet. They are intended to show:
             </p>
             <ul className="list-disc pl-6 mb-4 space-y-2" >
               <li>Streaming and download statistics</li>

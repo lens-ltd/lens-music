@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED } from './legal.constants';
 import ContactEmail from '@/components/text/ContactEmail';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,7 +35,7 @@ export default function PrivacyPolicy() {
             Privacy Policy
           </h1>
           <p className="type-meta">
-            Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+            Last updated: {LEGAL_UPDATED.en}
           </p>
         </header>
 
