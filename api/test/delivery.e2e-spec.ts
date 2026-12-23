@@ -288,6 +288,7 @@ describe('Delivery (e2e)', () => {
       port: 2222,
       username: null,
       basePath: 'in/lens',
+      ackPath: null,
       hostKey,
       baseUrl: null,
     });

@@ -891,6 +891,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | DLV-11b | Add a delivery partner from the interface; credentials by setting name only | 1 | done |
 | REST-1 | Base for partner APIs: timeouts, safe retries, allowed hosts, webhook check | 1 | done |
 | DDEX-9 | SFTP adapter: pinned server key, temporary names, manifest last, sent only after confirmation | 1 | done |
+| DDEX-10 | Fetch, keep and read the files partners send back; readers per partner to follow | 1 | done |
 
 ---
 

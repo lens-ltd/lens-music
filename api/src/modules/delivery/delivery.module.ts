@@ -24,6 +24,9 @@ import { CloudinaryPackageStorage } from './packaging/cloudinary-package-storage
 import { OldPackagesService } from './packaging/old-packages.service';
 import { LocalDiskPackageStorage, PACKAGE_STORAGE } from './packaging/package-storage';
 import { PartnersService } from './partners.service';
+import { PartnerInboundFile } from '../../entities/partner-inbound-file.entity';
+import { InboundFilesService } from './inbound/inbound-files.service';
+import { INBOUND_PARSERS } from './inbound/inbound-parser';
 import { PartnerWebhookEvent } from '../../entities/partner-webhook-event.entity';
 import { DdexSftpAdapter } from './adapters/sftp/ddex-sftp.adapter';
 import { PartnerSecrets } from './adapters/partner-secrets';
@@ -43,6 +46,7 @@ import { PartnerWebhookService } from './webhooks/partner-webhook.service';
       StoreRoute,
       PartnerEntityMap,
       PartnerWebhookEvent,
+      PartnerInboundFile,
       Release,
       ReleaseStore,
       Store,
@@ -64,6 +68,9 @@ import { PartnerWebhookService } from './webhooks/partner-webhook.service';
     AdapterRegistry,
     PartnerSecrets,
     PartnerWebhookService,
+    InboundFilesService,
+    // One reader per partner that sends files back, added with that partner.
+    { provide: INBOUND_PARSERS, useValue: [] },
     // One adapter per partner reached over an API, added when it is signed.
     { provide: REST_ADAPTERS, useValue: [] },
     {

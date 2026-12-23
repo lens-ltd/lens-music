@@ -3,8 +3,9 @@ import { createReadStream } from 'fs';
 import { stat } from 'fs/promises';
 import { connect, Socket } from 'net';
 import { posix } from 'path';
-import { Client, SFTPWrapper } from 'ssh2';
+import { Client, FileEntryWithStats, SFTPWrapper } from 'ssh2';
 import { pipeline } from 'stream/promises';
+import { RemoteFile } from '../delivery-adapter.interface';
 import { HostPolicy, hostProblem, publicLookup } from '../partner-hosts';
 
 export interface SftpTarget {
@@ -141,6 +142,33 @@ export class SftpSession {
       if ((error as { code?: number }).code === 2) return null;
       throw error;
     }
+  }
+
+  /** The plain files in a folder, oldest first. Names that could lead elsewhere are left out. */
+  async list(folder: string): Promise<RemoteFile[]> {
+    const entries = (await this.run<FileEntryWithStats[]>((done) => this.sftp.readdir(folder, done))) ?? [];
+    return entries
+      .filter(({ filename, attrs }) => attrs.isFile() && /^[^/\\\0]{1,255}$/.test(filename))
+      .map(({ filename, attrs }) => ({ name: filename, sizeBytes: attrs.size, modifiedAt: attrs.mtime }))
+      .sort((a, b) => a.modifiedAt - b.modifiedAt || a.name.localeCompare(b.name));
+  }
+
+  /** A whole file, up to a limit that is checked on the bytes that arrive. */
+  async read(path: string, maxBytes: number): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    const stream = this.sftp.createReadStream(path);
+    await Promise.race([
+      this.lost,
+      (async () => {
+        for await (const chunk of stream) {
+          size += (chunk as Buffer).length;
+          if (size > maxBytes) throw new Error('The file is larger than Lens accepts');
+          chunks.push(chunk as Buffer);
+        }
+      })(),
+    ]);
+    return Buffer.concat(chunks);
   }
 
   async makeDirectory(path: string): Promise<void> {

@@ -23,7 +23,7 @@ const PartnerConnectionFields = ({ kind, value, onChange }: PartnerConnectionFie
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {CONNECTION_FIELDS[kind].map((field) => (
-          <div key={field} className={field === 'hostKey' || kind === 'REST' ? 'sm:col-span-2' : ''}>
+          <div key={field} className={['username', 'hostKey'].includes(field) || kind === 'REST' ? 'sm:col-span-2' : ''}>
             <Input
               label={t(`partners.connection.${field}`)}
               value={value[field]}
