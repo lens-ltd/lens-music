@@ -48,6 +48,7 @@ const SECTION_KEYS: Record<string, string> = {
   labels: 'nav.labels',
   lyrics: 'nav.lyrics',
   stores: 'nav.stores',
+  reports: 'nav.reports',
   users: 'nav.users',
   roles: 'nav.roles',
   'audit-log': 'nav.auditLog',

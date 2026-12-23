@@ -1,3 +1,4 @@
+import { ReportResponse } from '@/types/models/report.types';
 import type { NotificationSetting } from '@/types/models/notification.types';
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { authorizedFetch } from "./authorizedFetch";
@@ -1047,6 +1048,19 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
+      uploadReport: builder.mutation<ReportResponse, { file: File; partnerId: string }>({
+        query: ({ file, partnerId }) => {
+          const body = new FormData();
+          body.append('partnerId', partnerId);
+          body.append('file', file);
+          return { url: '/reports', method: 'POST', body };
+        },
+      }),
+
+      runReport: builder.mutation<ReportResponse, string>({
+        query: (id) => ({ url: `/reports/${id}/run`, method: 'POST' }),
+      }),
+
       setStoreRoute: builder.mutation({
         query: ({ storeId, partnerId }: { storeId: string; partnerId: string }) => ({
           url: `/stores/${storeId}/route`,
@@ -1198,6 +1212,8 @@ export const {
   useDeclineTakedownMutation,
   useCreateDeliveryPartnerMutation,
   useUpdateDeliveryPartnerMutation,
+  useUploadReportMutation,
+  useRunReportMutation,
   useSetStoreRouteMutation,
   useDeleteReleaseStoreMutation,
   useCreateLyricsMutation,

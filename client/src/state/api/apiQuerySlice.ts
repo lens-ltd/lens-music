@@ -1,3 +1,9 @@
+import {
+  ReportListResponse,
+  ReportPartnersResponse,
+  ReportResponse,
+  UnmatchedLinesResponse,
+} from '@/types/models/report.types';
 import type { CatalogueTrack, LyricsState } from '@/types/models/catalogueTrack.types';
 import type { NotificationSetting } from '@/types/models/notification.types';
 import type { SecurityEvent, SecurityEventKind } from '@/types/models/securityEvent.types';
@@ -542,6 +548,25 @@ export const apiQuerySlice = createApi({
         query: () => ({ url: '/delivery-partners', method: 'GET' }),
       }),
 
+      fetchReports: builder.query<ReportListResponse, { page: number; size: number }>({
+        query: (params) => ({ url: '/reports', method: 'GET', params }),
+      }),
+
+      getReport: builder.query<ReportResponse, string>({
+        query: (id) => ({ url: `/reports/${id}`, method: 'GET' }),
+      }),
+
+      fetchUnmatchedLines: builder.query<
+        UnmatchedLinesResponse,
+        { id: string; page: number; size: number }
+      >({
+        query: ({ id, ...params }) => ({ url: `/reports/${id}/unmatched`, method: 'GET', params }),
+      }),
+
+      fetchReportPartners: builder.query<ReportPartnersResponse, void>({
+        query: () => ({ url: '/reports/partners', method: 'GET' }),
+      }),
+
       fetchStoreRoutes: builder.query<StoreRoutesResponse, void>({
         query: () => ({ url: '/store-routes', method: 'GET' }),
       }),
@@ -670,6 +695,10 @@ export const {
   useGetReleaseDeliveryQuery,
   useGetReleaseDeliveryBlockersQuery,
   useFetchDeliveryPartnersQuery,
+  useFetchReportsQuery,
+  useGetReportQuery,
+  useFetchUnmatchedLinesQuery,
+  useFetchReportPartnersQuery,
   useFetchStoreRoutesQuery,
 } = apiQuerySlice;
 export default apiQuerySlice;

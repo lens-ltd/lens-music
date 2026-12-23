@@ -41,6 +41,8 @@ const TONES: Record<StatusTone, readonly string[]> = {
     'BUILDING',
     'SENDING',
     'SENT',
+    'WAITING',
+    'IMPORTING',
   ],
   // Green: done and good.
   success: [
@@ -52,6 +54,7 @@ const TONES: Record<StatusTone, readonly string[]> = {
     'COMPLETED',
     'ACCEPTED',
     'ACKNOWLEDGED',
+    'IMPORTED',
   ],
   // Red: done and bad.
   danger: ['FAILED', 'REJECTED', 'DECLINED', 'ERROR'],

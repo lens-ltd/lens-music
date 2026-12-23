@@ -893,6 +893,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | DDEX-9 | SFTP adapter: pinned server key, temporary names, manifest last, sent only after confirmation | 1 | done |
 | DDEX-10 | Fetch, keep and read the files partners send back; readers per partner to follow | 1 | done |
 | RPT-1 | Report tables, DSR flat-file parser (RPT-2, unconfirmed until a real file imports), matching | 1 | done |
+| RPT-4 | Upload and review of sales reports, songs without a release, CSV export | 1 | done |
 
 ---
 
