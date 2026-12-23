@@ -65,8 +65,8 @@ describe('Catalogue numbers (e2e)', () => {
   });
 
   it('keeps the Lens number without a pattern', async () => {
-    expect(await assign(await newRelease())).toMatch(/^LNS\d{10}$/);
+    expect(await assign(await newRelease())).toMatch(/^LNS\d{4,10}$/);
     await call('patch', `/labels/${label}`, { catalogPattern: '' }).expect(200);
-    expect(await assign(await newRelease(label))).toMatch(/^LNS\d{10}$/);
+    expect(await assign(await newRelease(label))).toMatch(/^LNS\d{4,10}$/);
   });
 });

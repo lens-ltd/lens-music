@@ -74,17 +74,24 @@ describe('Password rules (e2e)', () => {
 
   it('takes as long to refuse an account with an old hash as an unknown address', async () => {
     await dataSource.query(`UPDATE "user" SET "password" = $2 WHERE "id" = $1`, [user.id, await hash(TEST_PASSWORD, 8)]);
-    const TRIES = 20;
-    const time = async (email: (i: number) => string) => {
-      const startedAt = Date.now();
-      for (let i = 0; i < TRIES; i += 1) {
-        await dataSource.query(`DELETE FROM "auth_attempts"`);
-        await post('login', { email: email(i), password: 'not the right one' });
-      }
-      return (Date.now() - startedAt) / TRIES;
+    const timed = async (work: () => PromiseLike<unknown>) => {
+      const startedAt = performance.now();
+      await work();
+      return performance.now() - startedAt;
     };
-    const old = await time(() => 'pwd-person@example.com');
-    const unknown = await time((i) => `pwd-nobody-${i}@example.com`);
-    expect(Math.abs(old - unknown)).toBeLessThan(20);
+    const median = (times: number[]) => times.sort((a, b) => a - b)[Math.floor(times.length / 2)];
+    const attempt = async (email: string) => {
+      await dataSource.query(`DELETE FROM "auth_attempts"`);
+      return timed(() => post('login', { email, password: 'not the right one' }));
+    };
+    const [old, unknown, oneHash]: number[][] = [[], [], []];
+    // In turn, so a busy moment on the machine slows all three alike.
+    for (let i = 0; i < 20; i += 1) {
+      old.push(await attempt('pwd-person@example.com'));
+      unknown.push(await attempt(`pwd-nobody-${i}@example.com`));
+      oneHash.push(await timed(() => hash(TEST_PASSWORD, 10)));
+    }
+    // Skipping the extra work for an old hash would show as three quarters of one.
+    expect(Math.abs(median(old) - median(unknown))).toBeLessThan(median(oneHash) / 2);
   });
 });

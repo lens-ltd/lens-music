@@ -907,6 +907,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | CAT-4 | Search boxes on releases, contributors, users and labels, and records in the ⌘K palette | 1 | done |
 | WIZ-36b | Titles by country in More options; Enter chooses the first match in pickers | 1 | done |
 | WIZ-38b | Old overview, territories and genres endpoints and the navigation tables removed | 1 | done |
+| OPS-4b | Three tests that failed on slow machines | 1 | done |
 
 ---
 
