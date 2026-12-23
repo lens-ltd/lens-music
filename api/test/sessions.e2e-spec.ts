@@ -154,6 +154,7 @@ describe('Sessions (e2e)', () => {
     const rows: Array<{ id: string; userAgent: string; isCurrent: boolean }> = listed.body.data;
     expect(rows.map((row) => row.userAgent)).toEqual(expect.arrayContaining(['Here', 'Phone', 'Laptop']));
     expect(rows.filter((row) => row.isCurrent).map((row) => row.userAgent)).toEqual(['Here']);
+    expect(rows[0].isCurrent).toBe(true);
     expect(JSON.stringify(rows)).not.toMatch(/hash/i);
 
     const phoneId = rows.find((row) => row.userAgent === 'Phone')!.id;

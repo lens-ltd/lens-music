@@ -54,7 +54,8 @@ export const PageFooter: FC<{
   actions?: ReactNode;
   className?: string;
 }> = ({ back, actions, className }) => (
-  <ActionRow className={cn('pt-4', className)}>
+  // Back stays on the left even when it is the only thing here.
+  <ActionRow className={cn('pt-4', !actions && '[&>:only-child]:ml-0', className)}>
     {back}
     {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
   </ActionRow>

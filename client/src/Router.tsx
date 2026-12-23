@@ -55,6 +55,7 @@ import ReleaseReviewPage from "./pages/releases/review/ReleaseReviewPage";
 import ReleaseReviewDetailPage from "./pages/releases/review/ReleaseReviewDetailPage";
 import ContributorVerificationQueuePage from "./pages/contributors/ContributorVerificationQueuePage";
 import VerificationRequestPage from "./pages/contributors/VerificationRequestPage";
+import SecurityPage from "./pages/profile/SecurityPage";
 import UserProfilePage from "./pages/profile/UserProfilePage";
 import RequirePermission from "./components/auth/RequirePermission";
 import { PERMISSIONS } from "./constants/permission.constants";
@@ -239,6 +240,11 @@ const routeSeo = {
     title: "User Profile",
     description:
       "View and manage your personal profile information, account details, and permissions in Lens Music.",
+  },
+  security: {
+    title: "Sign-in and Security",
+    description:
+      "Change your password and see where your Lens Music account is signed in.",
   },
   notFound: {
     title: "Page Not Found",
@@ -496,6 +502,10 @@ const Router = () => {
           <Route
             path="/profile"
             element={withSeo(<UserProfilePage />, routeSeo.profile)}
+          />
+          <Route
+            path="/profile/security"
+            element={withSeo(<SecurityPage />, routeSeo.security)}
           />
         </Route>
 

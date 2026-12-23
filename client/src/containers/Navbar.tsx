@@ -17,6 +17,7 @@ import {
   LuLogOut,
   LuMenu,
   LuPlus,
+  LuShield,
   LuUser,
 } from 'react-icons/lu';
 import LanguageSelector from '@/components/inputs/LanguageSelector';
@@ -288,6 +289,16 @@ const Navbar = ({
               >
                 <LuUser className="size-4 text-(--muted)" aria-hidden="true" />
                 {t('nav.profile')}
+              </Link>
+              <Link
+                to="/profile/security"
+                role="menuitem"
+                tabIndex={openMenu === 'account' ? 0 : -1}
+                className={menuItemClass}
+                onClick={() => setOpenMenu(null)}
+              >
+                <LuShield className="size-4 text-(--muted)" aria-hidden="true" />
+                {t('nav.security')}
               </Link>
               <button
                 type="button"

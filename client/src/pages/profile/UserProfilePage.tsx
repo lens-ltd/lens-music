@@ -182,6 +182,7 @@ const UserProfilePage = () => {
           variant="open"
           title={t("pages.profile.section.security")}
           description={t("pages.profile.section.securityDescription")}
+          action={!isEditing && <Button route="/profile/security">{t("pages.profile.openSecurity")}</Button>}
         >
           {isEditing ? (
             <div className="grid gap-4 sm:grid-cols-2">

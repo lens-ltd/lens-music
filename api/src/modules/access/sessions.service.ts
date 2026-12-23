@@ -5,6 +5,7 @@ import { Brackets, EntityManager, IsNull, LessThan, MoreThan, Not, Repository } 
 import { Session, SessionEndReason } from '../../entities/session.entity';
 import { UUID } from '../../types/common.types';
 import { AuditService } from '../audit/audit.service';
+import { SecurityNoticesService } from '../email/security-notices.service';
 import { JOB_QUEUE, JobQueue } from '../queue/job-queue';
 import { PermissionResolver } from './permission-resolver.service';
 
@@ -56,6 +57,7 @@ export class SessionsService implements OnModuleInit {
     @InjectRepository(Session) private readonly sessions: Repository<Session>,
     private readonly resolver: PermissionResolver,
     private readonly audit: AuditService,
+    private readonly notices: SecurityNoticesService,
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
 
@@ -122,9 +124,11 @@ export class SessionsService implements OnModuleInit {
 
     if (reused) {
       this.resolver.invalidateUser(session.userId);
+      const email = (await this.resolver.resolve(session.userId))?.email;
+      await this.notices.send(email, 'SESSION_REUSED', client.userAgent);
       await this.audit.record({
         actorId: session.userId,
-        actorEmail: (await this.resolver.resolve(session.userId))?.email ?? null,
+        actorEmail: email ?? null,
         action: 'auth.refreshTokenReused',
         method: 'POST',
         route: 'auth/refresh',
@@ -186,13 +190,15 @@ export class SessionsService implements OnModuleInit {
     this.resolver.invalidateUser(userId);
   }
 
-  /** Where this person is signed in, last used first. */
+  /** Where this person is signed in: the session asking, then the others, last used first. */
   async list(userId: UUID, currentId?: UUID) {
     const sessions = await this.sessions.find({
       where: { userId, revokedAt: IsNull(), expiresAt: MoreThan(new Date()) },
       order: { lastUsedAt: 'DESC' },
     });
-    return sessions.map(({ id, createdAt, lastUsedAt, userAgent, ip }) => ({
+    return sessions
+      .sort((left, right) => Number(right.id === currentId) - Number(left.id === currentId))
+      .map(({ id, createdAt, lastUsedAt, userAgent, ip }) => ({
       id, createdAt, lastUsedAt, userAgent, ip, isCurrent: id === currentId,
     }));
   }

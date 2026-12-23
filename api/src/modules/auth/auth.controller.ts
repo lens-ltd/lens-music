@@ -286,8 +286,9 @@ export class AuthController {
   async updateProfile(
     @Body() dto: UpdateProfileDto,
     @CurrentUser() user: AuthUser,
+    @Req() request: Request,
   ) {
-    const session = await this.authService.updateProfile(user, dto);
+    const session = await this.authService.updateProfile(user, dto, clientOf(request));
     return {
       message: 'Profile updated successfully.',
       data: session,
@@ -380,8 +381,8 @@ export class AuthController {
   @RateLimit('tokenCheck')
   @HttpCode(HttpStatus.OK)
   @Public('the reset link is the proof')
-  async confirmPasswordReset(@Body() dto: ConfirmPasswordResetDto) {
-    await this.authService.confirmPasswordReset(dto);
+  async confirmPasswordReset(@Body() dto: ConfirmPasswordResetDto, @Req() request: Request) {
+    await this.authService.confirmPasswordReset({ ...dto, ...clientOf(request) });
 
     return {
       message: 'Your password has been reset successfully.',
