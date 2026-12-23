@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED } from './legal.constants';
 import ContactEmail from '@/components/text/ContactEmail';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,7 +35,7 @@ export default function TermsOfService() {
             Terms of Service
           </h1>
           <p className="type-meta">
-            Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+            Last updated: {LEGAL_UPDATED.en}
           </p>
         </header>
 
@@ -62,7 +63,7 @@ export default function TermsOfService() {
             <ul className="list-disc pl-6 mb-4 space-y-2" >
               <li>Upload and distribute music to streaming platforms and digital stores</li>
               <li>Manage release metadata, contributors, and rights information</li>
-              <li>Track performance analytics and royalty earnings</li>
+              <li>Reports on performance and royalties, once available</li>
               <li>Manage lyrics and synchronization data</li>
               <li>Collaborate with team members and contributors</li>
             </ul>
@@ -153,8 +154,8 @@ export default function TermsOfService() {
               5.2 Payment Terms
             </h3>
             <ul className="list-disc pl-6 mb-4 space-y-2" >
-              <li>Royalty payments are processed monthly, subject to a minimum payout threshold</li>
-              <li>Payments are made via bank transfer or other agreed-upon methods</li>
+              <li>Payouts are not available on the platform yet. We will tell you by email before they start, with the schedule, the methods and any minimum amount</li>
+              <li>Until then, your share of what we receive for your music is recorded and remains owed to you</li>
               <li>You are responsible for providing accurate payment information</li>
               <li>Payment timing may vary based on when we receive funds from distribution partners</li>
               <li>You are responsible for any applicable taxes on your earnings</li>
@@ -164,7 +165,7 @@ export default function TermsOfService() {
               5.3 Reporting
             </h3>
             <p className="mb-4 leading-relaxed" >
-              We provide analytics and reporting tools to track your earnings and performance. While we strive for accuracy, reporting data is provided "as is" and may be subject to adjustments based on information received from distribution partners.
+              Reports on your earnings and performance are not available yet. When they are, we will strive for accuracy, but reporting data is provided "as is" and may be subject to adjustments based on information received from distribution partners.
             </p>
           </section>
 

@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED } from './legal.constants';
 import ContactEmail from '@/components/text/ContactEmail';
 import { CONTACT_EMAIL } from '@/constants/contact.constants';
 import { Link } from 'react-router-dom';
@@ -72,7 +73,7 @@ const documents: Record<LegalKind, { title: string; sections: LegalSection[] }> 
       ] },
       { title: '5. Partage des revenus et paiements', paragraphs: [
         'Vous recevez 85 % des recettes nettes versées à Lens Music pour vos contenus et Lens Music conserve 15 %. Les recettes nettes excluent notamment les remboursements, rétrofacturations, retenues et frais imposés par des tiers.',
-        'Les paiements dépendent de la réception des rapports et fonds des partenaires, des seuils applicables, de la vérification du compte et des obligations fiscales. Les relevés disponibles sur la plateforme constituent la base de calcul, sous réserve de correction d’erreurs manifestes.',
+        'Les relevés et les paiements ne sont pas encore disponibles sur la plateforme. Nous vous préviendrons par e-mail avant leur lancement, en précisant le calendrier, les moyens de paiement et tout montant minimum. D’ici là, votre part des sommes reçues par Lens Music pour vos contenus est enregistrée et vous reste due.',
       ] },
       { title: '6. Comportements interdits', paragraphs: [
         'Il est interdit de distribuer des contenus illicites ou contrefaisants, de fournir de fausses métadonnées, de manipuler artificiellement les écoutes, de contourner la sécurité, d’interférer avec le service, d’utiliser un compte sans autorisation ou de tenter d’obtenir un accès non permis.',
@@ -126,7 +127,7 @@ const documents: Record<LegalKind, { title: string; sections: LegalSection[] }> 
       ] },
       { title: '5. Revenus et redevances', paragraphs: [
         'Vous recevez 85 % des Recettes nettes ; Lens Music conserve 15 %. Les calculs reposent sur les rapports et paiements reçus des partenaires. Les corrections, remboursements, retenues et rétrofacturations peuvent être imputés aux périodes suivantes.',
-        'Les paiements sont effectués selon le calendrier, le seuil et les moyens disponibles sur la plateforme, après vérification des informations de paiement et fiscales. Vous êtes responsable de vos impôts et déclarations.',
+        'Les relevés et les paiements ne sont pas encore disponibles sur la plateforme. Nous vous préviendrons par e-mail avant leur lancement, en précisant le calendrier, les moyens de paiement et tout montant minimum. D’ici là, votre part des sommes reçues est enregistrée et vous reste due. Vous êtes responsable de vos impôts et déclarations.',
       ] },
       { title: '6. Livraison et qualité des contenus', paragraphs: [
         'Vous devez fournir des fichiers conformes aux spécifications techniques, une pochette autorisée et des métadonnées complètes. Lens Music peut demander des corrections, refuser une soumission manifestement non conforme ou suspendre sa livraison pendant une vérification.',
@@ -136,7 +137,7 @@ const documents: Record<LegalKind, { title: string; sections: LegalSection[] }> 
         'Lens Music choisit et gère ses partenaires de distribution. Les délais de livraison sont indicatifs et varient selon les partenaires. Chaque partenaire demeure libre d’accepter, de présenter, de monétiser ou de retirer un contenu conformément à ses règles.',
       ] },
       { title: '8. Statistiques et rapports', paragraphs: [
-        'Nous mettons à disposition les données reçues des partenaires. Ces données peuvent être provisoires, retardées ou corrigées. Les rapports des partenaires et nos relevés comptables prévalent en cas d’écart raisonnablement vérifié.',
+        'Nous préparons la mise à disposition des données reçues des partenaires, qui n’est pas encore ouverte. Ces données pourront être provisoires, retardées ou corrigées. Les rapports des partenaires et nos relevés comptables prévalent en cas d’écart raisonnablement vérifié.',
       ] },
       { title: '9. Retrait des contenus', paragraphs: [
         'Vous pouvez demander le retrait d’un contenu. Les partenaires peuvent nécessiter un délai pour l’exécuter. Lens Music peut retirer ou bloquer un contenu en cas de réclamation, de fraude présumée, de violation, d’exigence légale ou de non-respect des règles d’un partenaire.',
@@ -179,7 +180,7 @@ export default function FrenchLegalDocument({ kind }: { kind: LegalKind }) {
           </Link>
           <h1 className="type-display mb-4">{document.title}</h1>
           <p className="type-meta">
-            Dernière mise à jour : {new Intl.DateTimeFormat('fr-RW', { dateStyle: 'long' }).format(new Date())}
+            Dernière mise à jour : {LEGAL_UPDATED.fr}
           </p>
         </header>
 
