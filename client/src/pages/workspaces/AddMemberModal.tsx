@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import Button from '@/components/inputs/Button';
@@ -65,14 +66,14 @@ const AddMemberForm = ({ workspaceId, onClose, onAdded }: AddMemberFormProps) =>
         />
         <p className="field-help">{t(`workspaces.roleHint.${role}`)}</p>
       </div>
-      <div className="flex justify-end gap-3">
+      <ActionRow>
         <Button type="button" onClick={onClose}>
           {t('common.cancel')}
         </Button>
         <Button submit primary isLoading={isLoading}>
           {t('workspaces.members.add')}
         </Button>
-      </div>
+      </ActionRow>
     </form>
   );
 };

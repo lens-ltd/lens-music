@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/utils/errors.helper";
 import { toast } from "sonner";
@@ -433,14 +434,14 @@ const ReleaseLabelsSection = ({ releaseId }: { releaseId: string }) => {
               }))
             }
           />
-          <footer className="flex items-center justify-between gap-3 pt-2">
+          <ActionRow className="pt-2">
             <Button type="button" onClick={() => setEditingLabel(null)}>
               Cancel
             </Button>
             <Button type="button" primary onClick={() => void handleUpdate()} isLoading={isUpdating}>
               Save
             </Button>
-          </footer>
+          </ActionRow>
         </section>
       </Modal>
     </>

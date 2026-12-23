@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import Button from '@/components/inputs/Button';
 import Input from '@/components/inputs/Input';
 import TextArea from '@/components/inputs/TextArea';
@@ -153,7 +154,7 @@ const RequestVerification = ({
             {t('pages.verification.request.needEvidence')}
           </p>
         )}
-        <footer className="flex flex-wrap justify-end gap-2">
+        <ActionRow>
           <Button
             type="button"
             disabled={isLoading}
@@ -167,7 +168,7 @@ const RequestVerification = ({
           <Button primary submit isLoading={isLoading}>
             {t('pages.verification.request.submit')}
           </Button>
-        </footer>
+        </ActionRow>
       </form>
     </Modal>
   );

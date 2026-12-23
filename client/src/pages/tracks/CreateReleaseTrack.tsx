@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { setCreateReleaseTrackModal } from "@/state/features/trackSlice";
 import { useCallback, useEffect } from "react";
@@ -133,14 +134,14 @@ const CreateReleaseTrack = () => {
             />
           )}
         />
-        <footer className="flex flex-col gap-2 pt-2">
-          <Button primary submit size="lg" className="w-full" isLoading={isLoading}>
-            {t("pages.tracks.create.submit")}
-          </Button>
-          <Button type="button" className="w-full" onClick={closeModal}>
+        <ActionRow className="pt-2">
+          <Button type="button" onClick={closeModal}>
             {t("pages.tracks.cancel")}
           </Button>
-        </footer>
+          <Button primary submit isLoading={isLoading}>
+            {t("pages.tracks.create.submit")}
+          </Button>
+        </ActionRow>
       </form>
     </Modal>
   );

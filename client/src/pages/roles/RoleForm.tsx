@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import type { FormEvent } from 'react';
 import Button from '@/components/inputs/Button';
 import Input from '@/components/inputs/Input';
@@ -91,7 +92,7 @@ const RoleForm = ({
         />
       </SectionCard>
 
-      <div className="flex justify-end gap-2">
+      <ActionRow>
         <Button route={cancelRoute}>{t('pages.roles.cancel')}</Button>
         <Button
           submit
@@ -101,7 +102,7 @@ const RoleForm = ({
         >
           {submitLabel}
         </Button>
-      </div>
+      </ActionRow>
     </form>
   );
 };

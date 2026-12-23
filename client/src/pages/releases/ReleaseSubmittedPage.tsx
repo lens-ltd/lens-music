@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { LuCircleCheck } from 'react-icons/lu';
@@ -102,19 +103,19 @@ const ReleaseSubmittedPage = () => {
 
               <PreviewStoresSection releaseId={release.id} showDeliveryStatus />
 
-              <div className="flex flex-wrap justify-end gap-2">
+              <ActionRow>
                 <button
                   type="button"
                   disabled={isStarting}
                   onClick={() => void startRelease()}
-                  className={buttonVariants({ variant: 'ghost' })}
+                  className={buttonVariants({ variant: 'secondary' })}
                 >
                   {t('wizard.submitted.another')}
                 </button>
                 <Link to={`/releases/${release.id}`} className={buttonVariants({ variant: 'primary' })}>
                   {t('wizard.submitted.view')}
                 </Link>
-              </div>
+              </ActionRow>
             </>
           )}
         </div>

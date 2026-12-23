@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { useState } from 'react';
 import { LuPlus } from 'react-icons/lu';
 import { toast } from 'sonner';
@@ -170,12 +171,12 @@ const WorkspaceMembers = ({ workspaceId }: { workspaceId: string }) => {
               name: removing?.name ?? '',
             })}
           </p>
-          <div className="flex justify-end gap-3">
+          <ActionRow>
             <Button onClick={() => setRemoving(undefined)}>{t('common.cancel')}</Button>
             <Button danger isLoading={isRemoving} onClick={() => void confirmRemoval()}>
               {t(isLeaving ? 'workspaces.members.leave' : 'workspaces.members.remove')}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       </Modal>
     </SectionCard>

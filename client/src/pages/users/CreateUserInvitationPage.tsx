@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import Button from '@/components/inputs/Button';
 import Input from '@/components/inputs/Input';
 import TextArea from '@/components/inputs/TextArea';
@@ -50,7 +51,7 @@ const CreateUserInvitationPage = () => {
               value={singleEmail}
               onChange={(e) => setSingleEmail(e.target.value)}
             />
-            <div className="flex justify-end gap-2">
+            <ActionRow>
               <Button route="/users/invitations">
                 {t('pages.invitations.cancel')}
               </Button>
@@ -62,7 +63,7 @@ const CreateUserInvitationPage = () => {
               >
                 {t('pages.invitations.new.send')}
               </Button>
-            </div>
+            </ActionRow>
           </form>
         </SectionCard>
 

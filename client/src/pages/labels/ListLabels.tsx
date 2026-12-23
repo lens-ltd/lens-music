@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import PageHeader from '@/components/layout/PageHeader';
 import Combobox from '@/components/inputs/Combobox';
 import Button from '@/components/inputs/Button';
@@ -259,20 +260,18 @@ const ListLabels = () => {
             />
           ) : null}
 
-          <footer className="flex flex-col gap-2 pt-2">
+          <ActionRow className="pt-2">
+            <Button type="button" onClick={closeModal}>
+              {t('pages.labels.cancel')}
+            </Button>
             <Button
               submit
               primary
-              size="lg"
-              className="w-full"
               isLoading={isCreatingLabel || isUpdatingLabel}
             >
               {editingLabel ? t('pages.labels.save') : t('pages.labels.create')}
             </Button>
-            <Button type="button" className="w-full" onClick={closeModal}>
-              {t('pages.labels.cancel')}
-            </Button>
-          </footer>
+          </ActionRow>
         </form>
       </Modal>
     </UserLayout>

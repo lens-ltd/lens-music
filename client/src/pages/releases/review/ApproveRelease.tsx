@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import { useI18n } from "@/i18n/i18n";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
@@ -51,7 +52,7 @@ const ApproveRelease = ({ checklist }: { checklist: string[] }) => {
         <p className="type-body text-(--muted)">
           {t('pages.review.approve.body')}
         </p>
-        <footer className="flex justify-end gap-2">
+        <ActionRow>
           <Button
             onClick={(e) => {
               e.preventDefault();
@@ -73,7 +74,7 @@ const ApproveRelease = ({ checklist }: { checklist: string[] }) => {
           >
             {t('pages.review.approveRelease')}
           </Button>
-        </footer>
+        </ActionRow>
       </article>
     </Modal>
   );

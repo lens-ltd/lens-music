@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import {
@@ -54,7 +55,7 @@ const RevokeUserInvitation = ({
               t("pages.invitations.thisPerson"),
           })}
         </p>
-        <div className="flex justify-end gap-3">
+        <ActionRow>
           <Button type="button" onClick={closeModal}>
             {t("pages.invitations.cancel")}
           </Button>
@@ -70,7 +71,7 @@ const RevokeUserInvitation = ({
           >
             {t("pages.invitations.revoke.confirm")}
           </Button>
-        </div>
+        </ActionRow>
       </article>
     </Modal>
   );

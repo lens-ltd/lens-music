@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import UserLayout from "@/containers/UserLayout";
 import { useCreateContributorMutation } from "@/state/api/apiMutationSlice";
@@ -136,8 +137,9 @@ const CreateContributorPage = () => {
           onBelongsToGroupChange={setBelongsToGroup}
           parentContributorOptions={parentContributorOptions}
         />
-        <footer className="flex w-full flex-wrap items-center justify-end gap-2">
+        <ActionRow>
           <Button
+            size="lg"
             onClick={(event) => {
               event.preventDefault();
               navigate(-1);
@@ -148,7 +150,7 @@ const CreateContributorPage = () => {
           <Button primary submit size="lg" isLoading={isLoading}>
             {t("pages.contributors.form.save")}
           </Button>
-        </footer>
+        </ActionRow>
       </form>
     </UserLayout>
   );

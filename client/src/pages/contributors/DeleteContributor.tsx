@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import { useDeleteContributor } from "@/hooks/contributors/contributor.hooks";
@@ -44,7 +45,7 @@ const DeleteContributor = () => {
                 <p className="type-body text-(--ink)">
                     {t('pages.contributors.delete.body', { name })}
                 </p>
-                <footer className="flex flex-wrap justify-end gap-2">
+                <ActionRow>
                     <Button onClick={closeModal} disabled={isLoading}>
                         {t('pages.contributors.cancel')}
                     </Button>
@@ -56,7 +57,7 @@ const DeleteContributor = () => {
                     }} isLoading={isLoading}>
                         {t('action.delete')}
                     </Button>
-                </footer>
+                </ActionRow>
             </article>
         </Modal>
     )

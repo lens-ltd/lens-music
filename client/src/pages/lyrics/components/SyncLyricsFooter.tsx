@@ -21,6 +21,7 @@ const SyncLyricsFooter = ({
     <PageFooter
       back={
         <BackButton
+          size="lg"
           onClick={(event) => {
             event.preventDefault();
             onBack();

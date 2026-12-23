@@ -1,5 +1,5 @@
 import Button from "@/components/inputs/Button";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
+import { PageFooter } from "@/components/layout/PageFooter";
 import PageHeader from "@/components/layout/PageHeader";
 import SectionCard from "@/components/layout/SectionCard";
 import Input from "@/components/inputs/Input";
@@ -265,7 +265,8 @@ const CreateLyrics = () => {
 
         <PageFooter
           back={
-            <BackButton
+            <Button
+              size="lg"
               onClick={(event) => {
                 event.preventDefault();
                 dispatch(setLyricsGuideLinesModal(false));
@@ -273,7 +274,7 @@ const CreateLyrics = () => {
               }}
             >
               {t("pages.lyrics.cancel")}
-            </BackButton>
+            </Button>
           }
           actions={
             <Button primary submit size="lg" isLoading={isLoading}>

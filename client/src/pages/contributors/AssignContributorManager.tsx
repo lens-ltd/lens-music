@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Combobox from "@/components/inputs/Combobox";
 import Modal from "@/components/modals/Modal";
@@ -102,7 +103,7 @@ const AssignContributorManager = () => {
           onChange={setSelectedUserId}
           isLoading={usersLoading}
         />
-        <footer className="flex flex-wrap justify-end gap-2">
+        <ActionRow>
           <Button onClick={closeModal} disabled={isLoading}>
             {t("pages.contributors.cancel")}
           </Button>
@@ -119,7 +120,7 @@ const AssignContributorManager = () => {
           >
             {t("pages.contributors.assign.title")}
           </Button>
-        </footer>
+        </ActionRow>
       </article>
     </Modal>
   );
