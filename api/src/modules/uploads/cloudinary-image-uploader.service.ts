@@ -4,7 +4,6 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
-import { imageTypeOf } from './file-type';
 
 export interface UploadImageInput {
   file: Express.Multer.File | undefined;
@@ -20,7 +19,6 @@ export interface UploadedImageResult {
   height: number;
   format?: string;
   resourceType: string;
-  colorMode?: string;
 }
 
 @Injectable()
@@ -54,7 +52,6 @@ export class CloudinaryImageUploaderService {
         height: result.height,
         format: result.format,
         resourceType: result.resource_type,
-        colorMode: this.extractColorMode(result.metadata),
       };
     } catch (error) {
       throw new InternalServerErrorException('Failed to upload image');
@@ -70,10 +67,6 @@ export class CloudinaryImageUploaderService {
   private validateFile(file: Express.Multer.File | undefined): asserts file is Express.Multer.File {
     if (!file) {
       throw new BadRequestException('Image file is required');
-    }
-
-    if (!imageTypeOf(file.buffer)) {
-      throw new BadRequestException('The cover must be a JPEG or PNG image');
     }
   }
 
@@ -96,16 +89,5 @@ export class CloudinaryImageUploaderService {
 
       stream.end(buffer);
     });
-  }
-
-  private extractColorMode(metadata: unknown): string | undefined {
-    if (!metadata || typeof metadata !== 'object') {
-      return undefined;
-    }
-
-    const metadataRecord = metadata as Record<string, unknown>;
-    const colorMode = metadataRecord.color_mode ?? metadataRecord.color_space;
-
-    return typeof colorMode === 'string' ? colorMode : undefined;
   }
 }

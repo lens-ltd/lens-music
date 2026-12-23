@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   blockersIn,
   coverProblem,
+  coverRefusal,
   firstBlockedStep,
   formatDuration,
   isLosslessFile,
@@ -73,5 +74,13 @@ describe('wizard helpers', () => {
     expect(coverProblem({ type: 'image/webp', width: 3000, height: 3000 })).toBe('format');
     expect(coverProblem({ type: 'image/jpeg', width: 3000, height: 2800 })).toBe('square');
     expect(coverProblem({ type: 'image/jpeg', width: 1400, height: 1400 })).toBe('size');
+    expect(coverProblem({ type: 'image/jpeg', width: 7000, height: 7000 })).toBe('tooBig');
+    expect(coverProblem({ type: 'image/png', width: 3000, height: 3000, bytes: 21 * 1024 * 1024 })).toBe('tooHeavy');
+  });
+
+  it('knows why the server refused a cover', () => {
+    expect(coverRefusal({ status: 400, data: { code: 'cover.color' } })).toBe('color');
+    expect(coverRefusal({ status: 413, data: {} })).toBe('tooHeavy');
+    expect(coverRefusal({ status: 409, data: { message: 'Locked' } })).toBeNull();
   });
 });

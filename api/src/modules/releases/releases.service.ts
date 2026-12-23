@@ -21,6 +21,7 @@ import { ReleaseLabel } from '../../entities/release-label.entity';
 import { Genre } from '../../entities/genre.entity';
 import { Track, TrackStatus } from '../../entities/track.entity';
 import { CreateReleaseDto } from './dto/create-release.dto';
+import { measureCover } from '../uploads/cover-image';
 import { UUID } from '../../types/common.types';
 import {
   generateCatalogNumber,
@@ -51,7 +52,6 @@ import { UpsertReleaseGenreDto } from './dto/upsert-release-genre.dto';
 import { Deal } from '../../entities/deal.entity';
 import { TrackRightsController } from '../../entities/track-rights-controller.entity';
 import { RightType } from '../../constants/ddex.constants';
-import { BinaryLike, createHash } from 'crypto';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
 import { canTransition, describeReleaseStatus, transition } from './release-transitions';
 import { DeliveryService } from '../delivery/delivery.service';
@@ -82,7 +82,6 @@ class ReleaseIncompleteError extends Error {
 
 @Injectable()
 export class ReleaseService {
-  private static readonly MIN_COVER_ART_DIMENSION = 3000;
 
   constructor(
     @InjectRepository(Release)
@@ -239,24 +238,20 @@ export class ReleaseService {
   ): Promise<Release> {
     const release = await this.getAuthorizedRelease(id, user);
 
-    const uploadedCoverArt = await this.cloudinaryImageUploaderService.uploadImage({
+    if (!file) throw new BadRequestException('Image file is required');
+    // Before it is sent anywhere, so a refused cover is never stored.
+    const cover = await measureCover(file.buffer);
+    const uploaded = await this.cloudinaryImageUploaderService.uploadImage({
       file,
       folder: 'lens-music/releases/cover-art',
     });
 
-    release.coverArtUrl = uploadedCoverArt.secureUrl;
-    release.coverArtWidth = uploadedCoverArt.width;
-    release.coverArtHeight = uploadedCoverArt.height;
-    release.coverArtFileSizeBytes = uploadedCoverArt.bytes;
-    const coverBytes = (file?.buffer ?? Buffer.alloc(0)) as BinaryLike;
-    release.coverArtChecksumSha256 = createHash('sha256')
-      .update(coverBytes)
-      .digest('hex');
-    release.coverArtChecksumMd5 = createHash('md5').update(coverBytes).digest('hex');
-
-    if (uploadedCoverArt.colorMode && uploadedCoverArt.colorMode.toLowerCase() !== 'rgb') {
-      throw new BadRequestException('Cover art must use RGB color mode');
-    }
+    release.coverArtUrl = uploaded.secureUrl;
+    release.coverArtWidth = cover.width;
+    release.coverArtHeight = cover.height;
+    release.coverArtFileSizeBytes = cover.bytes;
+    release.coverArtChecksumSha256 = cover.checksumSha256;
+    release.coverArtChecksumMd5 = cover.checksumMd5;
     this.resetValidatedReleaseToDraft(release);
 
     return this.releaseRepository.save(release);

@@ -33,6 +33,8 @@ import {
   COVER_ACCEPT,
   coverProblem,
   formatDuration,
+  coverRefusal,
+  MAX_COVER_PIXELS,
   MIN_COVER_PIXELS,
   primaryAudioOf,
 } from '../wizard/wizard.helpers';
@@ -258,17 +260,13 @@ const MusicStep = () => {
 
   const onCover = async ([file]: File[]) => {
     setCoverError(null);
+    const limits = { min: MIN_COVER_PIXELS, max: MAX_COVER_PIXELS };
+    let size = { width: 0, height: 0 };
     try {
-      const size = await readImageSize(file);
-      const problem = coverProblem({ type: file.type, ...size });
+      size = await readImageSize(file);
+      const problem = coverProblem({ type: file.type, bytes: file.size, ...size });
       if (problem) {
-        setCoverError(
-          t(`wizard.cover.error.${problem}`, {
-            width: size.width,
-            height: size.height,
-            min: MIN_COVER_PIXELS,
-          }),
-        );
+        setCoverError(t(`wizard.cover.error.${problem}`, { ...size, ...limits }));
         return;
       }
     } catch {
@@ -281,7 +279,12 @@ const MusicStep = () => {
       await uploadCover({ id: release.id, formData }).unwrap();
       await refresh();
     } catch (error) {
-      setCoverError(getApiErrorMessage(error, t('wizard.cover.error.upload')));
+      const refusal = coverRefusal(error);
+      setCoverError(
+        refusal
+          ? t(`wizard.cover.error.${refusal}`, { ...size, ...limits })
+          : getApiErrorMessage(error, t('wizard.cover.error.upload')),
+      );
     }
   };
 
@@ -393,7 +396,7 @@ const MusicStep = () => {
       <SectionCard
         variant="open"
         title={t('wizard.cover.title')}
-        description={t('wizard.cover.description', { min: MIN_COVER_PIXELS })}
+        description={t('wizard.cover.description', { min: MIN_COVER_PIXELS, max: MAX_COVER_PIXELS })}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           {release.coverArtUrl && (
