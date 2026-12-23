@@ -358,7 +358,7 @@ export const apiMutationSlice = createApi({
         { data: WorkspaceDetail },
         {
           id: string;
-          body: { name?: string; type?: WorkspaceType; defaultLabelId?: string | null };
+          body: { name?: string; type?: WorkspaceType; defaultLabelId?: string | null; payoutCurrency?: string };
         }
       >({
         query: ({ id, body }) => ({ url: `/workspaces/${id}`, method: "PATCH", body }),

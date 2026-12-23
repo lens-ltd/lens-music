@@ -33,10 +33,10 @@ const Sidebar = ({ onOpenSearch }: SidebarProps) => {
   const dispatch = useAppDispatch();
   const sidebarOpen = useAppSelector((state) => state.sidebar.isOpen);
   const permissions = usePermissions();
-  const { isLabel } = useWorkspace();
+  const { isLabel, isOwner } = useWorkspace();
   const groups = useMemo(
-    () => getSidebarGroupsForUser(permissions, { isLabel }),
-    [permissions, isLabel],
+    () => getSidebarGroupsForUser(permissions, { isLabel, isOwner }),
+    [permissions, isLabel, isOwner],
   );
   const activePath = findActiveSidebarPath(groups, pathname);
 

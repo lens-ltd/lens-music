@@ -21,6 +21,7 @@ export interface WorkspaceDetail {
   type: WorkspaceType;
   isPersonal: boolean;
   defaultLabel: { id: string; name: string } | null;
+  payoutCurrency: string | null;
   createdAt: string;
 }
 

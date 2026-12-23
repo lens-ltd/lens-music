@@ -30,10 +30,10 @@ const CommandPalette = ({ open, onOpenChange, onCreate }: CommandPaletteProps) =
   const { t } = useI18n();
   const navigate = useNavigate();
   const permissions = usePermissions();
-  const { isLabel } = useWorkspace();
+  const { isLabel, isOwner } = useWorkspace();
   const pages = useMemo(
-    () => getSidebarGroupsForUser(permissions, { isLabel }).flatMap((group) => group.items),
-    [permissions, isLabel],
+    () => getSidebarGroupsForUser(permissions, { isLabel, isOwner }).flatMap((group) => group.items),
+    [permissions, isLabel, isOwner],
   );
   const createEntries = useMemo(
     () => getQuickCreateForUser(permissions),

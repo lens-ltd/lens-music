@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-200 endpoints: 15 public, 114 signed in, 71 staff.
+202 endpoints: 15 public, 116 signed in, 71 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -200,6 +200,8 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `GET /api/verification-requests/:id` | Staff | `VERIFY_CONTRIBUTOR` |
 | `GET /api/verification-requests/reasons` | Staff | `VERIFY_CONTRIBUTOR` |
 | `GET /api/verification-requests` | Staff | `VERIFY_CONTRIBUTOR` |
+| `GET /api/workspaces/:id/earnings/history` | Signed in | `READ_EARNINGS` |
+| `GET /api/workspaces/:id/earnings` | Signed in | `READ_EARNINGS` |
 | `DELETE /api/workspaces/:id/invitations/:invitationId` | Signed in | any signed-in user; their role in the workspace decides |
 | `DELETE /api/workspaces/:id/members/:userId` | Signed in | any signed-in user; their role in the workspace decides |
 | `PATCH /api/workspaces/:id/members/:userId` | Signed in | any signed-in user; their role in the workspace decides |

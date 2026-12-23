@@ -35,6 +35,18 @@ export function formatDecimal(value: bigint): string {
 export const toMinor = (value: bigint, currency: string): bigint =>
   value * 10n ** BigInt(currencyDigits(currency));
 
+/**
+ * Whole minor units of one currency in another, rounded once. `rate` says how
+ * many whole units of `to` one whole unit of `from` buys, in trillionths.
+ */
+export function convertMinor(amount: bigint, from: string, to: string, rate: bigint): bigint {
+  const top = amount * rate * 10n ** BigInt(currencyDigits(to));
+  const bottom = ONE * 10n ** BigInt(currencyDigits(from));
+  const size = top < 0n ? -top : top;
+  const rounded = (size * 2n + bottom) / (bottom * 2n);
+  return top < 0n ? -rounded : rounded;
+}
+
 /** To the nearest whole; a half goes away from zero. */
 export function roundToWhole(value: bigint): bigint {
   const size = value < 0n ? -value : value;

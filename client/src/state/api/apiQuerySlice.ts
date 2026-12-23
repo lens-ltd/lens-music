@@ -1,3 +1,4 @@
+import { Earnings, EarningsEntry } from '@/types/models/earnings.types';
 import {
   ReportListResponse,
   ReportPartnersResponse,
@@ -548,6 +549,17 @@ export const apiQuerySlice = createApi({
         query: () => ({ url: '/delivery-partners', method: 'GET' }),
       }),
 
+      getEarnings: builder.query<{ data: Earnings }, string>({
+        query: (id) => ({ url: `/workspaces/${id}/earnings`, method: 'GET' }),
+      }),
+
+      fetchEarningsHistory: builder.query<
+        { data: { rows: EarningsEntry[]; totalCount: number; totalPages: number } },
+        { id: string; page: number; size: number }
+      >({
+        query: ({ id, ...params }) => ({ url: `/workspaces/${id}/earnings/history`, method: 'GET', params }),
+      }),
+
       fetchReports: builder.query<ReportListResponse, { page: number; size: number }>({
         query: (params) => ({ url: '/reports', method: 'GET', params }),
       }),
@@ -695,6 +707,8 @@ export const {
   useGetReleaseDeliveryQuery,
   useGetReleaseDeliveryBlockersQuery,
   useFetchDeliveryPartnersQuery,
+  useGetEarningsQuery,
+  useFetchEarningsHistoryQuery,
   useFetchReportsQuery,
   useGetReportQuery,
   useFetchUnmatchedLinesQuery,

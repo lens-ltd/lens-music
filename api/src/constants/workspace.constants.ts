@@ -22,5 +22,8 @@ export const WORKSPACE_ROLE_ACTIONS: Record<WorkspaceRole, readonly WorkspaceAct
   [WorkspaceRole.VIEWER]: ['VIEW'],
 };
 
+/** What earnings can be paid out in. */
+export const PAYOUT_CURRENCIES = ['RWF', 'USD', 'EUR', 'GBP', 'KES', 'UGX', 'TZS'] as const;
+
 /** The request header that names the workspace a list or a new record is for. */
 export const WORKSPACE_HEADER = 'x-workspace-id';

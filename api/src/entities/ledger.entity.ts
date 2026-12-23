@@ -30,11 +30,15 @@ export enum LedgerAccountKind {
   PARTNER = 'PARTNER',
   /** Lens's own share. */
   LENS_REVENUE = 'LENS_REVENUE',
+  /** The other side of a change of currency: what Lens took in and gave out. */
+  EXCHANGE = 'EXCHANGE',
 }
 
 export enum LedgerTransactionKind {
   SALES = 'SALES',
   REVERSAL = 'REVERSAL',
+  /** From one currency into another, at a rate that is kept with it (MONEY-4). */
+  CONVERSION = 'CONVERSION',
 }
 
 @Entity('ledger_accounts')
@@ -82,6 +86,16 @@ export class LedgerTransaction {
   /** The transaction this one undoes. Each can be undone once. */
   @Column({ name: 'reverses_id', type: 'uuid', nullable: true })
   reversesId!: UUID | null;
+
+  /** Only on a conversion: one whole unit of the first buys this many of the second. */
+  @Column({ name: 'from_currency', type: 'char', length: 3, nullable: true })
+  fromCurrency!: string | null;
+
+  @Column({ name: 'to_currency', type: 'char', length: 3, nullable: true })
+  toCurrency!: string | null;
+
+  @Column({ name: 'rate', type: 'numeric', precision: 24, scale: 12, nullable: true })
+  rate!: string | null;
 
   /** No foreign key: the ledger outlives the person. */
   @Column({ name: 'created_by_id', type: 'uuid', nullable: true })
