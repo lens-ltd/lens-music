@@ -45,7 +45,7 @@ export class TrackContributor extends AbstractEntity {
 
   // CONTRIBUTOR
   @ManyToOne(() => Contributor, {
-    onDelete: "CASCADE",
+    onDelete: "RESTRICT",
     onUpdate: "CASCADE",
   })
   @JoinColumn({ name: "contributor_id" })

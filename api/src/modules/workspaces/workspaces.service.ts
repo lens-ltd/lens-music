@@ -263,10 +263,11 @@ export class WorkspacesService {
          WHERE rc."contributor_id" = c."id" AND rc."role" = 'PRIMARY_ARTIST'
            AND rel."workspace_id" = $1 AND rel."deleted_at" IS NULL
        ) r ON true
-       WHERE c."workspace_id" = $1
+       WHERE c."workspace_id" = $1 AND c."deleted_at" IS NULL
          AND (r."total" > 0
            OR NOT EXISTS (SELECT 1 FROM "release_contributors" rc WHERE rc."contributor_id" = c."id")
-              AND NOT EXISTS (SELECT 1 FROM "track_contributors" tc WHERE tc."contributor_id" = c."id"))
+              AND NOT EXISTS (SELECT 1 FROM "track_contributors" tc JOIN "tracks" t ON t."id" = tc."track_id"
+                WHERE tc."contributor_id" = c."id" AND t."deleted_at" IS NULL))
        ORDER BY lower(COALESCE(c."display_name", c."name"))`,
       [id],
     );

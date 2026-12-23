@@ -152,13 +152,14 @@ export class VerificationService {
            json_build_object('id', c."id", 'name', c."name", 'displayName', c."display_name", 'type', c."type") AS "contributor"
          FROM "contributor_verification_requests" r
          JOIN "contributors" c ON c."id" = r."contributor_id" ${REQUEST_JOINS}
-         WHERE r."status" = $1
+         WHERE r."status" = $1 AND c."deleted_at" IS NULL
          ORDER BY r."created_at" ${wanted === VerificationRequestStatus.PENDING ? 'ASC' : 'DESC'}
          LIMIT $2 OFFSET $3`,
         [wanted, take, skip],
       ),
       this.dataSource.query(
-        `SELECT COUNT(*)::int AS "count" FROM "contributor_verification_requests" WHERE "status" = $1`,
+        `SELECT COUNT(*)::int AS "count" FROM "contributor_verification_requests" r
+         JOIN "contributors" c ON c."id" = r."contributor_id" WHERE r."status" = $1 AND c."deleted_at" IS NULL`,
         [wanted],
       ),
     ]);
@@ -184,7 +185,7 @@ export class VerificationService {
            c."verification_status" AS "verificationStatus", c."created_at" AS "createdAt",
            CASE WHEN u."id" IS NULL THEN NULL ELSE json_build_object('id', u."id", 'name', u."name") END AS "createdBy"
          FROM "contributors" c LEFT JOIN "user" u ON u."id" = c."created_by_id"
-         WHERE c."id" <> $1
+         WHERE c."id" <> $1 AND c."deleted_at" IS NULL
            AND (lower(btrim(c."name")) = lower(btrim($2))
              OR ($3::text IS NOT NULL AND lower(btrim(c."display_name")) = lower(btrim($3)))
              OR lower(btrim(c."display_name")) = lower(btrim($2))

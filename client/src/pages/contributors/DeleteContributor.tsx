@@ -17,7 +17,7 @@ const DeleteContributor = () => {
     const { deleteContributorModal, selectedContributor } = useAppSelector((state) => state.contributor);
 
     // DELETE CONTRIBUTOR
-    const { deleteContributor, isLoading, data, isSuccess, reset } = useDeleteContributor();
+    const { deleteContributor, isLoading, data, isSuccess, isError, error, reset } = useDeleteContributor();
 
     // CLOSE MODAL
     const closeModal = useCallback(() => {
@@ -34,6 +34,14 @@ const DeleteContributor = () => {
             closeModal();
         }
     }, [isSuccess, data, reset, closeModal]);
+
+    // The dialog stays open, so the person can read why and close it themselves.
+    useEffect(() => {
+        if (!isError) return;
+        const inUse = (error as { status?: number })?.status === 409;
+        toast.error(t(inUse ? 'pages.contributors.delete.inUse' : 'pages.contributors.delete.error'));
+        reset();
+    }, [isError, error, reset, t]);
 
     const name =
         getContributorName(selectedContributor) ||

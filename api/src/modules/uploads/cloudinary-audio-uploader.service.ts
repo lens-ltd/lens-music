@@ -49,18 +49,23 @@ export class CloudinaryAudioUploaderService {
     }
 
     try {
-      this.validateConfiguration();
-      cloudinary.config({
-        cloud_name: this.cloudName,
-        api_key: this.apiKey,
-        api_secret: this.apiSecret,
-      });
-      await cloudinary.uploader.destroy(trimmed, { resource_type: 'video' });
+      await this.removeAudio(trimmed);
     } catch (error) {
       this.logger.warn(
         `Cloudinary destroy failed for public_id=${trimmed}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  /** Removes an asset, or throws so a queued job can try again. */
+  async removeAudio(publicId: string): Promise<void> {
+    this.validateConfiguration();
+    cloudinary.config({
+      cloud_name: this.cloudName,
+      api_key: this.apiKey,
+      api_secret: this.apiSecret,
+    });
+    await cloudinary.uploader.destroy(publicId, { resource_type: 'video' });
   }
 
   generateUploadSignature(folder: string): UploadSignatureResult {

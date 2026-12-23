@@ -44,7 +44,7 @@ export class ReleaseLabel extends AbstractEntity {
 
   // LABEL
   @ManyToOne(() => Label, {
-    onDelete: "CASCADE",
+    onDelete: "RESTRICT",
     onUpdate: "CASCADE",
   })
   @JoinColumn({ name: "label_id" })

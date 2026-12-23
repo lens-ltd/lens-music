@@ -64,7 +64,7 @@ export class TrackRightsController extends AbstractEntity {
 
   // CONTRIBUTOR (nullable)
   @ManyToOne(() => Contributor, {
-    onDelete: "SET NULL",
+    onDelete: "RESTRICT",
     onUpdate: "CASCADE",
     nullable: true,
   })
@@ -73,7 +73,7 @@ export class TrackRightsController extends AbstractEntity {
 
   // LABEL (nullable)
   @ManyToOne(() => Label, {
-    onDelete: "SET NULL",
+    onDelete: "RESTRICT",
     onUpdate: "CASCADE",
     nullable: true,
   })
