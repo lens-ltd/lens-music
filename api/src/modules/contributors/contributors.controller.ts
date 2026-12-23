@@ -23,7 +23,6 @@ import {
 import { ContributorService } from "./contributors.service";
 import { CreateContributorDto } from "./dto/create-contributor.dto";
 import { UpdateContributorDto } from "./dto/update-contributor.dto";
-import { RejectContributorDto } from "./dto/reject-contributor.dto";
 import { AssignContributorManagerDto } from "./dto/assign-contributor-manager.dto";
 import { UUID } from "../../types/common.types";
 import { Contributor } from "../../entities/contributor.entity";
@@ -166,49 +165,5 @@ export class ContributorsController {
     @CurrentUser() user: AuthUser,
   ) {
     await this.contributorService.remove(id, user);
-  }
-
-  @Post(":id/verify")
-  @Permissions(PERMISSIONS.VERIFY_CONTRIBUTOR)
-  async verify(@Param("id") id: UUID, @CurrentUser() user: AuthUser) {
-    const contributor = await this.contributorService.verify(
-      id,
-      user?.id,
-      user,
-    );
-    return { message: "Contributor verified successfully", data: contributor };
-  }
-
-  @Post(":id/reject")
-  @Permissions(PERMISSIONS.VERIFY_CONTRIBUTOR)
-  async reject(
-    @Param("id") id: UUID,
-    @Body() dto: RejectContributorDto,
-    @CurrentUser() user: AuthUser,
-  ) {
-    const contributor = await this.contributorService.reject(
-      id,
-      user?.id,
-      dto,
-      user,
-    );
-    return { message: "Contributor verification rejected", data: contributor };
-  }
-
-  @Post(":id/request-verification")
-  @Permissions(PERMISSIONS.UPDATE_CONTRIBUTOR)
-  async requestVerification(
-    @Param("id") id: UUID,
-    @CurrentUser() user: AuthUser,
-  ) {
-    const contributor = await this.contributorService.requestVerification(
-      id,
-      user?.id,
-      user,
-    );
-    return {
-      message: "Verification requested successfully",
-      data: contributor,
-    };
   }
 }

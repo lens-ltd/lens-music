@@ -80,8 +80,13 @@ const setup = (release: Release) => {
     update: jest.fn().mockResolvedValue({ affected: 1 }),
   };
   const manager = { getRepository: jest.fn().mockReturnValue(releaseRepository) };
+  // A confirmed email and no unverified primary artist, unless a test says otherwise.
+  const query = jest.fn().mockImplementation(async (sql: string) =>
+    sql.includes('email_verified_at') ? [{ verified: true }] : [],
+  );
   const dataSource = {
     manager,
+    query,
     transaction: jest.fn().mockImplementation((work: (m: unknown) => unknown) => work(manager)),
   };
   const catalogAccess = { assertCanWriteRelease: jest.fn().mockResolvedValue(release) };
@@ -134,7 +139,7 @@ const setup = (release: Release) => {
     delivery as never,
   );
 
-  return { service, releaseRepository, defaults, readiness, identifiers, saver, delivery };
+  return { service, releaseRepository, defaults, readiness, identifiers, saver, delivery, query };
 };
 
 const SUBMIT = { rightsConfirmed: true };
@@ -193,6 +198,16 @@ describe('ReleaseService checks', () => {
     await expect(
       service.submitRelease(RELEASE_ID, USER, { rightsConfirmed: false }),
     ).rejects.toBeInstanceOf(BadRequestException);
+    expect(releaseRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('refuses to submit while the email address is not confirmed', async () => {
+    const { service, releaseRepository, query } = setup(buildValidRelease());
+    query.mockResolvedValue([{ verified: false }]);
+
+    await expect(service.submitRelease(RELEASE_ID, USER, SUBMIT)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(releaseRepository.save).not.toHaveBeenCalled();
   });
 
@@ -297,6 +312,17 @@ describe('ReleaseService review transitions', () => {
     expect(saved.reviewedAt).toBeInstanceOf(Date);
     expect(saved.reviewNotes).toBeUndefined();
     expect(notify).toHaveBeenCalledWith(saved, 'APPROVED');
+  });
+
+  it('refuses to approve while a primary artist is not verified', async () => {
+    const { service, releaseRepository, delivery, query } = setupInReview();
+    query.mockResolvedValue([{ id: 'c-1', name: 'Not Yet', verificationStatus: 'PENDING_VERIFICATION' }]);
+
+    await expect(service.approveRelease(RELEASE_ID, USER)).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'artist.unverified' }),
+    });
+    expect(releaseRepository.save).not.toHaveBeenCalled();
+    expect(delivery.enqueueForRelease).not.toHaveBeenCalled();
   });
 
   it('queues the deliveries on approval and reports the release as delivering', async () => {

@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -10,8 +9,6 @@ import { FindOptionsWhere, ILike, Raw, Repository } from "typeorm";
 import { Contributor } from "../../entities/contributor.entity";
 import { ContributorManager } from "../../entities/contributor-manager.entity";
 import { User } from "../../entities/user.entity";
-import { EmailService } from "../email/email.service";
-import { RejectContributorDto } from "./dto/reject-contributor.dto";
 import {
   getPagination,
   getPagingData,
@@ -44,11 +41,8 @@ export class ContributorService {
     private readonly managerRepository: Repository<ContributorManager>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    private readonly emailService: EmailService,
     private readonly contributorAccess: ContributorAccessService,
   ) {}
-
-  private readonly logger = new Logger(ContributorService.name);
 
   private getPrioritizedContributorName({
     displayName,
@@ -357,104 +351,5 @@ export class ContributorService {
     if (result.affected === 0) {
       throw new NotFoundException("Contributor not found");
     }
-  }
-
-  async verify(
-    id: UUID,
-    verifiedById: UUID,
-    actor?: AuthUser,
-  ): Promise<Contributor> {
-    const contributor = await this.contributorRepository.findOne({
-      where: { id },
-    });
-    if (!contributor) {
-      throw new NotFoundException("Contributor not found");
-    }
-    contributor.verificationStatus = ContributorVerificationStatus.VERIFIED;
-    contributor.verifiedById = verifiedById;
-    contributor.verifiedAt = new Date();
-    contributor.lastUpdatedById = verifiedById;
-    const saved = await this.contributorRepository.save(contributor);
-    await this.notifyVerificationOutcome(saved, "VERIFIED");
-    return saved;
-  }
-
-  async reject(
-    id: UUID,
-    reviewedById: UUID,
-    dto?: RejectContributorDto,
-    actor?: AuthUser,
-  ): Promise<Contributor> {
-    const contributor = await this.contributorRepository.findOne({
-      where: { id },
-    });
-    if (!contributor) {
-      throw new NotFoundException("Contributor not found");
-    }
-    contributor.verificationStatus =
-      ContributorVerificationStatus.NOT_VERIFIED;
-    contributor.verifiedById = reviewedById;
-    contributor.verifiedAt = new Date();
-    contributor.lastUpdatedById = reviewedById;
-    const saved = await this.contributorRepository.save(contributor);
-    await this.notifyVerificationOutcome(saved, "REJECTED", dto?.notes);
-    return saved;
-  }
-
-  private async notifyVerificationOutcome(
-    contributor: Contributor,
-    outcome: "VERIFIED" | "REJECTED",
-    notes?: string,
-  ): Promise<void> {
-    if (!contributor.email) {
-      return;
-    }
-    try {
-      await this.emailService.sendContributorVerificationEmail({
-        to: contributor.email,
-        contributorName:
-          contributor.displayName || contributor.name || "Contributor",
-        outcome,
-        notes,
-        contributorId: contributor.id,
-      });
-    } catch (error) {
-      this.logger.warn(
-        `Failed to send contributor verification email for ${contributor.id}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
-  }
-
-  async requestVerification(
-    id: UUID,
-    requestedById: UUID,
-    actor?: AuthUser,
-  ): Promise<Contributor> {
-    await this.contributorAccess.assertCanManage(actor, id);
-
-    const contributor = await this.contributorRepository.findOne({
-      where: { id },
-    });
-    if (!contributor) {
-      throw new NotFoundException("Contributor not found");
-    }
-    if (
-      contributor.verificationStatus ===
-      ContributorVerificationStatus.PENDING_VERIFICATION
-    ) {
-      return contributor;
-    }
-    if (
-      contributor.verificationStatus === ContributorVerificationStatus.VERIFIED
-    ) {
-      throw new BadRequestException("Contributor is already verified");
-    }
-    contributor.verificationStatus =
-      ContributorVerificationStatus.PENDING_VERIFICATION;
-    contributor.lastUpdatedById = requestedById;
-
-    return this.contributorRepository.save(contributor);
   }
 }

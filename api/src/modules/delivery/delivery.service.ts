@@ -217,6 +217,18 @@ export class DeliveryService {
       );
       this.generator.blockers(data, group.partner, deals).forEach(add);
     }
+    // An unverified primary artist stops approval, not delivery, but the
+    // reviewer needs it in the same list (VER-4).
+    const unverified: Array<{ name: string }> = await this.dataSource.query(
+      `SELECT COALESCE(NULLIF(c."display_name", ''), c."name") AS "name"
+       FROM "release_contributors" rc JOIN "contributors" c ON c."id" = rc."contributor_id"
+       WHERE rc."release_id" = $1 AND rc."role" = 'PRIMARY_ARTIST' AND c."verification_status" <> 'VERIFIED'
+       ORDER BY rc."sequence_number" NULLS LAST, c."name"`,
+      [releaseId],
+    );
+    for (const artist of unverified) {
+      add({ code: 'artist.unverified', message: `${artist.name} is not a verified artist yet` });
+    }
     // A missing code is no blocker when Lens will assign one as the delivery
     // is built (ensureCodes). A code that is present but wrong still is.
     const codes = await this.identifiers.getSummary();

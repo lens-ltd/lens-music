@@ -5,12 +5,13 @@ import { AuthService } from './auth.service';
 import { UsersModule } from '../users/users.module';
 import { User } from '../../entities/user.entity';
 import { UserInvitation } from '../../entities/user-invitation.entity';
+import { EmailVerificationToken } from '../../entities/email-verification-token.entity';
 import { PasswordResetToken } from '../../entities/password-reset-token.entity';
 import { EmailModule } from '../email/email.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, UserInvitation, PasswordResetToken]),
+    TypeOrmModule.forFeature([User, UserInvitation, PasswordResetToken, EmailVerificationToken]),
     UsersModule,
     EmailModule,
   ],

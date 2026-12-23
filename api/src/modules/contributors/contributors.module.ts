@@ -11,22 +11,33 @@ import { ContributorMembershipService } from './contributor-membership.service';
 import { ContributorAccessService } from './contributor-access.service';
 import { EmailModule } from '../email/email.module';
 
+import { ContributorVerificationRequest } from '../../entities/contributor-verification-request.entity';
+import { VerificationController } from './verification.controller';
+import { VerificationService } from './verification.service';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       Contributor,
       ContributorMembership,
       ContributorManager,
+      ContributorVerificationRequest,
       User,
     ]),
     EmailModule,
   ],
-  controllers: [ContributorsController, ContributorMembershipsController],
+  controllers: [
+    // Before ContributorsController: its `:id` routes would otherwise shadow these.
+    VerificationController,
+    ContributorsController,
+    ContributorMembershipsController,
+  ],
   providers: [
     ContributorService,
     ContributorMembershipService,
     ContributorAccessService,
+    VerificationService,
   ],
-  exports: [ContributorAccessService, ContributorService],
+  exports: [ContributorAccessService, ContributorService, VerificationService],
 })
 export class ContributorsModule {}

@@ -1,6 +1,6 @@
 import { renderEmailLayout } from './shared';
 
-export type ContributorVerificationOutcome = 'VERIFIED' | 'REJECTED';
+export type ContributorVerificationOutcome = 'VERIFIED' | 'REJECTED' | 'NEEDS_INFO';
 
 export const renderContributorVerificationEmail = ({
   contributorName,
@@ -19,7 +19,15 @@ export const renderContributorVerificationEmail = ({
 }) => {
   const isVerified = outcome === 'VERIFIED';
 
-  const body = isVerified
+  const needsInfo = outcome === 'NEEDS_INFO';
+
+  const body = needsInfo
+    ? [
+        `The reviewer needs more before "${contributorName}" can be verified.`,
+        notes ? `Reviewer note: ${notes}` : 'Open the contributor to see what is missing.',
+        'Add what is asked for and request verification again.',
+      ]
+    : isVerified
     ? [
         `The contributor profile "${contributorName}" has been verified.`,
         'Verified contributors are eligible to appear on releases delivered to stores.',
@@ -32,11 +40,17 @@ export const renderContributorVerificationEmail = ({
       ];
 
   return renderEmailLayout({
-    preview: isVerified
-      ? `"${contributorName}" was verified.`
-      : `"${contributorName}" was not verified.`,
+    preview: needsInfo
+      ? `More is needed to verify "${contributorName}".`
+      : isVerified
+        ? `"${contributorName}" was verified.`
+        : `"${contributorName}" was not verified.`,
     eyebrow: 'Contributor verification',
-    title: isVerified ? 'Contributor verified' : 'Verification not approved',
+    title: needsInfo
+      ? 'More information needed'
+      : isVerified
+        ? 'Contributor verified'
+        : 'Verification not approved',
     body,
     ctaLabel: 'View contributor',
     ctaUrl: contributorUrl,

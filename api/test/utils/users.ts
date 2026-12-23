@@ -34,6 +34,7 @@ export const registerUser = async (
   app: INestApplication,
   email: string,
   roleNames?: string[],
+  options: { confirmEmail?: boolean } = {},
 ): Promise<{ id: string; token: string }> => {
   const credentials = { email, password: TEST_PASSWORD };
   const http = request(app.getHttpServer());
@@ -42,6 +43,13 @@ export const registerUser = async (
     .send({ ...credentials, name: email })
     .expect(200);
   const id: string = registered.body.data.user.id;
+  // An open sign-up has to confirm its address before it can submit (VER-6).
+  // Tests that are not about that start from a confirmed one.
+  if (options.confirmEmail !== false) {
+    await app
+      .get(DataSource)
+      .query(`UPDATE "user" SET "email_verified_at" = now() WHERE "id" = $1`, [id]);
+  }
   if (roleNames) await setRoles(app, email, roleNames);
   const login = await http.post('/api/auth/login').send(credentials).expect(200);
   return { id, token: login.body.data.accessToken };

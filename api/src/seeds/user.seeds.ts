@@ -22,6 +22,7 @@ export const seedUsers = async (dataSource: DataSource) => {
   const adminUser = repo.create({
     email: ADMIN_EMAIL,
     password: hashedPassword,
+    emailVerifiedAt: new Date(),
     name: ADMIN_NAME,
     status: UserStatus.ACTIVE,
   });
