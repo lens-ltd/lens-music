@@ -33,6 +33,7 @@ import { envValidationOptions, envValidationSchema } from './config/env.validati
 import { AccessModule } from './modules/access/access.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { SecurityModule } from './modules/security/security.module';
+import { AccountModule } from './modules/account/account.module';
 import { PayoutsModule } from './modules/payouts/payouts.module';
 import { SplitsModule } from './modules/splits/splits.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -84,6 +85,7 @@ import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
     ReportsModule,
     SplitsModule,
     PayoutsModule,
+    AccountModule,
     LyricsModule,
     RolesModule,
     StaticReleaseNavigationModule,

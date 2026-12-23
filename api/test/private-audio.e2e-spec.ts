@@ -30,7 +30,7 @@ describe('Private audio (e2e)', () => {
   const openLink = async (token = artist.token): Promise<{ path: string; expiresAt: string }> =>
     (await http().get(linkPath()).set(bearer(token)).expect(200)).body.data;
   const listens = () =>
-    dataSource.query(`SELECT "actor_id", "entity_id", "params" FROM "audit_logs" WHERE "action" = 'tracks.listen'`);
+    dataSource.query(`SELECT "actor_id", "entity_id", "params" FROM "audit_logs" WHERE "action" = 'tracks.listen' ORDER BY "created_at"`);
 
   beforeAll(async () => {
     app = await createTestApp();

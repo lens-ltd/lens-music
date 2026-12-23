@@ -19,6 +19,16 @@ What Lens Music knows about people, where it is, who can read it and when it goe
 | Verification requests: links, notes, decision | `contributor_verification_requests` | Members of the workspace; verifiers | With the contributor |
 | Who wrote, performed and owns the rights to a song | `track_contributors`, `release_contributors`, `track_rights_controllers` | Members of the workspace; staff. Sent to stores | With the release |
 
+## When someone deletes their account
+
+They ask under Settings, Security, with their password and a two-step code. It happens 14 days later unless they cancel.
+
+- **Removed:** everything in the `user` row that says who they were, their sign-in, sessions' addresses, roles, memberships and invitations to them. In workspaces that nobody else is in: contact details, gender and date of birth of contributors, the email address of labels, and open verification requests.
+- **Kept under "Deleted account":** releases, credits, artist names, splits, the ledger, payouts and audit entries. Audit entries lose the email and IP address.
+- **Goes later, as in the tables:** security events after 12 months, identity documents 90 days after the request is closed, backups.
+
+A copy of one's own data is on the same page.
+
 ## Outside the database
 
 | Data | Where | Who can read it | Kept |

@@ -1,4 +1,5 @@
 import { CONTACT_EMAIL } from '../../../constants/contact.constants';
+import { DELETION_WAIT_DAYS } from '../../../constants/account.constants';
 import { renderEmailLayout } from './shared';
 
 export type SecurityEvent = 
@@ -7,7 +8,11 @@ export type SecurityEvent =
   | 'SESSION_REUSED'
   | 'MFA_ON'
   | 'MFA_OFF'
-  | 'MFA_RESET';
+  | 'MFA_RESET'
+  | 'DELETION_ASKED'
+  | 'DELETION_CANCELLED'
+  | 'DELETION_WAITING'
+  | 'DELETED';
 
 const RESET = `If it was not you, reset your password now, then write to ${CONTACT_EMAIL}.`;
 
@@ -43,6 +48,35 @@ const WORDS: Record<SecurityEvent, { subject: string; body: string[]; canReset: 
       `If you did not ask for it, reset your password now, then write to ${CONTACT_EMAIL}.`,
     ],
     canReset: true,
+  },
+  DELETION_ASKED: {
+    subject: 'Your Lens Music account will be deleted',
+    body: [
+      `It will be deleted ${DELETION_WAIT_DAYS} days from now. Until then you can sign in as usual, and cancel under Settings, Security.`,
+      `If you did not ask for this, reset your password now, sign in and cancel, then write to ${CONTACT_EMAIL}.`,
+    ],
+    canReset: true,
+  },
+  DELETION_CANCELLED: {
+    subject: 'Your Lens Music account will not be deleted',
+    body: ['The request to delete it was cancelled. Nothing was removed.', `If it was you, there is nothing to do. ${RESET}`],
+    canReset: true,
+  },
+  DELETION_WAITING: {
+    subject: 'We could not delete your Lens Music account yet',
+    body: [
+      'Something has to be settled first, such as a payout on its way or a workspace that needs another owner. Settings, Security shows what.',
+      'We will try again in a week.',
+    ],
+    canReset: false,
+  },
+  DELETED: {
+    subject: 'Your Lens Music account was deleted',
+    body: [
+      'Your personal details are gone and nobody can sign in to the account any more. Credits, releases and accounting records stay, without your contact details.',
+      `This is the last email about this account. For questions, write to ${CONTACT_EMAIL}.`,
+    ],
+    canReset: false,
   },
   SESSION_REUSED: {
     subject: 'We signed you out of Lens Music on one device',

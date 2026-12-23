@@ -25,6 +25,8 @@ export interface User extends Person {
   mfa?: TwoStepStatus;
   /** Whether they sign in with a code (user details only). */
   usesTwoSteps?: boolean;
+  /** What is left of a deleted account: a placeholder. */
+  isDeleted?: boolean;
 }
 
 export interface TwoStepStatus {

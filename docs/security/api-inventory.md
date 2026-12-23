@@ -6,10 +6,14 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-215 endpoints: 15 public, 124 signed in, 76 staff.
+219 endpoints: 15 public, 128 signed in, 76 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
+| `DELETE /api/account/deletion` | Signed in | any signed-in user keeps their own account |
+| `GET /api/account/deletion` | Signed in | any signed-in user deletes their own account |
+| `POST /api/account/deletion` | Signed in | any signed-in user deletes their own account |
+| `POST /api/account/export` | Signed in | any signed-in user takes a copy of their own data |
 | `GET /api/audio` | Public | the link carries its own permission, for 10 minutes |
 | `GET /api/audit-logs` | Staff | `READ_AUDIT_LOG` |
 | `POST /api/auth/email/resend` | Signed in | any signed-in user asks for their own confirmation link |

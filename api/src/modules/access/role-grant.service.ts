@@ -69,6 +69,15 @@ export class RoleGrantService {
    * both assign and edit roles.
    */
   async assertSomeoneCanStillGrant(manager: EntityManager): Promise<void> {
+    if (!(await this.someoneCanGrant(manager))) {
+      throw new ConflictException(
+        'This would leave nobody able to assign and edit roles. Give those permissions to someone else first.',
+      );
+    }
+  }
+
+  /** Whether an active user, other than `exceptId`, can both assign and edit roles. */
+  async someoneCanGrant(manager: EntityManager, exceptId: UUID | null = null): Promise<boolean> {
     const [row]: Array<{ count: string }> = await manager.query(
       `SELECT COUNT(*) AS "count" FROM (
          SELECT ur."user_id"
@@ -76,16 +85,12 @@ export class RoleGrantService {
          JOIN "user" u ON u."id" = ur."user_id" AND u."status" = $1
          JOIN "role_permissions" rp ON rp."role_id" = ur."role_id"
          JOIN "permissions" p ON p."id" = rp."permission_id"
-         WHERE p."name" IN ($2, $3)
+         WHERE p."name" IN ($2, $3) AND u."id" IS DISTINCT FROM $4::uuid
          GROUP BY ur."user_id"
          HAVING COUNT(DISTINCT p."name") = 2
        ) holders`,
-      [UserStatus.ACTIVE, PERMISSIONS.ASSIGN_ROLE, PERMISSIONS.MANAGE_ROLE],
+      [UserStatus.ACTIVE, PERMISSIONS.ASSIGN_ROLE, PERMISSIONS.MANAGE_ROLE, exceptId],
     );
-    if (Number(row?.count ?? 0) === 0) {
-      throw new ConflictException(
-        'This would leave nobody able to assign and edit roles. Give those permissions to someone else first.',
-      );
-    }
+    return Number(row?.count ?? 0) > 0;
   }
 }

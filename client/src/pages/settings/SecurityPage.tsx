@@ -4,6 +4,7 @@ import Button from '@/components/inputs/Button';
 import SectionCard from '@/components/layout/SectionCard';
 import UserLayout from '@/containers/UserLayout';
 import { useI18n } from '@/i18n/i18n';
+import AccountSections from './AccountSections';
 import SettingsHeader from './SettingsHeader';
 import SignedInDevices from './SignedInDevices';
 import TwoStepSection from './TwoStepSection';
@@ -39,6 +40,7 @@ const SecurityPage = () => {
         </SectionCard>
         <TwoStepSection />
         <SignedInDevices key={passwordVersion} />
+        <AccountSections />
       </div>
     </UserLayout>
   );
