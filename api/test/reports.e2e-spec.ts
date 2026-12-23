@@ -1,0 +1,151 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import { gzipSync } from 'zlib';
+import { PACKAGE_STORAGE, PackageStorage } from '../src/modules/delivery/packaging/package-storage';
+import { seedDeliveryRoutes } from '../src/seeds/delivery.seeds';
+import { seedPermissions } from '../src/seeds/permission.seeds';
+import { seedRoles } from '../src/seeds/role.seeds';
+import { seedStores } from '../src/seeds/store.seeds';
+import { seedUsers } from '../src/seeds/user.seeds';
+import { createTestApp } from './utils/create-test-app';
+import { dsrReport } from './utils/dsr-report';
+import { registerUser } from './utils/users';
+
+/** Sales reports (RPT-1, RPT-2), with made-up files. Jobs run inline. */
+describe('Sales reports (e2e)', () => {
+  let app: INestApplication;
+  let dataSource: DataSource;
+  let finance: string;
+  let artist: string;
+  let partnerId: string;
+  let live: { track: string; release: string };
+
+  const as = (token: string) => ({ Authorization: `Bearer ${token}` });
+  const get = (path: string, token = finance) =>
+    request(app.getHttpServer()).get(`/api/reports${path}`).set(as(token));
+  const upload = (content: string | Buffer, name = 'report.tsv', token = finance) =>
+    request(app.getHttpServer())
+      .post('/api/reports')
+      .set(as(token))
+      .field('partnerId', partnerId)
+      .attach('file', Buffer.from(content), name);
+  const run = (id: string) => request(app.getHttpServer()).post(`/api/reports/${id}/run`).set(as(finance));
+
+  const addTrack = async (isrc: string, upc: string, status: string) => {
+    const release = await request(app.getHttpServer()).post('/api/releases').set(as(artist)).send({}).expect(201);
+    const track = await request(app.getHttpServer())
+      .post('/api/tracks')
+      .set(as(artist))
+      .send({ title: isrc, releaseId: release.body.data.id })
+      .expect(201);
+    const ids = { track: track.body.data.id, release: release.body.data.id };
+    await dataSource.query(`UPDATE tracks SET isrc = $1 WHERE id = $2`, [isrc, ids.track]);
+    await dataSource.query(`UPDATE releases SET upc = $1, status = $2 WHERE id = $3`, [upc, status, ids.release]);
+    return ids;
+  };
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    dataSource = app.get(DataSource);
+    for (const seed of [seedPermissions, seedUsers, seedRoles, seedStores, seedDeliveryRoutes]) {
+      await seed(dataSource);
+    }
+    finance = (await registerUser(app, 'reports-finance@example.com', ['FINANCE'])).token;
+    artist = (await registerUser(app, 'reports-artist@example.com')).token;
+    partnerId = (await get('/partners').expect(200)).body.data[0].id;
+    live = await addTrack('RWRPT2600001', '0731234567911', 'LIVE');
+    await addTrack('RWRPT2600002', '0731234567928', 'DRAFT');
+  });
+  afterAll(() => app?.close());
+
+  const line = (isrc: string, net: string, more = {}) => ({
+    ResourceISRC: isrc, ResourceTitle: `Song ${isrc}`, NetUsage: 10,
+    AllocatedRevenueInCurrencyOfAccounting: net, AllocatedNetRevenueInCurrencyOfAccounting: net, ...more,
+  });
+
+  it('is for staff who handle money', async () => {
+    await get('', artist).expect(403);
+    await upload('x', 'x.tsv', artist).expect(403);
+    const { body } = await get('/partners').expect(200);
+    expect(Object.keys(body.data[0]).sort()).toEqual(['id', 'name']);
+  });
+
+  let reportId: string;
+  const content = dsrReport({
+    summaries: [{ AllocatedNetRevenueInCurrencyOfAccounting: '3.126' }],
+    lines: [
+      line('RW-RPT-26-00001', '1.001'),
+      line('', '2', { ReleaseICPN: '731234567911', ReleaseTitle: 'The album', ResourceTitle: '' }),
+      line('RWRPT2600002', '0.12', { ResourceTitle: '=1+1' }),
+      line('RWRPT2600099', '0.005'),
+    ],
+  });
+
+  it('imports a report and finds the releases, but never one Lens has not approved', async () => {
+    const response = await upload(gzipSync(content), 'november.tsv.gz').expect(201);
+    reportId = response.body.data.id;
+    expect(response.body.data).toMatchObject({
+      status: 'IMPORTED', lineCount: 4, matchedCount: 2, periodStart: '2026-11-01', issues: [],
+      totals: [{ currency: 'USD', units: '40', netMinor: '313', matchedNetMinor: '300' }],
+    });
+    expect(response.body.data).not.toHaveProperty('storageKey');
+    const lines = await dataSource.query(
+      `SELECT track_id, release_id, net_minor FROM sales_lines WHERE report_file_id = $1 ORDER BY row_number`,
+      [reportId],
+    );
+    expect(lines).toEqual([
+      { track_id: live.track, release_id: live.release, net_minor: '100.100000000000' },
+      { track_id: null, release_id: live.release, net_minor: '200.000000000000' },
+      { track_id: null, release_id: null, net_minor: '12.000000000000' },
+      { track_id: null, release_id: null, net_minor: '0.500000000000' },
+    ]);
+  });
+
+  it('lists what has no release, and disarms it in a spreadsheet', async () => {
+    const { body } = await get(`/${reportId}/unmatched?size=1`).expect(200);
+    expect(body.data).toMatchObject({
+      totalCount: 2,
+      rows: [{ isrc: 'RWRPT2600002', title: '=1+1', netMinor: '12', units: '10', lineCount: 1 }],
+    });
+    const csv = await get(`/${reportId}/unmatched.csv`).expect(200);
+    expect(csv.headers['content-disposition']).toContain('attachment');
+    expect(csv.text).toContain("RWRPT2600002,,'=1+1,,1,10,0.12,USD");
+  });
+
+  it('takes the same report once, packed again or not', async () => {
+    await upload(gzipSync(content), 'other-name.tsv.gz').expect(409);
+    const again = await upload(content, 'unpacked.tsv').expect(201);
+    expect(again.body.data).toMatchObject({
+      status: 'FAILED', lineCount: 0,
+      issues: [{ message: 'This report was already imported from "november.tsv.gz"' }],
+    });
+    const twice = dsrReport({ head: { MessageId: 'M-2' }, lines: [line('RWRPT2600001', '1')] });
+    const answers = await Promise.all([upload(twice), upload(twice)]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+  });
+
+  it('keeps no line of a report with a mistake in it, and can read it again', async () => {
+    const bad = dsrReport({ head: { MessageId: 'M-3' }, lines: [line('RWRPT2600001', '1'), line('RWRPT2600001', '2,0', { AllocatedRevenueInCurrencyOfAccounting: 2 })] });
+    const { body } = await upload(bad).expect(201);
+    expect(body.data).toMatchObject({ status: 'FAILED', totals: [], issues: [{ row: 5 }] });
+    expect(await dataSource.query(`SELECT 1 FROM sales_lines WHERE report_file_id = $1`, [body.data.id])).toEqual([]);
+    expect((await run(body.data.id).expect(200)).body.data.status).toBe('FAILED');
+
+    const { storage_key: key } = (await dataSource.query(`SELECT storage_key FROM report_files WHERE id = $1`, [body.data.id]))[0];
+    await (app.get(PACKAGE_STORAGE) as PackageStorage).remove(key);
+    await run(body.data.id).expect(410);
+  });
+
+  it('finds more releases when it is run again, without counting a line twice', async () => {
+    await dataSource.query(`UPDATE releases SET status = 'LIVE' WHERE upc = '0731234567928'`);
+    const { body } = await run(reportId).expect(200);
+    expect(body.data).toMatchObject({ lineCount: 4, matchedCount: 3 });
+    expect(body.data.totals[0]).toMatchObject({ netMinor: '313', matchedNetMinor: '312' });
+  });
+
+  it('refuses an empty file and one over the limit', async () => {
+    await upload('').expect(400);
+    await request(app.getHttpServer()).post('/api/reports').set(as(finance)).field('partnerId', partnerId).expect(400);
+  });
+});

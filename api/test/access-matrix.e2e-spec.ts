@@ -58,7 +58,7 @@ type World = Record<
   | 'release' | 'otherRelease' | 'track' | 'audio' | 'lyrics' | 'contributor' | 'otherContributor' | 'membership'
   | 'manager' | 'managedContributor' | 'verification' | 'verificationFile' | 'label' | 'deal' | 'territoryDetail' | 'relatedRelease'
   | 'releaseContributor' | 'trackContributor' | 'rightsController' | 'releaseStore' | 'releaseLabel' | 'flow'
-  | 'delivery' | 'partner' | 'store' | 'genre' | 'step',
+  | 'delivery' | 'partner' | 'report' | 'store' | 'genre' | 'step',
   string
 >;
 type Key = keyof World;
@@ -221,6 +221,10 @@ const ROWS: Row[] = [
   row('POST releases/:releaseId/takedown-request/approve', ['release'], 'STAFF', { spends: true, butAnswers: [409, 'no takedown was asked for'] }),
   row('POST releases/:releaseId/takedown-request/decline', ['release'], 'STAFF', { spends: true, butAnswers: [409, 'no takedown was asked for'] }),
   row('PATCH delivery-partners/:id', ['partner'], 'STAFF', { body: () => ({ name: 'Manual' }) }),
+  row('GET reports/:id', ['report'], 'STAFF'),
+  row('GET reports/:id/unmatched', ['report'], 'STAFF'),
+  row('GET reports/:id/unmatched.csv', ['report'], 'STAFF'),
+  row('POST reports/:id/run', ['report'], 'STAFF'),
   row('PUT stores/:storeId/route', ['store'], 'STAFF', { body: (w) => ({ partnerId: w.partner }) }),
   row('GET stores/:id', ['store'], 'SHARED'),
   row('PATCH stores/:id', ['store'], 'STAFF', { body: () => ({ isActive: true }) }),
@@ -315,6 +319,7 @@ const NOT_OWNED: Record<string, string> = {
   'GET deliveries ?releaseId': STAFF_ONLY,
   'POST deliveries/:id/status storeId': STAFF_ONLY,
   'PUT stores/:storeId/route partnerId': STAFF_ONLY,
+  'POST reports partnerId': STAFF_ONLY,
   'POST genres parentId': STAFF_ONLY,
   'GET audit-logs ?actorId': STAFF_ONLY,
   'GET audit-logs ?entityId': STAFF_ONLY,
@@ -410,6 +415,10 @@ describe('Access matrix (e2e)', () => {
       contributor: contributor.id, otherContributor: otherContributor.id, managedContributor: managedContributor.id,
       label: secondLabel.id,
       genre: await one(`INSERT INTO "genres" ("name") VALUES ($1) RETURNING "id"`, [`Genre ${n}`]),
+      report: await one(
+        `INSERT INTO "report_files" ("partner_id", "name", "sha256", "size_bytes", "storage_key", "status") VALUES ($1, 'r.tsv', $2, 1, 'none', 'IMPORTED') RETURNING "id"`,
+        [partner, String(n).padStart(64, '0')],
+      ),
       workspaceInvitation: (
         await sql(
           `INSERT INTO "workspace_invitations" ("workspace_id", "email", "role") VALUES ($1, $2, 'VIEWER') RETURNING "id"`,

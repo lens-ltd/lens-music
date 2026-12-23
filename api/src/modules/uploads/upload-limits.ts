@@ -10,6 +10,7 @@ import { finalize } from 'rxjs/operators';
 const MB = 1024 * 1024;
 
 export const MAX_AUDIO_UPLOAD_BYTES = 100 * MB;
+export const MAX_REPORT_BYTES = 100 * MB;
 export const MAX_COVER_BYTES = 20 * MB;
 export const MAX_DOCUMENT_BYTES = 10 * MB;
 export const MAX_DOCUMENTS = 3;
@@ -22,6 +23,12 @@ const counts = { files: 1, fields: 5, fieldSize: 10 * 1024, parts: 6 };
 export const AUDIO_UPLOAD: MulterOptions = {
   storage: diskStorage({ destination: tmpdir() }),
   limits: { ...counts, fileSize: MAX_AUDIO_UPLOAD_BYTES },
+};
+
+/** A sales report, packed or not. */
+export const REPORT_UPLOAD: MulterOptions = {
+  storage: diskStorage({ destination: tmpdir() }),
+  limits: { ...counts, fileSize: MAX_REPORT_BYTES },
 };
 
 export const COVER_UPLOAD: MulterOptions = {

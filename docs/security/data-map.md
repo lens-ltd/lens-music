@@ -27,6 +27,7 @@ What Lens Music knows about people, where it is, who can read it and when it goe
 | Audio | Cloudinary, private | Members of the workspace and staff, with a link that works for 10 minutes | 30 days after it is deleted in Lens |
 | Artwork and profile pictures | Cloudinary, public | Anyone with the address | While in use |
 | Files partners send back about deliveries | `partner_inbound_files` | Nobody in the interface; database access only | With the partner |
+| Sales reports from partners: titles, artist names, units and amounts | `report_files`, `sales_lines`; the file itself beside the delivery packages | Staff with `READ_REPORTS` | Not removed: they are accounting records |
 | Delivery packages: audio, artwork, credits | The server's disk or private Cloudinary storage | Staff with `MANAGE_DELIVERY` | 90 days |
 | Email address, name and the text of each email | Resend | Whoever has the Resend account | As set at Resend |
 | Release data and credits | Stores and delivery partners | Them | Under their terms |

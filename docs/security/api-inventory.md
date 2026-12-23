@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-191 endpoints: 15 public, 114 signed in, 62 staff.
+198 endpoints: 15 public, 114 signed in, 69 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -144,6 +144,13 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `GET /api/releases/review/queue` | Staff | `REVIEW_RELEASE` |
 | `GET /api/releases` | Signed in | `READ_RELEASE` |
 | `POST /api/releases` | Signed in | `CREATE_RELEASE` |
+| `POST /api/reports/:id/run` | Staff | `IMPORT_REPORTS` |
+| `GET /api/reports/:id/unmatched.csv` | Staff | `READ_REPORTS` |
+| `GET /api/reports/:id/unmatched` | Staff | `READ_REPORTS` |
+| `GET /api/reports/:id` | Staff | `READ_REPORTS` |
+| `GET /api/reports/partners` | Staff | `IMPORT_REPORTS` |
+| `GET /api/reports` | Staff | `READ_REPORTS` |
+| `POST /api/reports` | Staff | `IMPORT_REPORTS` |
 | `PUT /api/roles/:id/permissions` | Staff | `MANAGE_ROLE` |
 | `DELETE /api/roles/:id` | Staff | `MANAGE_ROLE` |
 | `GET /api/roles/:id` | Staff | `READ_ROLE` |
