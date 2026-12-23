@@ -1,0 +1,9 @@
+# Only what the build needs. Everything else, .env above all, stays out of the image.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!scripts
+!src
+**/*.spec.ts
+**/.DS_Store

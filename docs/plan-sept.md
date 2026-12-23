@@ -882,6 +882,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | OPS-6 | Health checks, request ids in the log, clean shutdown (error tracking service left out) | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 | SEC-24 | Security events, alert emails and a tab on the audit page | 1 | done |
+| OPS-5 | API image, one-command local stack, tested in CI | 1 | done |
 
 ---
 

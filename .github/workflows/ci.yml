@@ -59,27 +59,18 @@ jobs:
       - run: npm --prefix api test
       - run: npm --prefix api run build
 
+  # Builds the image, starts the stack the way the README says, and runs the
+  # end-to-end tests on its database.
   api-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_PASSWORD: ci
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
       E2E_DB_HOST: 127.0.0.1
-      E2E_DB_PORT: '5432'
+      E2E_DB_PORT: '5433'
       E2E_DB_USER: postgres
-      E2E_DB_PASSWORD: ci
+      E2E_DB_PASSWORD: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,8 +80,20 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: api/package-lock.json
+      - run: docker compose up --build --wait api
+      - name: The API answers, is not root and carries no build tools
+        run: |
+          curl -fsS http://127.0.0.1:8080/api/health/ready
+          test "$(docker compose exec -T api id -u)" != 0
+          docker compose exec -T api sh -c 'touch /data/packages/x && test ! -e node_modules/typescript && test ! -e .env'
       - run: npm --prefix api ci
       - run: npm --prefix api run test:e2e
+      - name: It stops when asked
+        run: |
+          docker compose stop -t 20 api
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq api)")" != 137
+      - if: failure()
+        run: docker compose logs --no-color --tail 100
 
   client:
     needs: changes
