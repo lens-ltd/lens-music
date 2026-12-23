@@ -10,11 +10,15 @@ import {
   DeliveryContext,
   DeliveryIssue,
   DeliveryReceipt,
+  RemoteFile,
   StatusUpdate,
 } from '../delivery-adapter.interface';
+import { MAX_INBOUND_BYTES } from '../../inbound/partner-xml';
 import { hostProblem } from '../partner-hosts';
 import { PartnerSecrets } from '../partner-secrets';
 import { SftpSession, SftpSetupError, SftpTarget } from './sftp.client';
+
+const MAX_FILES_PER_RUN = 200;
 
 /**
  * Sends a DDEX batch over SFTP. Audio and artwork go first, then the message,
@@ -115,6 +119,30 @@ export class DdexSftpAdapter implements DeliveryAdapter {
 
   takedown(ctx: DeliveryContext): Promise<DeliveryReceipt> {
     return this.send(ctx);
+  }
+
+  async fetchInbound(
+    partner: DeliveryPartner,
+    isKnown: (file: RemoteFile) => boolean,
+    keep: (file: RemoteFile & { content: Buffer }) => Promise<void>,
+  ): Promise<void> {
+    const folder = partner.config.ackPath as string;
+    const session = await this.openSession(partner);
+    try {
+      const found = (await session.list(folder)).filter((file) => !isKnown(file));
+      const fresh = found.filter((file) => file.sizeBytes <= MAX_INBOUND_BYTES);
+      if (fresh.length < found.length) {
+        this.logger.error(`${found.length - fresh.length} file(s) of ${partner.slug} are too large and were left there`);
+      }
+      // The rest is for the next run.
+      for (const file of fresh.slice(0, MAX_FILES_PER_RUN)) {
+        const content = await session.read(posix.join(folder, file.name), MAX_INBOUND_BYTES);
+        // Still being written by the partner: it is complete next time.
+        if (content.length === file.sizeBytes) await keep({ ...file, content });
+      }
+    } finally {
+      session.close();
+    }
   }
 
   /** What the partner says arrives as files, not as answers. */

@@ -8,7 +8,7 @@ export type ConnectionForm = Record<keyof PartnerConnection, string>;
 
 export const CONNECTION_FIELDS: Record<DeliveryPartnerKind, Array<keyof PartnerConnection>> = {
   MANUAL: [],
-  DDEX_SFTP: ['host', 'port', 'username', 'basePath', 'hostKey'],
+  DDEX_SFTP: ['host', 'port', 'username', 'basePath', 'ackPath', 'hostKey'],
   REST: ['baseUrl'],
 };
 
@@ -17,6 +17,7 @@ export const connectionForm = (partner?: DeliveryPartner): ConnectionForm => ({
   port: String(partner?.connection.port ?? ''),
   username: partner?.connection.username ?? '',
   basePath: partner?.connection.basePath ?? '',
+  ackPath: partner?.connection.ackPath ?? '',
   hostKey: partner?.connection.hostKey ?? '',
   baseUrl: partner?.connection.baseUrl ?? '',
 });

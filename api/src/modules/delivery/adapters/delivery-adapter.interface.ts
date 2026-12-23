@@ -59,6 +59,8 @@ export interface DeliveryReceipt {
 
 export interface StatusUpdate {
   deliveryId?: string;
+  /** The id Lens gave the message, quoted back by the partner. */
+  messageId?: string;
   partnerReleaseId?: string;
   /** Absent when the update covers the whole delivery. */
   storeSlug?: string;
@@ -69,11 +71,12 @@ export interface StatusUpdate {
   raw: unknown;
 }
 
-export interface InboundPayload {
-  kind: 'WEBHOOK' | 'ACK_FILE';
-  headers?: Record<string, string>;
-  body: unknown;
-  fileName?: string;
+/** A file on a partner's server. */
+export interface RemoteFile {
+  name: string;
+  sizeBytes: number;
+  /** In seconds since 1970. */
+  modifiedAt: number;
 }
 
 export interface ReportPeriod {
@@ -97,8 +100,12 @@ export interface DeliveryAdapter {
   takedown(ctx: DeliveryContext): Promise<DeliveryReceipt>;
   /** Pull-based status for partners without push. */
   pollStatus(delivery: Delivery): Promise<StatusUpdate[]>;
-  /** Push-based status: a webhook body or an acknowledgement file. */
-  parseInbound?(input: InboundPayload): Promise<StatusUpdate[]>;
+  /** Hands over each file the partner left that is not known yet. */
+  fetchInbound?(
+    partner: DeliveryPartner,
+    isKnown: (file: RemoteFile) => boolean,
+    keep: (file: RemoteFile & { content: Buffer }) => Promise<void>,
+  ): Promise<void>;
   /** Sales or statement files for a period. */
   fetchReports?(period: ReportPeriod): Promise<ReportFile[]>;
 }

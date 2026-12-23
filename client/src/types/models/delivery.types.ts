@@ -172,6 +172,7 @@ export interface PartnerConnection {
   port: number;
   username: string;
   basePath: string;
+  ackPath: string;
   hostKey: string;
   baseUrl: string;
 }
@@ -190,6 +191,8 @@ export interface DeliveryPartner {
   isActive: boolean;
   /** Whether Lens can deliver to this kind of partner today. */
   isDeliverable: boolean;
+  /** Files from the partner that could not be read. */
+  unreadableFiles: number;
   lastSentAt: string | null;
   stores: Array<{ id: string; name: string; slug: string }>;
 }

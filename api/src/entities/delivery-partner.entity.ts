@@ -9,6 +9,8 @@ export interface DeliveryPartnerConfig {
   port?: number;
   username?: string;
   basePath?: string;
+  /** Where the partner leaves files for Lens. */
+  ackPath?: string;
   /** The SFTP server's key, `SHA256:…`. Another key is refused. */
   hostKey?: string;
   baseUrl?: string;

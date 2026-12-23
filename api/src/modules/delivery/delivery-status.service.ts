@@ -95,21 +95,34 @@ export class DeliveryStatusService {
     }
   }
 
+  /** The same in the caller's transaction, for what a partner sent: it can only speak of its own deliveries. */
+  async applyWithin(
+    manager: EntityManager,
+    updates: StatusUpdate[],
+    source: DeliveryEventSource,
+    { partnerId }: { partnerId: UUID },
+  ): Promise<void> {
+    for (const update of updates) {
+      await this.applyOne(manager, update, source, undefined, partnerId);
+    }
+  }
+
   private async applyOne(
     manager: EntityManager,
     update: StatusUpdate,
     source: DeliveryEventSource,
     actorId?: UUID,
+    partnerId?: UUID,
   ): Promise<void> {
     const deliveries = manager.getRepository(Delivery);
-    const delivery = update.deliveryId
-      ? await deliveries.findOne({ where: { id: update.deliveryId } })
-      : update.partnerReleaseId
-        ? await deliveries.findOne({
-            where: { partnerReleaseId: update.partnerReleaseId },
-            order: { createdAt: 'DESC' },
-          })
-        : null;
+    const { deliveryId: id, messageId, partnerReleaseId } = update;
+    const named = id ? { id } : messageId ? { messageId } : partnerReleaseId ? { partnerReleaseId } : null;
+    const delivery = named
+      ? await deliveries.findOne({
+          where: { ...named, ...(partnerId ? { partnerId } : {}) },
+          order: { createdAt: 'DESC' },
+        })
+      : null;
     if (!delivery) {
       this.logger.warn(`Status update for an unknown delivery ignored (${update.status})`);
       return;

@@ -68,7 +68,16 @@ export const usePartnerColumns = (onEdit?: (partner: DeliveryPartner) => void) =
       {
         header: t('table.name'),
         accessorKey: 'name',
-        cell: ({ row }) => row.original.name,
+        cell: ({ row }) => (
+          <>
+            {row.original.name}
+            {row.original.unreadableFiles > 0 && (
+              <span className="block type-meta">
+                {t('partners.unreadableFiles', { count: row.original.unreadableFiles })}
+              </span>
+            )}
+          </>
+        ),
       },
       {
         header: t('partners.kind'),

@@ -5,13 +5,14 @@ import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { DeliveryStatus, MANUAL_PARTNER_SLUG } from '../../constants/delivery.constants';
 import { Delivery } from '../../entities/delivery.entity';
 import { DeliveryPartner } from '../../entities/delivery-partner.entity';
+import { InboundFileStatus, PartnerInboundFile } from '../../entities/partner-inbound-file.entity';
 import { Store } from '../../entities/store.entity';
 import { StoreRoute } from '../../entities/store-route.entity';
 import { UUID } from '../../types/common.types';
 import { AdapterRegistry } from './adapters/adapter.registry';
 import { CreatePartnerDto, SetStoreRouteDto, UpdatePartnerDto } from './dto/delivery.dto';
 
-const CONNECTION_FIELDS = ['host', 'port', 'username', 'basePath', 'hostKey', 'baseUrl'] as const;
+const CONNECTION_FIELDS = ['host', 'port', 'username', 'basePath', 'ackPath', 'hostKey', 'baseUrl'] as const;
 
 /** Partners and the routes that say which partner carries each store. */
 @Injectable()
@@ -31,7 +32,7 @@ export class PartnersService {
 
   /** Partners with the stores each carries and its last successful delivery. */
   async list() {
-    const [partners, routes, lastSent] = await Promise.all([
+    const [partners, routes, lastSent, unreadable] = await Promise.all([
       this.partners.find({ order: { isActive: 'DESC', name: 'ASC' } }),
       this.routes.find({ where: { isActive: true }, relations: { store: true } }),
       this.deliveries
@@ -43,6 +44,14 @@ export class PartnersService {
         })
         .groupBy('delivery.partnerId')
         .getRawMany<{ partnerId: UUID; lastSentAt: Date | null }>(),
+      this.dataSource
+        .getRepository(PartnerInboundFile)
+        .createQueryBuilder('file')
+        .select('file.partnerId', 'partnerId')
+        .addSelect('COUNT(*)::int', 'count')
+        .where('file.status = :status', { status: InboundFileStatus.UNREADABLE })
+        .groupBy('file.partnerId')
+        .getRawMany<{ partnerId: UUID; count: number }>(),
     ]);
     const lastSentAt = new Map(lastSent.map((row) => [row.partnerId, row.lastSentAt]));
     return partners.map((partner) => ({
@@ -59,6 +68,7 @@ export class PartnersService {
         port: partner.config?.port ?? null,
         username: partner.config?.username ?? null,
         basePath: partner.config?.basePath ?? null,
+        ackPath: partner.config?.ackPath ?? null,
         hostKey: partner.config?.hostKey ?? null,
         baseUrl: partner.config?.baseUrl ?? null,
       },
@@ -66,6 +76,8 @@ export class PartnersService {
       isActive: partner.isActive,
       // Whether Lens can deliver to this kind of partner today.
       isDeliverable: this.registry.supports(partner),
+      // Files the partner sent that nobody could read: a person has to look.
+      unreadableFiles: unreadable.find((row) => row.partnerId === partner.id)?.count ?? 0,
       lastSentAt: lastSentAt.get(partner.id) ?? null,
       stores: routes
         .filter((route) => route.partnerId === partner.id && route.store)

@@ -106,6 +106,12 @@ export class PartnerConnectionDto {
   @MaxLength(100)
   username?: string;
 
+  /** The folder the partner leaves its answers in. */
+  @IsOptional()
+  @Matches(/^(?!.*(^|\/)\.\.(\/|$))[\w./ -]*$/, { message: 'ackPath must be a folder path without ..' })
+  @MaxLength(500)
+  ackPath?: string;
+
   /** The folder batches go in; the login folder when empty. */
   @IsOptional()
   @Matches(/^(?!.*(^|\/)\.\.(\/|$))[\w./ -]*$/, { message: 'basePath must be a folder path without ..' })

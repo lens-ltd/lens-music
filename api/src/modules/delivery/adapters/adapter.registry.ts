@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DeliveryPartnerKind } from '../../../constants/delivery.constants';
 import { DeliveryPartner } from '../../../entities/delivery-partner.entity';
+import { INBOUND_PARSERS, InboundParser } from '../inbound/inbound-parser';
 import { DeliveryAdapter, DeliveryBlockedError } from './delivery-adapter.interface';
 import { ManualAdapter } from './manual.adapter';
 import { DdexSftpAdapter } from './sftp/ddex-sftp.adapter';
@@ -12,6 +13,7 @@ export class AdapterRegistry {
   constructor(
     private readonly manual: ManualAdapter,
     private readonly sftp: DdexSftpAdapter,
+    @Inject(INBOUND_PARSERS) private readonly parsers: readonly InboundParser[],
     @Inject(REST_ADAPTERS) private readonly rest: readonly RestAdapterBase[],
   ) {}
 
@@ -31,6 +33,11 @@ export class AdapterRegistry {
       'adapter',
       [`No adapter is installed for a ${partner.kind} partner ("${partner.slug}")`],
     );
+  }
+
+  /** What reads the files a partner sends back, if anything does yet. */
+  inboundParser(partner: DeliveryPartner): InboundParser | undefined {
+    return this.parsers.find((parser) => parser.partner === partner.slug);
   }
 
   supports(partner: DeliveryPartner): boolean {
