@@ -7,6 +7,9 @@ import { Role } from "@/types/models/role.types";
 import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import { ColumnDef } from "@tanstack/react-table";
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { PERMISSIONS } from "@/constants/permission.constants";
+import { useCan } from "@/hooks/auth/useCan";
 
 import { LuEllipsis, LuInfo, LuSquarePen, LuTrash2 } from 'react-icons/lu';
 import { useI18n } from '@/i18n/i18n';
@@ -14,13 +17,27 @@ import { useI18n } from '@/i18n/i18n';
 export const useRoleColumns = () => {
   const dispatch = useAppDispatch();
   const { t } = useI18n();
+  const canManage = useCan()(PERMISSIONS.MANAGE_ROLE);
 
   const roleColumns = useMemo<ColumnDef<Role>[]>(
     () => [
       {
         header: t('table.name'),
         accessorKey: "name",
-        cell: ({ row }) => capitalizeString(row.original.name) || "—",
+        cell: ({ row }) => (
+          <Link
+            to={`/roles/${row.original.id}`}
+            className="text-(--ink) underline-offset-2 hover:underline"
+          >
+            {capitalizeString(row.original.name) || "—"}
+          </Link>
+        ),
+      },
+      {
+        header: t('pages.roles.field.type'),
+        accessorKey: "isSystem",
+        cell: ({ row }) =>
+          t(row.original.isSystem ? 'pages.roles.type.system' : 'pages.roles.type.custom'),
       },
       {
         header: t('table.description'),
@@ -31,18 +48,14 @@ export const useRoleColumns = () => {
         header: t('table.permissions'),
         accessorKey: "permissions",
         cell: ({ row }) => {
-          const permissions = row.original.permissions || [];
-          const count = permissions.length;
+          const count = row.original.permissionCount ?? 0;
           return count > 0 ? t(count === 1 ? 'table.permission' : 'table.permissionPlural', { count }) : "—";
         },
       },
       {
-        header: t('table.created'),
-        accessorKey: "createdAt",
-        cell: ({ row }) =>
-          row.original.createdAt
-            ? formatDate(row.original.createdAt, "D MMM YYYY")
-            : "—",
+        header: t('nav.users'),
+        accessorKey: "userCount",
+        cell: ({ row }) => row.original.userCount ?? 0,
       },
       {
         header: t('table.lastUpdated'),
@@ -69,12 +82,15 @@ export const useRoleColumns = () => {
                 >
                   {t('action.viewDetails')}
                 </TableActionButton>
-                <TableActionButton
-                  icon={LuSquarePen}
-                  to={`/roles/${row?.original?.id}/edit`}
-                >
-                  {t('action.editRole')}
-                </TableActionButton>
+                {canManage && (
+                  <TableActionButton
+                    icon={LuSquarePen}
+                    to={`/roles/${row?.original?.id}/edit`}
+                  >
+                    {t('action.editRole')}
+                  </TableActionButton>
+                )}
+                {canManage && !row.original.isSystem && (
                 <TableActionButton
                   icon={LuTrash2}
                   iconClassName="text-(--danger) type-body"
@@ -88,13 +104,14 @@ export const useRoleColumns = () => {
                 >
                   {t('action.delete')}
                 </TableActionButton>
+                )}
               </menu>
             </CustomPopover>
           );
         },
       },
     ],
-    [dispatch, t],
+    [canManage, dispatch, t],
   );
 
   return { roleColumns };

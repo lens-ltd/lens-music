@@ -4,8 +4,8 @@ import { UUID } from '../../types/common.types';
 export interface AuthUser {
   id: UUID;
   email: string;
+  /** Read from the database for this request; never from the token. */
   permissions?: string[];
-  roleName?: string;
 }
 
 export const CurrentUser = createParamDecorator(

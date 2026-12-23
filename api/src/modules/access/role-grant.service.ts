@@ -1,0 +1,69 @@
+import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
+import { EntityManager } from 'typeorm';
+import { PERMISSIONS } from '../../constants/permission.constants';
+import { UserStatus } from '../../constants/user.constants';
+import { UUID } from '../../types/common.types';
+import { PermissionResolver } from './permission-resolver.service';
+
+/**
+ * The rules for handing out access (RBAC-3). Granting is itself a matter of
+ * permissions, never of a role's name:
+ *
+ * - nobody changes their own roles;
+ * - nobody grants, edits or removes what they do not hold themselves;
+ * - there is always an active user who holds both ASSIGN_ROLE and MANAGE_ROLE,
+ *   so the ability to repair roles cannot be lost.
+ */
+@Injectable()
+export class RoleGrantService {
+  constructor(private readonly resolver: PermissionResolver) {}
+
+  /** The actor's permissions, read fresh inside the transaction. */
+  async actorPermissions(actorId: UUID, manager: EntityManager): Promise<Set<string>> {
+    return new Set((await this.resolver.read(actorId, manager))?.permissions ?? []);
+  }
+
+  /** Throws unless the actor holds every one of the permissions. */
+  assertCovers(actorPermissions: Set<string>, permissions: Iterable<string>, message: string): void {
+    for (const permission of permissions) {
+      if (!actorPermissions.has(permission)) throw new ForbiddenException(message);
+    }
+  }
+
+  async permissionsOfRoles(roleIds: UUID[], manager: EntityManager): Promise<string[]> {
+    if (roleIds.length === 0) return [];
+    const rows: Array<{ name: string }> = await manager.query(
+      `SELECT DISTINCT p."name" FROM "role_permissions" rp
+       JOIN "permissions" p ON p."id" = rp."permission_id"
+       WHERE rp."role_id" = ANY($1::uuid[])`,
+      [roleIds],
+    );
+    return rows.map((row) => row.name);
+  }
+
+  /**
+   * Run at the end of any change to roles, assignments or user status, inside
+   * its transaction: the change is refused when it would leave nobody able to
+   * both assign and edit roles.
+   */
+  async assertSomeoneCanStillGrant(manager: EntityManager): Promise<void> {
+    const [row]: Array<{ count: string }> = await manager.query(
+      `SELECT COUNT(*) AS "count" FROM (
+         SELECT ur."user_id"
+         FROM "user_roles" ur
+         JOIN "user" u ON u."id" = ur."user_id" AND u."status" = $1
+         JOIN "role_permissions" rp ON rp."role_id" = ur."role_id"
+         JOIN "permissions" p ON p."id" = rp."permission_id"
+         WHERE p."name" IN ($2, $3)
+         GROUP BY ur."user_id"
+         HAVING COUNT(DISTINCT p."name") = 2
+       ) holders`,
+      [UserStatus.ACTIVE, PERMISSIONS.ASSIGN_ROLE, PERMISSIONS.MANAGE_ROLE],
+    );
+    if (Number(row?.count ?? 0) === 0) {
+      throw new ConflictException(
+        'This would leave nobody able to assign and edit roles. Give those permissions to someone else first.',
+      );
+    }
+  }
+}

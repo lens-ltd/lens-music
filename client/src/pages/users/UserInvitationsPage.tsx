@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
 import Button from '@/components/inputs/Button';
 import Select from '@/components/inputs/Select';
@@ -24,6 +26,7 @@ import { useI18n } from '@/i18n/i18n';
 
 const UserInvitationsPage = () => {
   const { t } = useI18n();
+  const can = useCan();
   // STATE
   const dispatch = useAppDispatch();
   const { userInvitationsList } = useAppSelector((state) => state.userInvitation);
@@ -103,9 +106,11 @@ const UserInvitationsPage = () => {
         title={t('pages.invitations.title')}
         description={t('pages.invitations.description')}
         action={
-          <Button icon={LuPlus} primary route="/users/invitations/create">
-            {t('pages.invitations.create')}
-          </Button>
+          can(PERMISSIONS.CREATE_INVITATION) ? (
+            <Button icon={LuPlus} primary route="/users/invitations/create">
+              {t('pages.invitations.create')}
+            </Button>
+          ) : undefined
         }
       />
       <div className="flex w-full flex-col gap-4">

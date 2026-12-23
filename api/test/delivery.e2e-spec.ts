@@ -7,15 +7,14 @@ import { ReleaseDeliveryStatus } from '../src/constants/store.constants';
 import { Delivery } from '../src/entities/delivery.entity';
 import { Release } from '../src/entities/release.entity';
 import { ReleaseStore } from '../src/entities/release-store.entity';
-import { Role } from '../src/entities/role.entity';
 import { Store } from '../src/entities/store.entity';
-import { User } from '../src/entities/user.entity';
 import { seedDeliveryRoutes } from '../src/seeds/delivery.seeds';
 import { seedPermissions } from '../src/seeds/permission.seeds';
 import { seedRoles } from '../src/seeds/role.seeds';
 import { seedStores } from '../src/seeds/store.seeds';
 import { seedUsers } from '../src/seeds/user.seeds';
 import { createTestApp } from './utils/create-test-app';
+import { registerUser } from './utils/users';
 
 /**
  * Delivery against a real database, with jobs run inline. The test
@@ -33,16 +32,8 @@ describe('Delivery (e2e)', () => {
   const http = () => request(app.getHttpServer());
   const as = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-  const register = async (email: string, roleName?: string): Promise<string> => {
-    const credentials = { email, password: 'Str0ng!Passw0rd' };
-    await http().post('/api/auth/register').send({ ...credentials, name: email }).expect(200);
-    if (roleName) {
-      const role = await dataSource.getRepository(Role).findOneByOrFail({ name: roleName });
-      await dataSource.getRepository(User).update({ email }, { roleId: role.id });
-    }
-    const login = await http().post('/api/auth/login').send(credentials).expect(200);
-    return login.body.data.accessToken;
-  };
+  const register = async (email: string, roleNames?: string[]): Promise<string> =>
+    (await registerUser(app, email, roleNames)).token;
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -51,7 +42,7 @@ describe('Delivery (e2e)', () => {
       await seed(dataSource);
     }
     artistToken = await register('delivery-artist@example.com');
-    adminToken = await register('delivery-admin@example.com', 'ADMIN');
+    adminToken = await register('delivery-admin@example.com', ['OPERATIONS']);
 
     const created = await http().post('/api/releases').set(as(artistToken)).send({}).expect(201);
     releaseId = created.body.data.id;

@@ -2,5 +2,20 @@ import { SetMetadata } from '@nestjs/common';
 import { PERMISSIONS } from '../../constants/permission.constants';
 
 export const PERMISSIONS_KEY = 'permissions';
+export const ANY_PERMISSION_KEY = 'anyPermission';
+export const PUBLIC_KEY = 'publicEndpoint';
+
+/** The user must hold every one of these. */
 export const Permissions = (...permissions: PERMISSIONS[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
+
+/** The user must hold at least one of these. */
+export const AnyPermission = (...permissions: PERMISSIONS[]) =>
+  SetMetadata(ANY_PERMISSION_KEY, permissions);
+
+/**
+ * Marks an endpoint that is meant to have no permission: open to anyone, or
+ * to any signed-in user. Every endpoint carries this or a permission; a test
+ * walks the route table and fails on one that carries neither.
+ */
+export const Public = (reason: string) => SetMetadata(PUBLIC_KEY, reason);

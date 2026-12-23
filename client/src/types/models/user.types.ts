@@ -5,11 +5,21 @@ import { UserStatus } from './contributor.types';
 
 export interface User extends Person {
   password?: string;
-  /** From API after login / invitation complete (role.permissions). */
+  /** The roles the user holds. */
+  roles?: UserRoleSummary[];
+  /** Everything those roles allow, as the API reads it now. */
   permissions?: string[];
-  roleName?: string;
+  /** For each permission, the names of the roles that grant it (user details only). */
+  permissionSources?: Record<string, string[]>;
   labels: Label[];
   releases: Release[];
   status: UserStatus;
   avatarUrl?: string;
+}
+
+export interface UserRoleSummary {
+  id: string;
+  name: string;
+  description?: string | null;
+  isSystem?: boolean;
 }

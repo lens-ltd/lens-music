@@ -3,6 +3,8 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { API_URL } from "@/constants/environments.constants";
 import { UUID } from "@/types/common.types";
 import { DashboardSummaryResponse } from "@/types/models/dashboard.types";
+import type { User, UserRoleSummary } from "@/types/models/user.types";
+import type { PermissionArea } from "@/types/models/role.types";
 import type {
   DeliveryDetailResponse,
   DeliveryIssuesResponse,
@@ -28,6 +30,19 @@ export const apiQuerySlice = createApi({
   }),
   endpoints: (builder) => {
     return {
+      /** Who is signed in, their roles and what those allow right now. */
+      getMe: builder.query<
+        { data: { user: User; roles: UserRoleSummary[]; permissions: string[] } },
+        void
+      >({
+        query: () => ({ url: "/auth/me", method: "GET" }),
+      }),
+
+      /** Every permission, grouped the way the role editor shows them. */
+      fetchPermissionAreas: builder.query<{ data: PermissionArea[] }, void>({
+        query: () => ({ url: "/permissions", method: "GET" }),
+      }),
+
       getDashboardSummary: builder.query<DashboardSummaryResponse, void>({
         query: () => ({
           url: "/dashboard/summary",
@@ -465,6 +480,8 @@ export const apiQuerySlice = createApi({
 });
 
 export const {
+  useGetMeQuery,
+  useFetchPermissionAreasQuery,
   useGetDashboardSummaryQuery,
   useLazyFetchInvitationsQuery,
   useLazyFetchUsersQuery,

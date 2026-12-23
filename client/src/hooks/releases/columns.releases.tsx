@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { setDeleteReleaseModal, setSelectedRelease } from "@/state/features/releaseSlice";
@@ -17,6 +19,7 @@ import CoverThumb from '@/components/layout/CoverThumb';
 export const useReleaseColumns = () => {
   const dispatch = useAppDispatch();
   const { t } = useI18n();
+  const can = useCan();
 
   const releaseColumns = useMemo<ColumnDef<Release>[]>(
     () => [
@@ -82,12 +85,12 @@ export const useReleaseColumns = () => {
                 <TableActionButton icon={LuInfo} to={`/releases/${release?.id}`}>
                   {t(editable ? 'action.viewDetails' : 'action.view')}
                 </TableActionButton>
-                {editable && (
+                {editable && can(PERMISSIONS.UPDATE_RELEASE) && (
                   <TableActionButton icon={LuSquarePen} to={`/releases/${release?.id}/wizard`}>
                     {t('action.resume')}
                   </TableActionButton>
                 )}
-                {isReleaseDeletable(release?.status) && (
+                {isReleaseDeletable(release?.status) && can(PERMISSIONS.DELETE_RELEASE) && (
                   <TableActionButton icon={LuTrash2} iconClassName="text-(--danger)" onClick={(e) => {
                     e.preventDefault();
                     if (release?.id) {
@@ -104,7 +107,7 @@ export const useReleaseColumns = () => {
         },
       },
     ],
-    [dispatch, t]
+    [can, dispatch, t]
   );
 
   return { releaseColumns };

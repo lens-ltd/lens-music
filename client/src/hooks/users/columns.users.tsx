@@ -21,7 +21,7 @@ export const useUserColumns = () => {
   const dispatch = useAppDispatch();
   const { t } = useI18n();
   const { user } = useAppSelector((state) => state.auth);
-  const canAssignRole = user?.permissions?.includes(PERMISSIONS.UPDATE_USER);
+  const canAssignRole = user?.permissions?.includes(PERMISSIONS.ASSIGN_ROLE);
 
   const userColumns = useMemo<ColumnDef<User>[]>(
     () => [
@@ -41,9 +41,10 @@ export const useUserColumns = () => {
         cell: ({ row }) => formatPhone(row.original.phoneNumber) || "—",
       },
       {
-        header: t('pages.users.role'),
-        accessorKey: "roleName",
-        cell: ({ row }) => capitalizeString(row.original.roleName) || "—",
+        header: t('pages.users.roles'),
+        accessorKey: "roles",
+        cell: ({ row }) =>
+          (row.original.roles ?? []).map((role) => capitalizeString(role.name)).join(', ') || "—",
       },
       {
         header: t('table.status'),
@@ -77,7 +78,7 @@ export const useUserColumns = () => {
                 >
                   {t('action.viewDetails')}
                 </TableActionButton>
-                {canAssignRole && (
+                {canAssignRole && row.original.id !== user?.id && (
                   <TableActionButton
                     icon={LuShield}
                     onClick={(e) => {
@@ -86,7 +87,7 @@ export const useUserColumns = () => {
                       dispatch(setAssignUserRoleModal(true));
                     }}
                   >
-                    {t('action.assignRole')}
+                    {t('pages.users.roles.change')}
                   </TableActionButton>
                 )}
               </menu>
@@ -95,7 +96,7 @@ export const useUserColumns = () => {
         },
       },
     ],
-    [dispatch, canAssignRole, t],
+    [dispatch, canAssignRole, user?.id, t],
   );
 
   return { userColumns };

@@ -1,20 +1,15 @@
 import { IsNotEmpty, IsString } from 'class-validator';
-import { Column, Entity, JoinColumn, ManyToOne, Unique } from 'typeorm';
+import { Column, Entity, OneToMany, Unique } from 'typeorm';
 import { UserStatus } from '../constants/user.constants';
 import { Person } from './person.entity';
-import { Role } from './role.entity';
-import { UUID } from '../types/common.types';
+import { UserRole } from './user-role.entity';
 
 @Entity()
 @Unique(['email', 'phoneNumber'])
 export class User extends Person {
-  // ASSIGNED ROLE (e.g. SUPER_ADMIN from seeds — drives API permissions on login)
-  @Column({ name: 'role_id', type: 'uuid', nullable: true })
-  roleId?: UUID;
-
-  @ManyToOne(() => Role, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'role_id' })
-  assignedRole?: Role;
+  // ROLES (RBAC-1): any number; permissions are the union across them.
+  @OneToMany(() => UserRole, (userRole) => userRole.user)
+  userRoles?: UserRole[];
 
   // STATUS
   @Column({ name: 'status', type: 'enum', enum: UserStatus, nullable: false, default: UserStatus.ACTIVE })

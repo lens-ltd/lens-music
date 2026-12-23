@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
 import SectionCard from '@/components/layout/SectionCard';
 import Button from '@/components/inputs/Button';
@@ -8,15 +10,18 @@ import { useI18n } from '@/i18n/i18n';
 
 const ListLyrics = () => {
   const { t } = useI18n();
+  const can = useCan();
   return (
     <UserLayout>
       <PageHeader
         title={t('nav.lyrics')}
         description={t('pages.lyrics.description')}
         action={
-          <Button primary icon={LuPlus} route='create'>
-            {t('pages.lyrics.add')}
-          </Button>
+          can(PERMISSIONS.CREATE_LYRICS) ? (
+            <Button primary icon={LuPlus} route='create'>
+              {t('pages.lyrics.add')}
+            </Button>
+          ) : undefined
         }
       />
       <SectionCard>

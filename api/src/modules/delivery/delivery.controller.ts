@@ -22,7 +22,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Response } from 'express';
 import { Repository } from 'typeorm';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { AnyPermission, Permissions } from '../../common/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { DeliveryEventSource, DeliveryStatus } from '../../constants/delivery.constants';
@@ -205,7 +205,7 @@ export class DeliveryController {
 
   /** What would stop this release from being delivered, for the review screen. */
   @Get('releases/:releaseId/delivery/blockers')
-  @Permissions(PERMISSIONS.REVIEW_RELEASE)
+  @AnyPermission(PERMISSIONS.REVIEW_RELEASE, PERMISSIONS.MANAGE_DELIVERY)
   async blockers(@Param('releaseId', ParseUUIDPipe) releaseId: string) {
     return {
       message: 'Delivery blockers fetched successfully',

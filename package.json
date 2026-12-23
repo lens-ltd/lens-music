@@ -3,7 +3,8 @@
   "private": true,
   "description": "Workspace scripts for the Lens Music monorepo. Each app keeps its own dependencies.",
   "scripts": {
-    "verify": "npm run verify:api && npm run verify:client",
+    "verify": "npm run check:roles && npm run verify:api && npm run verify:client",
+    "check:roles": "node scripts/check-role-names.mjs",
     "verify:api": "npm --prefix api run typecheck && npm --prefix api test && npm --prefix api run build",
     "verify:client": "npm --prefix client run lint && npm --prefix client run check:design && npm --prefix client run typecheck && npm --prefix client test && npm --prefix client run build"
   }

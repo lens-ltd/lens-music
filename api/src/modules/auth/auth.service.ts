@@ -1,7 +1,13 @@
-import { BadGatewayException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  BadGatewayException,
+  ForbiddenException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { randomBytes } from 'crypto';
 import { User } from '../../entities/user.entity';
 import { comparePasswords, hashPassword } from '../../helpers/encryptions.helper';
@@ -18,12 +24,17 @@ import { UserService } from '../users/users.service';
 import { EmailService } from '../email/email.service';
 import { getPagination, getPagingData, Pagination } from '../../helpers/pagination.helper';
 import { Role } from '../../entities/role.entity';
+import { UserRole } from '../../entities/user-role.entity';
+import { PERMISSIONS } from '../../constants/permission.constants';
+import { DEFAULT_SIGNUP_ROLE } from '../../constants/system-roles.constants';
+import { PermissionResolver } from '../access/permission-resolver.service';
+import { RoleGrantService } from '../access/role-grant.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
-/** User fields returned to the client (includes role permissions from seeds, e.g. SUPER_ADMIN). */
-export type AuthResponseUser = Omit<User, 'password' | 'assignedRole'> & {
+/** User fields returned to the client, with the roles held and what they allow. */
+export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
+  roles: Array<{ id: string; name: string }>;
   permissions: string[];
-  roleName?: string;
 };
 
 @Injectable()
@@ -41,13 +52,13 @@ export class AuthService {
     private readonly emailService: EmailService,
     private readonly jwtService: JwtService,
     private readonly dataSource: DataSource,
+    private readonly resolver: PermissionResolver,
+    private readonly roleGrants: RoleGrantService,
   ) {}
 
-  private signToken(user: Pick<User, 'id' | 'email'>, permissions: string[] = [], roleName?: string): string {
-    return this.jwtService.sign(
-      { id: user.id, email: user.email, permissions, roleName },
-      { expiresIn: '1w' },
-    );
+  /** The token says who the user is and nothing about what they may do (RBAC-2). */
+  private signToken(user: Pick<User, 'id'>): string {
+    return this.jwtService.sign({ id: user.id }, { expiresIn: '1w' });
   }
 
   private createToken(): string {
@@ -91,32 +102,42 @@ export class AuthService {
     return error instanceof Error ? error.message : String(error);
   }
 
-  private async getGeneralUserRole(): Promise<Role> {
-    const generalRole = await this.dataSource.getRepository(Role).findOne({
-      where: { name: 'GENERAL_USER' },
-    });
-    if (!generalRole) {
+  /**
+   * The roles a new account starts with: the ones its invitation names, when
+   * they still exist, and otherwise the sign-up default.
+   */
+  private async signupRoleIds(manager: EntityManager, invited: string[] = []): Promise<string[]> {
+    const roleRepository = manager.getRepository(Role);
+    if (invited.length > 0) {
+      const roles = await roleRepository.find({ where: { id: In(invited) }, select: ['id'] });
+      if (roles.length > 0) return roles.map((role) => role.id);
+    }
+    const defaultRole = await roleRepository.findOne({ where: { name: DEFAULT_SIGNUP_ROLE } });
+    if (!defaultRole) {
       throw new InternalServerErrorException('Default user role is not configured');
     }
-    return generalRole;
+    return [defaultRole.id];
   }
 
-  private async createGeneralUser(
-    userRepository: Repository<User>,
+  private async createUserWithRoles(
+    manager: EntityManager,
     {
       email,
       name,
       phoneNumber,
       password,
-      generalRole,
+      roleIds,
+      assignedById,
     }: {
       email: string;
       name: string;
       phoneNumber?: string | null;
       password: string;
-      generalRole: Role;
+      roleIds: string[];
+      assignedById?: string | null;
     },
   ): Promise<User> {
+    const userRepository = manager.getRepository(User);
     const existingUser = await userRepository.findOne({
       where: { email },
     });
@@ -124,31 +145,35 @@ export class AuthService {
       throw new ConflictError('User already exists', { email }, 'AUTH SERVICE');
     }
 
-    return userRepository.save(
+    const user = await userRepository.save(
       userRepository.create({
         email,
         name: name.trim(),
         phoneNumber: this.normalizeOptionalString(phoneNumber) ?? undefined,
         password,
-        roleId: generalRole.id,
       }),
     );
+    await manager.getRepository(UserRole).save(
+      roleIds.map((roleId) => ({ userId: user.id, roleId, assignedById: assignedById ?? null })),
+    );
+    return user;
   }
 
   private async buildAuthResponse(
     user: User,
   ): Promise<{ user: AuthResponseUser; accessToken: string }> {
-    const userWithRole =
-      (await this.loadUserWithRoleForAuth(user.email!)) ?? user;
-
+    this.resolver.invalidateUser(user.id);
     return {
-      user: this.toPublicAuthUser(userWithRole),
-      accessToken: this.signToken(
-        user,
-        this.collectPermissionNames(userWithRole),
-        userWithRole.assignedRole?.name,
-      ),
+      user: await this.toPublicAuthUser(user),
+      accessToken: this.signToken(user),
     };
+  }
+
+  /** Who the signed-in user is, the roles they hold and what those allow (`GET /auth/me`). */
+  async me(userId: string): Promise<AuthResponseUser> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundError('User not found', 'AUTH SERVICE');
+    return this.toPublicAuthUser(user);
   }
 
   private sendWelcomeEmailSafely(to: string, name: string): void {
@@ -191,38 +216,23 @@ export class AuthService {
     return invitation;
   }
 
-  private collectPermissionNames(user: User): string[] {
-    return (
-      user.assignedRole?.permissions
-        ?.map((rp) => rp.permission?.name)
-        .filter((name): name is string => Boolean(name)) ?? []
-    );
+  private async toPublicAuthUser(user: User): Promise<AuthResponseUser> {
+    const access = await this.resolver.resolve(user.id);
+    const { password: _password, userRoles: _userRoles, ...rest } = user;
+    return { ...rest, roles: access?.roles ?? [], permissions: access?.permissions ?? [] };
   }
 
-  private toPublicAuthUser(user: User): AuthResponseUser {
-    const permissions = this.collectPermissionNames(user);
-    const roleName = user.assignedRole?.name;
-    const { password: _password, assignedRole: _assignedRole, ...rest } = user;
-    return { ...rest, permissions, roleName };
-  }
-
-  private async loadUserWithRoleForAuth(email: string): Promise<User | null> {
+  private async loadUserForAuth(email: string): Promise<User | null> {
     return this.userRepository
       .createQueryBuilder('user')
-      .leftJoinAndSelect('user.assignedRole', 'role')
-      .leftJoinAndSelect('role.permissions', 'rolePermission')
-      .leftJoinAndSelect('rolePermission.permission', 'permission')
       .where('user.email = :email', { email })
       .addSelect('user.password')
       .getOne();
   }
 
-  private async loadUserWithRoleForAuthById(id: string): Promise<User | null> {
+  private async loadUserForAuthById(id: string): Promise<User | null> {
     return this.userRepository
       .createQueryBuilder('user')
-      .leftJoinAndSelect('user.assignedRole', 'role')
-      .leftJoinAndSelect('role.permissions', 'rolePermission')
-      .leftJoinAndSelect('rolePermission.permission', 'permission')
       .where('user.id = :id', { id })
       .addSelect('user.password')
       .getOne();
@@ -240,7 +250,7 @@ export class AuthService {
       throw new ValidationError('Password is required', 'AUTH SERVICE');
     }
 
-    const userExists = await this.loadUserWithRoleForAuth(
+    const userExists = await this.loadUserForAuth(
       this.normalizeEmail(email),
     );
 
@@ -257,9 +267,7 @@ export class AuthService {
       throw new ValidationError('Email or password is incorrect', 'AUTH SERVICE');
     }
 
-    const publicUser = this.toPublicAuthUser(userExists);
-    const accessToken = this.signToken(userExists, publicUser.permissions, publicUser.roleName);
-    return { user: publicUser, accessToken };
+    return this.buildAuthResponse(userExists);
   }
 
   async register({
@@ -276,24 +284,47 @@ export class AuthService {
     this.validatePassword(password);
 
     const normalizedEmail = this.normalizeEmail(email);
-    const generalRole = await this.getGeneralUserRole();
     const hashedPassword = await hashPassword(password);
 
-    const user = await this.createGeneralUser(this.userRepository, {
-      email: normalizedEmail,
-      name,
-      phoneNumber,
-      password: hashedPassword,
-      generalRole,
-    });
+    const user = await this.dataSource.transaction(async (manager) =>
+      this.createUserWithRoles(manager, {
+        email: normalizedEmail,
+        name,
+        phoneNumber,
+        password: hashedPassword,
+        roleIds: await this.signupRoleIds(manager),
+      }),
+    );
 
     this.sendWelcomeEmailSafely(normalizedEmail, name.trim());
 
     return this.buildAuthResponse(user);
   }
 
-  async createInvitation(email: string, createdById?: string) {
+  /**
+   * Invites someone, optionally with the roles they will start with. The
+   * inviter can only hand out roles whose permissions they hold themselves.
+   */
+  async createInvitation(email: string, createdById?: string, roleIds: string[] = []) {
     const normalizedEmail = this.normalizeEmail(email);
+    const invitedRoleIds = [...new Set(roleIds)];
+    if (invitedRoleIds.length > 0) {
+      if (!createdById) throw new ValidationError('Roles need an inviter', 'AUTH SERVICE');
+      const manager = this.dataSource.manager;
+      const found = await manager.getRepository(Role).count({ where: { id: In(invitedRoleIds) } });
+      if (found !== invitedRoleIds.length) {
+        throw new NotFoundError('Role not found', 'AUTH SERVICE');
+      }
+      const inviter = await this.roleGrants.actorPermissions(createdById, manager);
+      if (!inviter.has(PERMISSIONS.ASSIGN_ROLE)) {
+        throw new ForbiddenException('You cannot choose the roles of an invitation');
+      }
+      this.roleGrants.assertCovers(
+        inviter,
+        await this.roleGrants.permissionsOfRoles(invitedRoleIds, manager),
+        'You cannot invite someone into a role that grants permissions you do not hold',
+      );
+    }
     const existingUser = await this.userService.findUserByEmail(normalizedEmail);
     if (existingUser) {
       throw new ConflictError('User already exists', { email: normalizedEmail }, 'AUTH SERVICE');
@@ -314,6 +345,7 @@ export class AuthService {
           status: InvitationStatus.PENDING,
           completedAt: null,
           createdById: createdById || existingInvitation.createdById,
+          roleIds: invitedRoleIds,
         })
       : await this.userInvitationRepository.save(
           this.userInvitationRepository.create({
@@ -323,6 +355,7 @@ export class AuthService {
             status: InvitationStatus.PENDING,
             completedAt: null,
             createdById,
+            roleIds: invitedRoleIds,
           }),
         );
 
@@ -506,11 +539,9 @@ export class AuthService {
   }): Promise<{ user: AuthResponseUser; accessToken: string }> {
     this.validatePassword(password);
 
-    const generalRole = await this.getGeneralUserRole();
     const hashedPassword = await hashPassword(password);
     const user = await this.dataSource.transaction(async (manager) => {
       const invitationRepository = manager.getRepository(UserInvitation);
-      const userRepository = manager.getRepository(User);
       const invitation = await invitationRepository.findOne({
         where: { token },
         lock: { mode: 'pessimistic_write' },
@@ -527,12 +558,13 @@ export class AuthService {
         throw new ValidationError('This invitation is no longer valid', 'AUTH SERVICE');
       }
 
-      const createdUser = await this.createGeneralUser(userRepository, {
+      const createdUser = await this.createUserWithRoles(manager, {
         email: invitation.email,
         name,
         phoneNumber,
         password: hashedPassword,
-        generalRole,
+        roleIds: await this.signupRoleIds(manager, invitation.roleIds ?? []),
+        assignedById: invitation.createdById,
       });
 
       invitation.status = InvitationStatus.COMPLETED;
@@ -550,7 +582,7 @@ export class AuthService {
     userId: string,
     dto: UpdateProfileDto,
   ): Promise<{ user: AuthResponseUser; accessToken: string }> {
-    const user = await this.loadUserWithRoleForAuthById(userId);
+    const user = await this.loadUserForAuthById(userId);
     if (!user || !user.password) {
       throw new NotFoundError('User not found', 'AUTH SERVICE');
     }
@@ -606,19 +638,11 @@ export class AuthService {
     }
 
     await this.userRepository.save(user);
-    const refreshedUser = await this.loadUserWithRoleForAuthById(user.id);
+    const refreshedUser = await this.loadUserForAuthById(user.id);
     if (!refreshedUser) {
       throw new NotFoundError('User not found', 'AUTH SERVICE');
     }
-    const publicUser = this.toPublicAuthUser(refreshedUser);
-    return {
-      user: publicUser,
-      accessToken: this.signToken(
-        refreshedUser,
-        publicUser.permissions,
-        publicUser.roleName,
-      ),
-    };
+    return this.buildAuthResponse(refreshedUser);
   }
 
   async requestPasswordReset(email: string): Promise<void> {

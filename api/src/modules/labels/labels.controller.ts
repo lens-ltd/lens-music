@@ -31,14 +31,14 @@ export class LabelsController {
   ) {}
 
   @Post()
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Permissions(PERMISSIONS.MANAGE_LABEL)
   async createLabel(@Body() dto: CreateLabelDto, @CurrentUser() user: AuthUser) {
     const label = await this.labelService.createLabel({ ...dto, createdById: user.id });
     return { message: 'Label created successfully', data: label };
   }
 
   @Patch(':id')
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Permissions(PERMISSIONS.MANAGE_LABEL)
   async updateLabel(
     @Param('id') id: string,
     @Body() dto: UpdateLabelDto,
@@ -54,7 +54,7 @@ export class LabelsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Permissions(PERMISSIONS.MANAGE_LABEL)
   async deleteLabel(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
@@ -66,7 +66,7 @@ export class LabelsController {
   }
 
   @Get()
-  @Permissions(PERMISSIONS.READ_RELEASE)
+  @Permissions(PERMISSIONS.READ_LABEL)
   async fetchLabels(
     @Query('size') size = '10',
     @Query('page') page = '0',
@@ -81,7 +81,7 @@ export class LabelsController {
   }
 
   @Get(':id')
-  @Permissions(PERMISSIONS.READ_RELEASE)
+  @Permissions(PERMISSIONS.READ_LABEL)
   async getLabel(@Param('id') id: string) {
     const label = await this.labelService.getLabelById(id);
     if (!label) throw new NotFoundException('Label not found');

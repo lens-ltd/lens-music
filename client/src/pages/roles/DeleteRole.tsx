@@ -36,6 +36,7 @@ const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
     }
   };
 
+  const holders = selectedRole?.userCount ?? 0;
   const name = selectedRole?.name
     ? capitalizeString(selectedRole.name)
     : t("pages.roles.delete.thisRole");
@@ -49,7 +50,14 @@ const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
     >
       <article className="flex w-full flex-col gap-4">
         <p className="type-body leading-6 text-(--muted)">
-          {t("pages.roles.delete.body", { name })}
+          {holders > 0
+            ? t(
+                holders === 1
+                  ? "pages.roles.delete.bodyHeldOne"
+                  : "pages.roles.delete.bodyHeld",
+                { name, count: holders },
+              )
+            : t("pages.roles.delete.body", { name })}
         </p>
         <div className="flex justify-end gap-3">
           <Button type="button" onClick={closeModal}>

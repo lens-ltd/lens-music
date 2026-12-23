@@ -3,74 +3,76 @@ import {
   useCreateRoleMutation,
   useUpdateRoleMutation,
   useDeleteRoleMutation,
+  useSetRolePermissionsMutation,
 } from "@/state/api/apiMutationSlice";
-import { useLazyFetchRolesQuery } from "@/state/api/apiQuerySlice";
+import { useI18n } from "@/i18n/i18n";
+import { apiErrorMessage } from "@/utils/api-error";
 
 export const useCreateRole = () => {
+  const { t } = useI18n();
   const [createRole, { isLoading: isCreating }] = useCreateRoleMutation();
-  const [fetchRoles] = useLazyFetchRolesQuery();
 
   const handleCreateRole = async (data: {
     name: string;
     description?: string;
-  }) => {
+    permissions: string[];
+  }): Promise<string | undefined> => {
     try {
-      await createRole(data).unwrap();
-      toast.success("Role created successfully");
-      await fetchRoles({ page: 0, size: 10 });
-      return true;
+      const response = await createRole(data).unwrap();
+      toast.success(t("pages.roles.toast.created"));
+      return response?.data?.id as string;
     } catch (error) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ||
-        "Failed to create role";
-      toast.error(message);
-      return false;
+      toast.error(apiErrorMessage(error, t("pages.roles.toast.createError")));
+      return undefined;
     }
   };
 
   return { createRole: handleCreateRole, isCreating };
 };
 
+/**
+ * Saves a role: its name and description, then its permissions when they are
+ * given. A system role keeps its permissions, so none are sent for it.
+ */
 export const useUpdateRole = () => {
-  const [updateRole, { isLoading: isUpdating }] = useUpdateRoleMutation();
-  const [fetchRoles] = useLazyFetchRolesQuery();
+  const { t } = useI18n();
+  const [updateRole, { isLoading: isUpdatingDetails }] = useUpdateRoleMutation();
+  const [setPermissions, { isLoading: isUpdatingPermissions }] =
+    useSetRolePermissionsMutation();
 
-  const handleUpdateRole = async (id: string, data: {
-    name?: string;
-    description?: string;
-  }) => {
+  const handleUpdateRole = async (
+    id: string,
+    data: { name?: string; description?: string | null; permissions?: string[] },
+  ) => {
     try {
-      await updateRole({ id, body: data }).unwrap();
-      toast.success("Role updated successfully");
-      await fetchRoles({ page: 0, size: 10 });
+      const { permissions, ...details } = data;
+      await updateRole({ id, body: details }).unwrap();
+      if (permissions) await setPermissions({ id, permissions }).unwrap();
+      toast.success(t("pages.roles.toast.updated"));
       return true;
     } catch (error) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ||
-        "Failed to update role";
-      toast.error(message);
+      toast.error(apiErrorMessage(error, t("pages.roles.toast.updateError")));
       return false;
     }
   };
 
-  return { updateRole: handleUpdateRole, isUpdating };
+  return {
+    updateRole: handleUpdateRole,
+    isUpdating: isUpdatingDetails || isUpdatingPermissions,
+  };
 };
 
 export const useDeleteRole = () => {
+  const { t } = useI18n();
   const [deleteRole, { isLoading: isDeleting }] = useDeleteRoleMutation();
-  const [fetchRoles] = useLazyFetchRolesQuery();
 
   const handleDeleteRole = async (id: string) => {
     try {
       await deleteRole(id).unwrap();
-      toast.success("Role deleted successfully");
-      await fetchRoles({ page: 0, size: 10 });
+      toast.success(t("pages.roles.toast.deleted"));
       return true;
     } catch (error) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ||
-        "Failed to delete role";
-      toast.error(message);
+      toast.error(apiErrorMessage(error, t("pages.roles.toast.deleteError")));
       return false;
     }
   };

@@ -1,10 +1,12 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
 import Button from "@/components/inputs/Button";
 import Table from "@/components/table/Table";
 import UserLayout from "@/containers/UserLayout";
 import { useUserColumns } from "@/hooks/users/columns.users";
 import { useFetchUsers } from "@/hooks/users/users.hooks";
-import AssignUserRole from "@/pages/users/AssignUserRole";
+import UserRolesModal from "@/pages/users/UserRolesModal";
 import { useAppSelector } from "@/state/hooks";
 import { useEffect } from "react";
 
@@ -13,6 +15,7 @@ import { useI18n } from '@/i18n/i18n';
 
 const UsersPage = () => {
   const { t } = useI18n();
+  const can = useCan();
   // STATE
   const { usersList, assignUserRoleModal } = useAppSelector(
     (state) => state.user,
@@ -44,9 +47,11 @@ const UsersPage = () => {
         title={t('nav.users')}
         description={t('pages.users.description')}
         action={
-          <Button primary icon={LuMail} route="/users/invitations/create">
-            {t('pages.users.invite')}
-          </Button>
+          can(PERMISSIONS.CREATE_INVITATION) ? (
+            <Button primary icon={LuMail} route="/users/invitations/create">
+              {t('pages.users.invite')}
+            </Button>
+          ) : undefined
         }
       />
       <div className="flex w-full flex-col gap-4">
@@ -64,7 +69,7 @@ const UsersPage = () => {
           noDataMessage={t('pages.users.empty')}
         />
       </div>
-      <AssignUserRole />
+      <UserRolesModal />
     </UserLayout>
   );
 };

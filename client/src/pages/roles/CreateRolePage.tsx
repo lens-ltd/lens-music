@@ -2,7 +2,7 @@ import PageHeader from "@/components/layout/PageHeader";
 import UserLayout from "@/containers/UserLayout";
 import { useCreateRole } from "@/hooks/roles/roleMutations.hooks";
 import { useI18n } from "@/i18n/i18n";
-import RoleForm from "@/pages/roles/RoleForm";
+import RoleForm, { RoleFormValues } from "@/pages/roles/RoleForm";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -11,9 +11,10 @@ const CreateRolePage = () => {
   const navigate = useNavigate();
   const { createRole, isCreating } = useCreateRole();
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<RoleFormValues>({
     name: "",
     description: "",
+    permissions: [],
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -23,13 +24,14 @@ const CreateRolePage = () => {
       return;
     }
 
-    const success = await createRole({
+    const id = await createRole({
       name: formData.name.trim(),
       description: formData.description.trim() || undefined,
+      permissions: formData.permissions,
     });
 
-    if (success) {
-      navigate("/roles");
+    if (id) {
+      navigate(`/roles/${id}`);
     }
   };
 
@@ -48,8 +50,6 @@ const CreateRolePage = () => {
         values={formData}
         onChange={setFormData}
         onSubmit={handleSubmit}
-        permissions={[]}
-        permissionsNote={t("pages.roles.permissions.createNote")}
         submitLabel={t("pages.roles.create")}
         cancelRoute="/roles"
         isSubmitting={isCreating}

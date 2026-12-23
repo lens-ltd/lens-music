@@ -31,4 +31,8 @@ export class UserInvitation extends AbstractEntity {
 
   @Column({ name: 'completed_at', type: 'timestamp', nullable: true })
   completedAt!: Date | null;
+
+  /** Roles the person gets when they complete the invitation; empty means the sign-up default. */
+  @Column({ name: 'role_ids', type: 'uuid', array: true, default: () => "'{}'" })
+  roleIds!: string[];
 }
