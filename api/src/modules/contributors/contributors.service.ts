@@ -1,4 +1,5 @@
 import { activeWorkspaceId, canInWorkspace } from "../../common/workspace-scope";
+import { PersonRef, personRef } from "../../common/person-ref";
 import { PERMISSIONS } from "../../constants/permission.constants";
 import {
   BadRequestException,
@@ -32,8 +33,24 @@ import { ContributorAccessService } from "./contributor-access.service";
 import { CatalogUsageService } from "../catalog-access/catalog-usage.service";
 import { AuthUser } from "../../common/decorators/current-user.decorator";
 
+/** Who manages a contributor; read by the staff who choose them. */
+export interface ShownManager {
+  id: UUID;
+  contributorId: UUID;
+  userId: UUID;
+  createdAt: Date;
+  user: PersonRef | null;
+}
+
+const shownManager = (manager: ContributorManager): ShownManager => ({
+  id: manager.id,
+  contributorId: manager.contributorId,
+  userId: manager.userId,
+  createdAt: manager.createdAt,
+  user: personRef(manager.user, { withEmail: true }),
+});
+
 export type ContributorDetailsResponse = Contributor & {
-  managers?: ContributorManager[];
   currentUserIsManager?: boolean;
   currentUserCanManage?: boolean;
 };
@@ -204,7 +221,6 @@ export class ContributorService {
       relations: {
         parentMemberships: true,
         childMemberships: true,
-        managers: { user: true },
       },
     });
     if (!contributor) {
@@ -236,7 +252,7 @@ export class ContributorService {
     });
   }
 
-  async listManagers(contributorId: UUID): Promise<ContributorManager[]> {
+  async listManagers(contributorId: UUID): Promise<ShownManager[]> {
     const contributor = await this.contributorRepository.findOne({
       where: { id: contributorId },
       select: ["id"],
@@ -245,19 +261,20 @@ export class ContributorService {
       throw new NotFoundException("Contributor not found");
     }
 
-    return this.managerRepository.find({
+    const managers = await this.managerRepository.find({
       where: { contributorId },
       relations: { user: true },
       order: { createdAt: "DESC" },
       take: MAX_PAGE_SIZE,
     });
+    return managers.map(shownManager);
   }
 
   async assignManager(
     contributorId: UUID,
     userId: UUID,
     assignedById: UUID,
-  ): Promise<ContributorManager> {
+  ): Promise<ShownManager> {
     const contributor = await this.contributorRepository.findOne({
       where: { id: contributorId },
       select: ["id"],
@@ -291,10 +308,7 @@ export class ContributorService {
       }),
     );
 
-    return this.managerRepository.findOneOrFail({
-      where: { id: saved.id },
-      relations: { user: true },
-    });
+    return shownManager({ ...saved, user });
   }
 
   async unassignManager(

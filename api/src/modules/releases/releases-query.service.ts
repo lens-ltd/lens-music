@@ -9,6 +9,7 @@ import { ReleaseStatus } from '../../constants/release.constants';
 import { ContributorRole } from '../../constants/contributor.constants';
 import { ReleaseContributor } from '../../entities/release-contributor.entity';
 import { HAS_PRIMARY_ARTIST } from './primary-artist-filter';
+import { PersonRef, withCreator } from '../../common/person-ref';
 
 @Injectable()
 export class ReleaseQueryService {
@@ -87,7 +88,7 @@ export class ReleaseQueryService {
     return getPagingData({
       data: [
         rows.map((row) => ({
-          ...row,
+          ...withCreator(row),
           mainArtist: mainArtists.get(row.id) ?? null,
         })),
         count,
@@ -144,7 +145,7 @@ export class ReleaseQueryService {
     });
 
     const [rows, count] = releases;
-    return getPagingData({ data: [await this.review.annotateQueue(rows), count], size, page });
+    return getPagingData({ data: [(await this.review.annotateQueue(rows)).map((row) => withCreator(row, { withEmail: true })), count], size, page });
   }
 
   /**
@@ -153,8 +154,10 @@ export class ReleaseQueryService {
    */
   async getReleaseById(
     id: UUID,
+    options: { withEmail?: boolean } = {},
   ): Promise<
-    | (Release & {
+    | (Omit<Release, 'createdBy'> & {
+        createdBy: PersonRef | null;
         mainArtist: string | null;
         mainArtists: { contributorId: UUID; name: string }[];
       })
@@ -184,7 +187,7 @@ export class ReleaseQueryService {
       contributorId: artist.contributorId,
       name: artist.contributor?.displayName || artist.contributor?.name || '',
     }));
-    return Object.assign(release, {
+    return Object.assign(withCreator(release, options), {
       mainArtists,
       mainArtist: mainArtists[0]?.name ?? null,
     });

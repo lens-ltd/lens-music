@@ -28,6 +28,7 @@ import {
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "../../common/guards/permissions.guard";
 import { Permissions } from "../../common/decorators/permissions.decorator";
+import { withCreator } from "../../common/person-ref";
 import { PERMISSIONS } from "../../constants/permission.constants";
 import {
   CreateDraftReleaseDto,
@@ -228,7 +229,7 @@ export class ReleasesController {
     @CurrentUser() user: AuthUser,
   ) {
     const release = await this.releaseService.approveRelease(id, user, dto.checklist);
-    return { message: "Release approved successfully", data: release };
+    return { message: "Release approved successfully", data: withCreator(release, { withEmail: true }) };
   }
   @Post(":id/reject")
   @HttpCode(HttpStatus.OK)
@@ -240,7 +241,7 @@ export class ReleasesController {
     @CurrentUser() user: AuthUser,
   ) {
     const release = await this.releaseService.rejectRelease(id, dto, user);
-    return { message: "Release rejected successfully", data: release };
+    return { message: "Release rejected successfully", data: withCreator(release, { withEmail: true }) };
   }
   @Get()
   @Permissions(PERMISSIONS.READ_RELEASE)
@@ -268,7 +269,9 @@ export class ReleasesController {
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(id, user);
-    const release = await this.releaseQueryService.getReleaseById(id);
+    const release = await this.releaseQueryService.getReleaseById(id, {
+      withEmail: [PERMISSIONS.REVIEW_RELEASE, PERMISSIONS.READ_USER].some((name) => user.permissions?.includes(name)),
+    });
     if (!release) {
       throw new NotFoundException("Release not found");
     }

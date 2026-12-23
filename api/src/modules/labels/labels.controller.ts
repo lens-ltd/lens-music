@@ -24,6 +24,7 @@ import { UpdateLabelDto } from './dto/update-label.dto';
 import { activeWorkspaceId } from '../../common/workspace-scope';
 import { UUID } from '../../types/common.types';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
+import { withCreator } from '../../common/person-ref';
 import { SearchQueryDto } from '../../common/dto/pagination-query.dto';
 
 @Controller('labels')
@@ -92,6 +93,6 @@ export class LabelsController {
     await this.catalogAccess.assertCanReadLabel(id, user);
     const label = await this.labelService.getLabelById(id);
     if (!label) throw new NotFoundException('Label not found');
-    return { message: 'Label found successfully', data: label };
+    return { message: 'Label found successfully', data: withCreator(label) };
   }
 }

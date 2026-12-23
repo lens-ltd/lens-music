@@ -339,6 +339,7 @@ describe('Access matrix (e2e)', () => {
   let workspaces: { mine: string; strangers: string };
   /** Somebody to change, who calls nothing themselves. */
   let member: string;
+  const details = new Map<string, string[]>();
   let count = 0;
 
   const http = () => request(app.getHttpServer());
@@ -355,6 +356,17 @@ describe('Access matrix (e2e)', () => {
     if (options.workspace) pending.set('X-Workspace-Id', options.workspace);
     return options.body ? pending.send(options.body) : pending;
   };
+
+  /** Private details of other accounts in an answer. The accounts pages are where staff read them. */
+  const othersDetails = (route: string, caller: Caller, text: string): string[] =>
+    caller === 'staff' && /^\w+ users/.test(route)
+      ? []
+      : [
+          ...[...details].flatMap(([id, values]) => (id === people[caller].id ? [] : values.filter((value) => text.includes(value)))),
+          ...['"password"', '"mustChangePassword"', '"emailVerifiedAt"', '"mfaDueAt"', '"tokenHash"', '"token"'].filter(
+            (key) => !/^\w+ auth\/me/.test(route) && text.includes(key),
+          ),
+        ];
 
   /** A full set of records belonging to one artist, made the way the site makes them. */
   const build = async (who: { id: string; token: string }, workspace: string): Promise<World> => {
@@ -453,6 +465,11 @@ describe('Access matrix (e2e)', () => {
     for (const [email, role] of [['matrix-editor@example.com', 'EDITOR'], ['matrix-viewer@example.com', 'VIEWER']]) {
       await call('POST workspaces/:id/members', [shared.body.data.id], { token: people.owner.token, body: { email, role } }).expect(201);
     }
+    // Recognisable details, to find any account that is sent along whole.
+    for (const [index, { id }] of [...Object.values(people), { id: member }].entries()) {
+      details.set(id, [`+25078800000${index}`, `197${index}-02-03`]);
+      await sql(`UPDATE "user" SET "phone_number" = $2, "date_of_birth" = $3, "gender" = 'F' WHERE "id" = $1`, [id, ...(details.get(id) as string[])]);
+    }
     const own = await call('GET workspaces', [], { token: people.stranger.token }).expect(200);
     workspaces = { mine: shared.body.data.id, strangers: own.body.data[0].id };
 
@@ -491,10 +508,12 @@ describe('Access matrix (e2e)', () => {
   });
   afterAll(async () => {
     // Other files share this database, and some of them count what is in it.
-    await sql(`DELETE FROM "releases" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
-    await sql(`DELETE FROM "contributors" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
-    await sql(`DELETE FROM "user_invitations" WHERE "email" LIKE 'matrix-%'`);
-    await sql(`DELETE FROM "genres" WHERE "name" LIKE 'Genre %'`);
+    if (workspaces) {
+      await sql(`DELETE FROM "releases" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
+      await sql(`DELETE FROM "contributors" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
+      await sql(`DELETE FROM "user_invitations" WHERE "email" LIKE 'matrix-%'`);
+      await sql(`DELETE FROM "genres" WHERE "name" LIKE 'Genre %'`);
+    }
     await app?.close();
   });
 
@@ -535,10 +554,11 @@ describe('Access matrix (e2e)', () => {
 
       for (const caller of CALLERS.filter(isIn)) {
         const workspace = caller === 'staff' || caller === 'stranger' ? undefined : workspaces.mine;
-        const { status, body } = await send(world, caller, workspace);
+        const { status, body, text } = await send(world, caller, workspace);
         const [other, , words] = item.butAnswers ?? [];
         const gotIn = status < 300 || (status === other && (!words || words.test(body.message)));
         expect({ caller, status, gotIn, message: gotIn || body.message }).toEqual({ caller, status, gotIn: true, message: true });
+        expect({ caller, details: othersDetails(item.route, caller, text ?? '') }).toEqual({ caller, details: [] });
         if (item.spends || item.given) {
           world = await buildMine();
           if (item.given) await sql(item.given(world));
@@ -593,12 +613,28 @@ describe('Access matrix (e2e)', () => {
       await sql(`UPDATE "related_releases" SET "related_release_id" = $1 WHERE "id" = $2`, [mine.otherRelease, mine.relatedRelease]);
     });
 
+    it.each(['owner', 'staff'] as const)('sends no private details of another account in any list: %s', async (caller) => {
+      const lists = registered.map(({ route }) => route).filter((route) => route.startsWith('GET ') && !route.includes(':'));
+      const found: string[] = [];
+      for (const route of lists) {
+        for (const query of ['', `releaseId=${theirs.release}`, `trackId=${theirs.track}`]) {
+          const { status, text } = await call(`${route}?${query}`, [], {
+            token: people[caller].token, workspace: caller === 'owner' ? workspaces.mine : undefined,
+          });
+          const seen = othersDetails(route, caller, text);
+          if (status < 300 && seen.length > 0) found.push(`${route}: ${seen.join(' ')}`);
+        }
+      }
+      expect([...new Set(found)]).toEqual([]);
+    });
+
     it('shows none of them in any list', async () => {
       const lists = registered.map(({ route }) => route).filter((route) => route.startsWith('GET ') && !route.includes(':'));
       expect(lists.length).toBeGreaterThan(20);
       for (const route of lists) {
         const { status, text } = await call(`${route}?size=100`, [], { token: people.stranger.token });
         expect({ route, isError: status >= 500 }).toEqual({ route, isError: false });
+        expect({ route, details: othersDetails(route, 'stranger', text) }).toEqual({ route, details: [] });
         expect({ route, found: theirIds().filter((id) => status < 300 && text.includes(id)) }).toEqual({ route, found: [] });
       }
     });

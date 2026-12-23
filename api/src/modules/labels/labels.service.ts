@@ -6,6 +6,7 @@ import { escapeLike, getPagination, getPagingData, Pagination } from '../../help
 import { UserService } from '../users/users.service';
 import { CatalogUsageService } from '../catalog-access/catalog-usage.service';
 import { UUID } from '../../types/common.types';
+import { withCreator } from '../../common/person-ref';
 
 @Injectable()
 export class LabelService {
@@ -75,7 +76,8 @@ export class LabelService {
       take,
       skip,
     });
-    return getPagingData({ data: labels, size, page });
+    const [rows, count] = labels;
+    return getPagingData({ data: [rows.map((row) => withCreator(row)), count], size, page });
   }
 
   // GET LABEL BY ID
