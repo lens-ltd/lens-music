@@ -254,4 +254,31 @@ describe('Delivery (e2e)', () => {
     ]);
     expect(steps[0].actor).not.toBeNull();
   });
+
+  it('adds a partner in test mode and only ever takes the name of a credential', async () => {
+    const partner = { slug: 'north-stores', name: 'North Stores', kind: 'DDEX_SFTP' };
+    const add = (token: string, extra: object = {}) =>
+      http().post('/api/delivery-partners').set(as(token)).send({ ...partner, ...extra });
+
+    await add(artistToken).expect(403);
+    // Neither a key nor another secret of the API can be named.
+    for (const secretRef of ['-----BEGIN KEY-----', 'JWT_SECRET', 'partner_key', 'PARTNER_']) {
+      await add(adminToken, { secretRef }).expect(400);
+    }
+    const created = await add(adminToken, { secretRef: 'PARTNER_NORTH_KEY' }).expect(201);
+    await add(adminToken).expect(409);
+
+    const find = async () =>
+      (await http().get('/api/delivery-partners').set(as(adminToken)).expect(200)).body.data.find(
+        (item: { slug: string }) => item.slug === partner.slug,
+      );
+    expect(await find()).toEqual(
+      expect.objectContaining({ secretRef: 'PARTNER_NORTH_KEY', isSandbox: true, stores: [] }),
+    );
+
+    const url = `/api/delivery-partners/${created.body.data.id}`;
+    await http().patch(url).set(as(adminToken)).send({ secretRef: 'DB_PASSWORD' }).expect(400);
+    await http().patch(url).set(as(adminToken)).send({ secretRef: '' }).expect(200);
+    expect((await find()).secretRef).toBeNull();
+  });
 });
