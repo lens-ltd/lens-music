@@ -114,6 +114,14 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
             );
         }, [options, search, onSearchChange]);
 
+        // The search field is ours, so cmdk is not told when a search removes
+        // the highlighted option. Fall back to the first match, or Enter
+        // would do nothing.
+        const [highlighted, setHighlighted] = useState('');
+        const activeOption = visibleOptions.some(({ label: name }) => name === highlighted)
+            ? highlighted
+            : (visibleOptions.find((option) => !option.disabled)?.label ?? '');
+
         const updateSearch = (nextSearch: string) => {
             setSearch(nextSearch);
             onSearchChange?.(nextSearch);
@@ -199,7 +207,13 @@ const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                             event.preventDefault();
                         }}
                     >
-                        <Command ref={ref} className="w-full" shouldFilter={false}>
+                        <Command
+                            ref={ref}
+                            className="w-full"
+                            shouldFilter={false}
+                            value={activeOption}
+                            onValueChange={setHighlighted}
+                        >
                             {/* Plain controlled input: search state never
                                 depends on cmdk store behavior, so typing and
                                 filtering work identically on pages and in
