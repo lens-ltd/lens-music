@@ -469,51 +469,6 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
-      updateReleaseOverview: builder.mutation({
-        query: ({
-          id,
-          body,
-        }: {
-          id: string;
-          body: Record<string, unknown>;
-        }) => ({
-          url: `/releases/${id}/overview`,
-          method: "PATCH",
-          body,
-        }),
-      }),
-
-      updateReleaseTerritories: builder.mutation({
-        query: ({
-          id,
-          territories,
-        }: {
-          id: string;
-          territories: string[];
-        }) => ({
-          url: `/releases/${id}/territories`,
-          method: 'PATCH',
-          body: { territories },
-        }),
-      }),
-
-      upsertReleaseGenre: builder.mutation({
-        query: ({ id, genreId, type }: { id: string; genreId: string; type: string }) => ({
-          url: `/releases/${id}/genres`,
-          method: 'POST',
-          body: { genreId, type },
-        }),
-      }),
-
-      deleteReleaseGenre: builder.mutation({
-        query: ({ id, type }: { id: string; type: string }) => ({
-          url: `/releases/${id}/genres`,
-          method: 'DELETE',
-          params: { type },
-        }),
-      }),
-
-
       createContributor: builder.mutation({
         query: (body: CreateContributorPayload) => ({
           url: "/contributors",
@@ -1220,10 +1175,6 @@ export const {
   useCreateTracksBulkMutation,
   useDeleteReleaseMutation,
   useUploadReleaseCoverArtMutation,
-  useUpdateReleaseOverviewMutation,
-  useUpdateReleaseTerritoriesMutation,
-  useUpsertReleaseGenreMutation,
-  useDeleteReleaseGenreMutation,
   useCreateContributorMutation,
   useUpdateContributorMutation,
   useDeleteContributorMutation,

@@ -6,7 +6,6 @@ import logger from '../utils/logger';
 import { seedPermissions } from './permission.seeds';
 import { seedUsers } from './user.seeds';
 import { seedRoles } from './role.seeds';
-import { seedStaticReleaseNavigation } from './static-release-navigation.seeds';
 import { seedStores } from './store.seeds';
 import { seedGenres } from './genre.seeds';
 import { seedDeliveryRoutes } from './delivery.seeds';
@@ -16,7 +15,6 @@ const seeds = [
   seedPermissions,
   seedUsers,
   seedRoles,
-  seedStaticReleaseNavigation,
   seedStores,
   // After stores: every active store gets a route.
   seedDeliveryRoutes,

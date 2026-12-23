@@ -36,14 +36,10 @@ import {
   SaveReleaseDto,
   SubmitReleaseDto,
 } from "./dto/save-release.dto";
-import { UpdateReleaseOverviewDto } from "./dto/update-release-overview.dto";
-import { UpdateReleaseTerritoriesDto } from "./dto/update-release-territories.dto";
 import { RejectReleaseDto } from "./dto/reject-release.dto";
 import { ListReleasesQueryDto, ReviewQueueQueryDto } from "./dto/list-releases-query.dto";
 import { ReleaseService } from "./releases.service";
 import { ReleaseQueryService } from "./releases-query.service";
-import { UpsertReleaseGenreDto } from "./dto/upsert-release-genre.dto";
-import { ReleaseGenreType } from "../../constants/release.constants";
 import { CatalogAccessService } from "../catalog-access/catalog-access.service";
 import { Audited } from "../audit/audited.decorator";
 @Controller("releases")
@@ -65,29 +61,6 @@ export class ReleasesController {
     const release = await this.releaseService.createRelease(dto, user);
     return { message: "Release created successfully", data: release };
   }
-  @Patch(":id/overview")
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
-  async updateReleaseOverview(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateReleaseOverviewDto,
-    @CurrentUser() user: AuthUser,
-  ) {
-    const release = await this.releaseService.updateOverview(id, dto, user);
-    return { message: "Release overview updated successfully", data: release };
-  }
-  @Patch(":id/territories")
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
-  async updateReleaseTerritories(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateReleaseTerritoriesDto,
-    @CurrentUser() user: AuthUser,
-  ) {
-    const release = await this.releaseService.updateTerritories(id, dto, user);
-    return {
-      message: "Release territories updated successfully",
-      data: release,
-    };
-  }
   @Post(":id/cover-art")
   @RateLimit("upload")
   @LongRunning()
@@ -105,36 +78,6 @@ export class ReleasesController {
       message: "Release cover art uploaded successfully",
       data: release,
     };
-  }
-  @Post(":id/genres")
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
-  async upsertReleaseGenre(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpsertReleaseGenreDto,
-    @CurrentUser() user: AuthUser,
-  ) {
-    const releaseGenre = await this.releaseService.upsertReleaseGenre(id, dto, user);
-    return { message: "Release genre saved successfully", data: releaseGenre };
-  }
-  @Get(":id/genres")
-  @Permissions(PERMISSIONS.READ_RELEASE)
-  async getReleaseGenres(
-    @Param("id", ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthUser,
-  ) {
-    const releaseGenres = await this.releaseService.getReleaseGenres(id, user);
-    return { message: "Release genres fetched successfully", data: releaseGenres };
-  }
-  @Delete(":id/genres")
-  @HttpCode(HttpStatus.OK)
-  @Permissions(PERMISSIONS.UPDATE_RELEASE)
-  async deleteReleaseGenre(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Query("type") type: ReleaseGenreType,
-    @CurrentUser() user: AuthUser,
-  ) {
-    await this.releaseService.deleteReleaseGenreByType(id, type, user);
-    return { message: "Release genre removed successfully" };
   }
   @Get(":id/readiness")
   @Permissions(PERMISSIONS.READ_RELEASE)

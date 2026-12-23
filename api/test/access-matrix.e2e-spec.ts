@@ -57,8 +57,8 @@ type World = Record<
   | 'workspace' | 'member' | 'workspaceInvitation' | 'user' | 'session' | 'invitation' | 'invitationRequest' | 'role'
   | 'release' | 'otherRelease' | 'track' | 'audio' | 'lyrics' | 'contributor' | 'otherContributor' | 'membership'
   | 'manager' | 'managedContributor' | 'verification' | 'verificationFile' | 'label' | 'deal' | 'territoryDetail' | 'relatedRelease'
-  | 'releaseContributor' | 'trackContributor' | 'rightsController' | 'releaseStore' | 'releaseLabel' | 'flow'
-  | 'delivery' | 'partner' | 'report' | 'posting' | 'splitShare' | 'payout' | 'store' | 'genre' | 'step',
+  | 'releaseContributor' | 'trackContributor' | 'rightsController' | 'releaseStore' | 'releaseLabel'
+  | 'delivery' | 'partner' | 'report' | 'posting' | 'splitShare' | 'payout' | 'store' | 'genre',
   string
 >;
 type Key = keyof World;
@@ -87,20 +87,7 @@ const ROWS: Row[] = [
   // Releases
   row('GET releases/:id', ['release'], 'READ'),
   row('PATCH releases/:id', ['release'], 'EDIT', { body: () => ({ title: 'New' }) }),
-  row('PATCH releases/:id/overview', ['release'], 'EDIT', {
-    body: () => ({
-      title: 'New', type: 'SINGLE', productionYear: 2026, originalReleaseDate: '2027-01-01', digitalReleaseDate: '2027-01-01',
-      cLine: { year: 2026, owner: 'Me' }, pLine: { year: 2026, owner: 'Me' }, parentalAdvisory: 'NOT_EXPLICIT', primaryLanguage: 'en',
-    }),
-  }),
-  row('PATCH releases/:id/territories', ['release'], 'EDIT', { body: () => ({ territories: ['RW'] }) }),
   row('POST releases/:id/cover-art', ['release'], 'EDIT', { butAnswers: [400, 'no file was sent'] }),
-  row('POST releases/:id/genres', ['release'], 'EDIT', { body: (w) => ({ genreId: w.genre, type: 'PRIMARY' }) }),
-  row('GET releases/:id/genres', ['release'], 'READ'),
-  row('DELETE releases/:id/genres', ['release'], 'EDIT', {
-    query: 'type=PRIMARY',
-    given: (w) => `INSERT INTO "release_genres" ("release_id", "genre_id", "type") VALUES ('${w.release}', '${w.genre}', 'PRIMARY') ON CONFLICT DO NOTHING`,
-  }),
   row('GET releases/:id/readiness', ['release'], 'READ'),
   row('POST releases/:id/validate', ['release'], 'EDIT'),
   row('POST releases/:id/submit', ['release'], 'EDIT', { body: () => ({ rightsConfirmed: true }), butAnswers: INCOMPLETE }),
@@ -177,7 +164,6 @@ const ROWS: Row[] = [
   row('POST releases/:releaseId/related-releases', ['release'], 'EDIT', { body: () => ({ relationType: 'REPLACES', externalId: 'X2' }) }),
   row('PATCH releases/:releaseId/related-releases/:id', ['release', 'relatedRelease'], 'EDIT', { body: () => ({ relationType: 'IS_REMASTER_OF' }) }),
   row('DELETE releases/:releaseId/related-releases/:id', ['release', 'relatedRelease'], 'EDIT', { spends: true }),
-  row('PATCH release-navigation-flows/:id/complete', ['flow'], 'EDIT', { body: () => ({ isCompleted: true }) }),
   // Contributors
   row('GET contributors/:id', ['contributor'], 'READ'),
   row('PATCH contributors/:id', ['contributor'], 'EDIT', { body: () => ({ country: 'KE' }) }),
@@ -293,7 +279,6 @@ const FOREIGN_IDS: ForeignId[] = [
   { field: 'PATCH releases/:releaseId/related-releases/:id relatedReleaseId', ids: ['release', 'relatedRelease'], body: (_, theirs) => ({ relatedReleaseId: theirs.release }) },
   { field: 'PATCH workspaces/:id defaultLabelId', ids: ['workspace'], body: (_, theirs) => ({ defaultLabelId: theirs.label }) },
   { field: 'POST lyrics trackId', body: (_, theirs) => ({ trackId: theirs.track, content: [{ time: 1, text: 'La' }] }) },
-  { field: 'POST release-navigation-flows releaseId', body: (mine, theirs) => ({ releaseId: theirs.release, staticReleaseNavigationId: mine.step }) },
   { field: 'POST contributors parentContributorId', body: (_, theirs) => ({ displayName: 'Mine', type: 'INDIVIDUAL', parentContributorId: theirs.contributor }) },
   { field: 'POST contributor-memberships parentContributorId', body: (mine, theirs) => ({ parentContributorId: theirs.contributor, memberContributorId: mine.contributor }) },
   { field: 'POST contributor-memberships memberContributorId', body: (mine, theirs) => ({ parentContributorId: mine.contributor, memberContributorId: theirs.contributor }) },
@@ -321,7 +306,6 @@ const FOREIGN_IDS: ForeignId[] = [
   { field: 'GET releases ?artistId', query: (theirs) => `artistId=${theirs.contributor}` },
   { field: 'GET lyrics ?trackId', query: (theirs) => `trackId=${theirs.track}` },
   { field: 'GET tracks ?releaseId', query: (theirs) => `releaseId=${theirs.release}` },
-  { field: 'GET release-navigation-flows ?releaseId', query: (theirs) => `releaseId=${theirs.release}` },
   { field: 'GET contributor-memberships ?parentContributorId', query: (theirs) => `parentContributorId=${theirs.contributor}` },
   { field: 'GET contributor-memberships ?memberContributorId', query: (theirs) => `memberContributorId=${theirs.otherContributor}` },
   { field: 'GET dashboard/summary ?artistId', query: (theirs) => `artistId=${theirs.contributor}` },
@@ -335,10 +319,8 @@ const NOT_OWNED: Record<string, string> = {
   'PATCH releases/:id primaryGenreId': PUBLIC_LIST,
   'PATCH releases/:id secondaryGenreId': PUBLIC_LIST,
   'PATCH releases/:id storeIds': PUBLIC_LIST,
-  'POST releases/:id/genres genreId': PUBLIC_LIST,
   'POST releases/:id/stores storeIds': PUBLIC_LIST,
   'GET genres ?parentId': PUBLIC_LIST,
-  'POST release-navigation-flows staticReleaseNavigationId': PUBLIC_LIST,
   'POST tracks/:id/audio/register publicId': 'the name of a stored file; `upload-limits` tests that only one we signed for is taken',
   'POST releases/:id/workspace workspaceId': STAFF_ONLY,
   'POST releases/:releaseId/deals storeId': STAFF_ONLY,
@@ -431,10 +413,6 @@ describe('Access matrix (e2e)', () => {
     const [store, spareStore] = await sql(`SELECT "id" FROM "stores" ORDER BY "sort_order" LIMIT 2`);
     const verification = await one(`INSERT INTO "contributor_verification_requests" ("contributor_id", "requested_by_id") VALUES ($1, $2) RETURNING "id"`, [askingContributor.id, who.id]);
     const partner = await one(`SELECT "id" FROM "delivery_partners" LIMIT 1`);
-    const step = await one(
-      `INSERT INTO "static_release_navigation" ("step_name", "step_order", "tab_name", "tab_order") VALUES ($1, 1, $1, 1) RETURNING "id"`,
-      [`Step ${n}`],
-    );
     await sql(`DELETE FROM "release_stores" WHERE "release_id" = $1`, [release.id]);
 
     const report = await one(
@@ -458,7 +436,7 @@ describe('Access matrix (e2e)', () => {
         [sheet, who.id],
       ),
       posting: await one(`INSERT INTO "ledger_transactions" ("kind", "report_file_id") VALUES ('SALES', $1) RETURNING "id"`, [report]),
-      workspace, member, user: who.id, store: spareStore.id, partner, step,
+      workspace, member, user: who.id, store: spareStore.id, partner,
       release: release.id, otherRelease: otherRelease.id, track: track.id,
       contributor: contributor.id, otherContributor: otherContributor.id, managedContributor: managedContributor.id,
       label: secondLabel.id,
@@ -499,7 +477,6 @@ describe('Access matrix (e2e)', () => {
       rightsController: (await make('POST tracks/:trackId/rights-controllers', [track.id], { controllerName: 'Me', rightType: 'MAKING_AVAILABLE_RIGHT', territories: ['RW'] })).id,
       releaseStore: await one(`INSERT INTO "release_stores" ("release_id", "store_id") VALUES ($1, $2) RETURNING "id"`, [release.id, store.id]),
       releaseLabel: (await make('POST releases/:releaseId/labels', [release.id], { labelId: label.id, type: 'PRIMARY' })).id,
-      flow: await one(`INSERT INTO "release_navigation_flows" ("release_id", "static_release_navigation_id") VALUES ($1, $2) RETURNING "id"`, [release.id, step]),
       delivery: await one(
         `INSERT INTO "deliveries" ("release_id", "partner_id", "type", "status", "idempotency_key", "store_ids")
          VALUES ($1, $2, 'INSERT', 'FAILED', md5($3) || md5($3), ARRAY[$4]::uuid[]) RETURNING "id"`,
@@ -638,7 +615,7 @@ describe('Access matrix (e2e)', () => {
     const theirIds = () =>
       (['release', 'otherRelease', 'track', 'audio', 'lyrics', 'contributor', 'otherContributor', 'managedContributor', 'membership',
         'label', 'deal', 'territoryDetail', 'relatedRelease', 'releaseContributor', 'trackContributor', 'rightsController',
-        'releaseStore', 'releaseLabel', 'flow', 'delivery', 'workspace', 'workspaceInvitation'] as Key[]).map((key) => theirs[key]);
+        'releaseStore', 'releaseLabel', 'delivery', 'workspace', 'workspaceInvitation'] as Key[]).map((key) => theirs[key]);
 
     beforeAll(async () => {
       theirs = await buildMine();

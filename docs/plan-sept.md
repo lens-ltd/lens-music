@@ -832,7 +832,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | WIZ-35 | Music step | 2 | done (#20); tracks reorder with up and down buttons, not drag |
 | WIZ-36 | Details step | 2 | done (#20) |
 | WIZ-37 | Review step, rights confirmation, confirmation page | 2 | done (#20) |
-| WIZ-38 | Remove the old wizard | 2 | done (#20); the `release_navigation_flows` table and its API stay until a later migration |
+| WIZ-38 | Remove the old wizard | 2 | done (#20) |
 | DLV-8 | Delivery entities and migrations | 3 | done (#21) |
 | DLV-9 | `DeliveryService` and status rules (replaces DLV-1, DLV-3) | 3 | done (#21); webhooks, polling and acknowledgement files come with their adapters |
 | DLV-10 | Package builder and manual adapter (replaces DLV-2) | 3 | done (#21); packages are kept on the API's disk, private object storage and the 90-day cleanup are open |
@@ -906,6 +906,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | CAT-3 | A page with every track across releases, searchable by title, release or ISRC | 1 | done |
 | CAT-4 | Search boxes on releases, contributors, users and labels, and records in the ⌘K palette | 1 | done |
 | WIZ-36b | Titles by country in More options; Enter chooses the first match in pickers | 1 | done |
+| WIZ-38b | Old overview, territories and genres endpoints and the navigation tables removed | 1 | done |
 
 ---
 

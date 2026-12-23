@@ -20,16 +20,13 @@ import { Release } from '../../entities/release.entity';
 import { EmailService } from '../email/email.service';
 import { RejectReleaseDto } from './dto/reject-release.dto';
 import { ReleaseContributor } from '../../entities/release-contributor.entity';
-import { ReleaseGenre } from '../../entities/release-genre.entity';
 import { ReleaseLabel } from '../../entities/release-label.entity';
-import { Genre } from '../../entities/genre.entity';
 import { Track } from '../../entities/track.entity';
 import { CreateReleaseDto } from './dto/create-release.dto';
 import { measureCover } from '../uploads/cover-image';
 import { UUID } from '../../types/common.types';
 import {
   generateCatalogNumber,
-  isValidGRid,
   isValidIso3166Alpha2,
   isValidIso639Language,
   isValidUpc,
@@ -50,9 +47,6 @@ import {
   ContributorRole,
   ContributorVerificationStatus,
 } from '../../constants/contributor.constants';
-import { UpdateReleaseOverviewDto } from './dto/update-release-overview.dto';
-import { UpdateReleaseTerritoriesDto } from './dto/update-release-territories.dto';
-import { UpsertReleaseGenreDto } from './dto/upsert-release-genre.dto';
 import { Deal } from '../../entities/deal.entity';
 import { TrackRightsController } from '../../entities/track-rights-controller.entity';
 import { RightType } from '../../constants/ddex.constants';
@@ -94,12 +88,8 @@ export class ReleaseService {
     private readonly releaseRepository: Repository<Release>,
     @InjectRepository(ReleaseContributor)
     private readonly releaseContributorRepository: Repository<ReleaseContributor>,
-    @InjectRepository(ReleaseGenre)
-    private readonly releaseGenreRepository: Repository<ReleaseGenre>,
     @InjectRepository(ReleaseLabel)
     private readonly releaseLabelRepository: Repository<ReleaseLabel>,
-    @InjectRepository(Genre)
-    private readonly genreRepository: Repository<Genre>,
     @InjectRepository(Deal)
     private readonly dealRepository: Repository<Deal>,
     @InjectRepository(TrackRightsController)
@@ -176,68 +166,6 @@ export class ReleaseService {
       leadTimeDays: this.defaults.leadTimeDays,
       earliestReleaseDate: earliestReleaseDate(new Date(), this.defaults.leadTimeDays),
     };
-  }
-
-  async updateOverview(
-    id: UUID,
-    dto: UpdateReleaseOverviewDto,
-    user: AuthUser,
-  ): Promise<Release> {
-    const release = await this.getAuthorizedRelease(id, user);
-    if (release.revisionOfId) throw new ConflictException('Open this change in the editor');
-
-    release.title = dto.title.trim();
-    release.type = dto.type;
-    release.titleVersion = dto.titleVersion?.trim() || undefined;
-    release.version = dto.version?.trim() || undefined;
-    release.upc = dto.upc?.trim() || undefined;
-    release.productionYear = dto.productionYear;
-    release.originalReleaseDate = dto.originalReleaseDate;
-    release.digitalReleaseDate = dto.digitalReleaseDate;
-    release.preorderDate = dto.preorderDate || undefined;
-    release.cLine = {
-      year: dto.cLine.year,
-      owner: dto.cLine.owner.trim(),
-    };
-    release.pLine = {
-      year: dto.pLine.year,
-      owner: dto.pLine.owner.trim(),
-    };
-    release.parentalAdvisory = dto.parentalAdvisory;
-    release.primaryLanguage = dto.primaryLanguage.trim();
-    release.metadataLanguage = dto.metadataLanguage?.trim() || undefined;
-    release.grid = dto.grid?.trim() || undefined;
-    release.description = dto.description?.trim() || undefined;
-    if (dto.keywords !== undefined) {
-      release.keywords = dto.keywords.map((k) => k.trim()).filter(Boolean);
-    }
-    release.marketingComment = dto.marketingComment?.trim() || undefined;
-    if (dto.grid !== undefined) {
-      const trimmed = dto.grid?.trim();
-      release.grid = trimmed || undefined;
-      if (release.grid && !isValidGRid(release.grid)) {
-        throw new BadRequestException(
-          'GRid format is invalid (must be 18 alphanumeric characters)',
-        );
-      }
-    }
-    this.resetValidatedReleaseToDraft(release);
-
-    return this.releaseRepository.save(release);
-  }
-
-
-  async updateTerritories(
-    id: UUID,
-    dto: UpdateReleaseTerritoriesDto,
-    user: AuthUser,
-  ): Promise<Release> {
-    const release = await this.getAuthorizedRelease(id, user);
-
-    release.territories = dto.territories;
-    this.resetValidatedReleaseToDraft(release);
-
-    return this.releaseRepository.save(release);
   }
 
   async uploadCoverArt(
@@ -587,78 +515,6 @@ export class ReleaseService {
     }
   }
 
-
-  async upsertReleaseGenre(
-    releaseId: UUID,
-    dto: UpsertReleaseGenreDto,
-    user: AuthUser,
-  ): Promise<ReleaseGenre> {
-    await this.getAuthorizedRelease(releaseId, user);
-
-    const genre = await this.genreRepository.findOne({ where: { id: dto.genreId } });
-    if (!genre) {
-      throw new NotFoundException('Genre not found');
-    }
-
-    const existingByType = await this.releaseGenreRepository.findOne({
-      where: { releaseId, type: dto.type },
-    });
-
-    if (existingByType) {
-      existingByType.genreId = dto.genreId;
-      existingByType.createdById = existingByType.createdById || user.id;
-      const updated = await this.releaseGenreRepository.save(existingByType);
-      await this.resetValidatedReleaseToDraftById(releaseId);
-      return this.releaseGenreRepository.findOneOrFail({
-        where: { id: updated.id },
-        relations: { genre: true },
-      });
-    }
-
-    const releaseGenre = this.releaseGenreRepository.create({
-      releaseId,
-      genreId: dto.genreId,
-      type: dto.type,
-      createdById: user.id,
-    });
-
-    const saved = await this.releaseGenreRepository.save(releaseGenre);
-    await this.resetValidatedReleaseToDraftById(releaseId);
-
-    return this.releaseGenreRepository.findOneOrFail({
-      where: { id: saved.id },
-      relations: { genre: true },
-    });
-  }
-
-  async getReleaseGenres(releaseId: UUID, user: AuthUser): Promise<ReleaseGenre[]> {
-    await this.catalogAccess.assertCanReadRelease(releaseId, user);
-    return this.releaseGenreRepository.find({
-      where: { releaseId },
-      relations: { genre: true },
-      order: { createdAt: 'ASC' },
-    });
-  }
-
-  async deleteReleaseGenreByType(
-    releaseId: UUID,
-    type: ReleaseGenreType,
-    user: AuthUser,
-  ): Promise<void> {
-    await this.getAuthorizedRelease(releaseId, user);
-
-    const existing = await this.releaseGenreRepository.findOne({
-      where: { releaseId, type },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('Release genre not found');
-    }
-
-    await this.releaseGenreRepository.delete(existing.id);
-    await this.resetValidatedReleaseToDraftById(releaseId);
-  }
-
   private async getAuthorizedRelease(id: UUID, user: AuthUser): Promise<Release> {
     return this.catalogAccess.assertCanWriteRelease(id, user);
   }
@@ -697,17 +553,6 @@ export class ReleaseService {
   private resetValidatedReleaseToDraft(release: Release): void {
     if (release.status === ReleaseStatus.VALIDATED) {
       transition(release, ReleaseStatus.DRAFT);
-    }
-  }
-
-  private async resetValidatedReleaseToDraftById(releaseId: UUID): Promise<void> {
-    const release = await this.releaseRepository.findOne({ where: { id: releaseId } });
-
-    if (release) {
-      this.resetValidatedReleaseToDraft(release);
-      if (release.status === ReleaseStatus.DRAFT) {
-        await this.releaseRepository.save(release);
-      }
     }
   }
 

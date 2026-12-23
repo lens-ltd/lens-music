@@ -12,12 +12,7 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 |---|---|---|---|---|---|
 | `GET releases/:id` | yes | yes | yes | – | yes |
 | `PATCH releases/:id` | yes | yes | – | – | yes |
-| `PATCH releases/:id/overview` | yes | yes | – | – | yes |
-| `PATCH releases/:id/territories` | yes | yes | – | – | yes |
 | `POST releases/:id/cover-art` | yes | yes | – | – | yes |
-| `POST releases/:id/genres` | yes | yes | – | – | yes |
-| `GET releases/:id/genres` | yes | yes | yes | – | yes |
-| `DELETE releases/:id/genres` | yes | yes | – | – | yes |
 | `GET releases/:id/readiness` | yes | yes | yes | – | yes |
 | `POST releases/:id/validate` | yes | yes | – | – | yes |
 | `POST releases/:id/submit` | yes | yes | – | – | yes |
@@ -72,7 +67,6 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 | `POST releases/:releaseId/related-releases` | yes | yes | – | – | yes |
 | `PATCH releases/:releaseId/related-releases/:id` | yes | yes | – | – | yes |
 | `DELETE releases/:releaseId/related-releases/:id` | yes | yes | – | – | yes |
-| `PATCH release-navigation-flows/:id/complete` | yes | yes | – | – | yes |
 | `GET contributors/:id` | yes | yes | yes | – | yes |
 | `PATCH contributors/:id` | yes | yes | – | – | yes |
 | `DELETE contributors/:id` | yes | yes | – | – | yes |
@@ -157,7 +151,6 @@ An artist who changes their own record cannot point it at one of these, and a li
 - `PATCH releases/:releaseId/related-releases/:id relatedReleaseId`
 - `PATCH workspaces/:id defaultLabelId`
 - `POST lyrics trackId`
-- `POST release-navigation-flows releaseId`
 - `POST contributors parentContributorId`
 - `POST contributor-memberships parentContributorId`
 - `POST contributor-memberships memberContributorId`
@@ -180,7 +173,6 @@ An artist who changes their own record cannot point it at one of these, and a li
 - `GET releases ?artistId`
 - `GET lyrics ?trackId`
 - `GET tracks ?releaseId`
-- `GET release-navigation-flows ?releaseId`
 - `GET contributor-memberships ?parentContributorId`
 - `GET contributor-memberships ?memberContributorId`
 - `GET dashboard/summary ?artistId`
@@ -194,10 +186,8 @@ An artist who changes their own record cannot point it at one of these, and a li
 | `PATCH releases/:id primaryGenreId` | the list is the same for everyone |
 | `PATCH releases/:id secondaryGenreId` | the list is the same for everyone |
 | `PATCH releases/:id storeIds` | the list is the same for everyone |
-| `POST releases/:id/genres genreId` | the list is the same for everyone |
 | `POST releases/:id/stores storeIds` | the list is the same for everyone |
 | `GET genres ?parentId` | the list is the same for everyone |
-| `POST release-navigation-flows staticReleaseNavigationId` | the list is the same for everyone |
 | `POST tracks/:id/audio/register publicId` | the name of a stored file; `upload-limits` tests that only one we signed for is taken |
 | `POST releases/:id/workspace workspaceId` | only staff may call it, and they reach every record |
 | `POST releases/:releaseId/deals storeId` | only staff may call it, and they reach every record |

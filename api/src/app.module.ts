@@ -11,8 +11,6 @@ import { LabelsModule } from './modules/labels/labels.module';
 import { ReleasesModule } from './modules/releases/releases.module';
 import { LyricsModule } from './modules/lyrics/lyrics.module';
 import { RolesModule } from './modules/roles/roles.module';
-import { StaticReleaseNavigationModule } from './modules/static-release-navigation/static-release-navigation.module';
-import { ReleaseNavigationFlowsModule } from './modules/release-navigation-flows/release-navigation-flows.module';
 import { ContributorsModule } from './modules/contributors/contributors.module';
 import { TracksModule } from './modules/tracks/tracks.module';
 import { TrackContributorsModule } from './modules/track-contributors/track-contributors.module';
@@ -88,8 +86,6 @@ import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
     AccountModule,
     LyricsModule,
     RolesModule,
-    StaticReleaseNavigationModule,
-    ReleaseNavigationFlowsModule,
     ContributorsModule,
     TracksModule,
     TrackContributorsModule,

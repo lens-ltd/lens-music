@@ -8,7 +8,6 @@ import { Label } from '../../entities/label.entity';
 import { Lyrics } from '../../entities/lyrics.entity';
 import { Release } from '../../entities/release.entity';
 import { ReleaseContributor } from '../../entities/release-contributor.entity';
-import { ReleaseNavigationFlow } from '../../entities/release-navigation-flow.entity';
 import { Track } from '../../entities/track.entity';
 import { TrackContributor } from '../../entities/track-contributor.entity';
 import { ContributorVerificationStatus } from '../../constants/contributor.constants';
@@ -45,8 +44,6 @@ export class CatalogAccessService {
     private readonly labelRepository: Repository<Label>,
     @InjectRepository(ReleaseContributor)
     private readonly releaseContributorRepository: Repository<ReleaseContributor>,
-    @InjectRepository(ReleaseNavigationFlow)
-    private readonly releaseNavigationFlowRepository: Repository<ReleaseNavigationFlow>,
     @InjectRepository(TrackContributor)
     private readonly trackContributorRepository: Repository<TrackContributor>,
   ) {}
@@ -251,13 +248,6 @@ export class CatalogAccessService {
     const item = await this.releaseContributorRepository.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Release contributor not found');
     await this.assertCanWriteRelease(item.releaseId, user);
-  }
-
-  async assertCanWriteReleaseNavigationFlow(id: UUID, user: AuthUser): Promise<void> {
-    const flow = await this.releaseNavigationFlowRepository.findOne({ where: { id } });
-    if (!flow) throw new NotFoundException('Release navigation flow not found');
-    // Wizard progress is bookkeeping, not an edit to the release.
-    await this.assertCanWriteRelease(flow.releaseId, user, { allowLocked: true });
   }
 
   async assertCanWriteTrackContributor(id: UUID, user: AuthUser): Promise<void> {
