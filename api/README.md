@@ -30,6 +30,19 @@ npm start
 
 A server has no `ts-node`, so run the scripts from the build: `migration:run:dist`, `migration:show:dist`, `seed:dist`, `audio:make-private:dist` and `phones:backfill:dist`.
 
+### Health checks
+
+| Address | Answers 200 when | Use it for |
+|---|---|---|
+| `/api/health` | the API runs | the host's own health check, which also keeps the instance awake |
+| `/api/health/ready` | the database answers and jobs are being worked | monitoring; it says which of the two is unavailable |
+
+Do not let the host restart the API on `/api/health/ready`: a restart does not bring a database back.
+
+### Logs
+
+Outside development, each line is JSON. A line written while answering a request has its `requestId`, and one written by a job has its `jobId`. Passwords, tokens and cookies are replaced with `[hidden]`.
+
 ## Database logins
 
 The running API needs to read and write rows, not to change tables. `scripts/db-roles.sql` sets up two logins for that:

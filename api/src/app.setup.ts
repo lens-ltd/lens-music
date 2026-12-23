@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { RequestTimeoutInterceptor } from './common/interceptors/request-timeout.interceptor';
+import { FrameworkLogger } from './common/framework-logger';
 import { REQUEST_ID_HEADER, requestId } from './common/request-id';
 import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 import { corsOrigins, trustedProxyHops } from './config/http.config';
@@ -37,6 +38,7 @@ const requestTiming = (req: Request, res: Response, next: NextFunction): void =>
  * exercise the same prefix, validation and error shape as production.
  */
 export const configureApp = (app: INestApplication): INestApplication => {
+  app.useLogger(new FrameworkLogger());
   app.setGlobalPrefix('api');
   const express = app as NestExpressApplication;
   // Before anything reads `request.ip`: the rate limits and the audit log do.

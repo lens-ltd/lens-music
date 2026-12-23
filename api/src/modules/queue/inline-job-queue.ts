@@ -53,6 +53,10 @@ export class InlineJobQueue implements JobQueue {
     return id;
   }
 
+  isRunning(): boolean {
+    return true;
+  }
+
   async listFailed(limit = 50): Promise<FailedJob[]> {
     return this.failed.slice(0, limit);
   }

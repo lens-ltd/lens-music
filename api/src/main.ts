@@ -7,6 +7,7 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 import { DataSource } from 'typeorm';
 import { requireMigrated, warnAboutUnverifiedDb } from './helpers/database.helper';
+import { FrameworkLogger } from './common/framework-logger';
 import logger from './utils/logger';
 
 const bootLogger = logger.child({ module: 'main' });
@@ -26,10 +27,12 @@ async function bootstrap() {
     bootLogger.info('Bootstrapping Nest application');
 
     warnAboutUnverifiedDb();
-    const app = await NestFactory.create(AppModule);
+    const app = await NestFactory.create(AppModule, { logger: new FrameworkLogger() });
     await requireMigrated(app.get(DataSource));
 
     configureApp(app);
+    // On a deploy the host sends SIGTERM: finish the running jobs, then stop.
+    app.enableShutdownHooks();
 
     const port = Number(process.env.PORT) || 8080;
     await app.listen(port);

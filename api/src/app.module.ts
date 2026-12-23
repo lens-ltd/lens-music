@@ -32,6 +32,7 @@ import { envValidationOptions, envValidationSchema } from './config/env.validati
 import { AccessModule } from './modules/access/access.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module';
+import { HealthModule } from './modules/health/health.module';
 import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
 
 @Module({
@@ -64,6 +65,7 @@ import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
       ssl: resolveDbSsl(),
     }),
     RateLimitModule,
+    HealthModule,
     AccessModule,
     AuditModule,
     AuthModule,

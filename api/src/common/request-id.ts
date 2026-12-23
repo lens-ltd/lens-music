@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
+import { withContext } from './request-context';
 
 export const REQUEST_ID_HEADER = 'X-Request-Id';
 
@@ -8,6 +9,7 @@ export const REQUEST_ID_HEADER = 'X-Request-Id';
  * to the log line. Ours alone: one sent by the caller is ignored.
  */
 export const requestId = (_req: Request, res: Response, next: NextFunction): void => {
-  res.setHeader(REQUEST_ID_HEADER, randomBytes(6).toString('hex'));
-  next();
+  const id = randomBytes(6).toString('hex');
+  res.setHeader(REQUEST_ID_HEADER, id);
+  withContext({ requestId: id }, next);
 };
