@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
+import { TOKEN_AUDIENCE, TOKEN_ISSUER } from './constants/token.constants';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { LabelsModule } from './modules/labels/labels.module';
@@ -43,7 +44,8 @@ import { resolveDbSsl } from './helpers/database.helper';
     JwtModule.register({
       global: true,
       secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: '1w' },
+      signOptions: { algorithm: 'HS256', expiresIn: '15m', issuer: TOKEN_ISSUER, audience: TOKEN_AUDIENCE },
+      verifyOptions: { algorithms: ['HS256'], issuer: TOKEN_ISSUER, audience: TOKEN_AUDIENCE },
     }),
     TypeOrmModule.forRoot({
       type: 'postgres',

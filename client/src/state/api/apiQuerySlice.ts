@@ -7,7 +7,7 @@ import {
   VerificationRequestStatus,
 } from "@/types/models/verification.types";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import { prepareRequestHeaders } from "./requestHeaders";
+import { authorizedFetch } from "./authorizedFetch";
 import { API_URL } from "@/constants/environments.constants";
 import { UUID } from "@/types/common.types";
 import { DashboardSummaryResponse } from "@/types/models/dashboard.types";
@@ -35,7 +35,7 @@ export const apiQuerySlice = createApi({
   reducerPath: "apiQuery",
   baseQuery: fetchBaseQuery({
     baseUrl: API_URL,
-    prepareHeaders: prepareRequestHeaders,
+    fetchFn: authorizedFetch,
   }),
   endpoints: (builder) => {
     return {

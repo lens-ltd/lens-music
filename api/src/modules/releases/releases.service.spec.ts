@@ -23,7 +23,7 @@ import { UUID } from '../../types/common.types';
 
 const RELEASE_ID = '00000000-0000-0000-0000-000000000001' as UUID;
 const STORE_ID = '00000000-0000-0000-0000-0000000000a1' as UUID;
-const USER: AuthUser = { id: '00000000-0000-0000-0000-0000000000u1' as UUID, email: 'artist@lens.test',
+const USER: AuthUser = { id: '00000000-0000-0000-0000-0000000000u1' as UUID, email: 'artist@lens.test', sessionId: 'session' as UUID,
   workspaceId: 'workspace-1' as UUID,
   workspaces: [{ id: 'workspace-1' as UUID, role: WorkspaceRole.OWNER }],
 };

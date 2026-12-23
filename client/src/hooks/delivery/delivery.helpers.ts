@@ -1,5 +1,5 @@
-import store from 'store';
 import { API_URL } from '@/constants/environments.constants';
+import { authorizedFetch } from '@/state/api/authorizedFetch';
 
 type Translate = (key: string, variables?: Record<string, string | number>) => string;
 
@@ -27,9 +27,7 @@ export const formatBytes = (bytes: number | null | undefined): string => {
  * file is fetched and handed to the browser instead of opened as a link.
  */
 export const downloadDeliveryPackage = async (deliveryId: string, fileName: string) => {
-  const response = await fetch(`${API_URL}/deliveries/${deliveryId}/package`, {
-    headers: { authorization: `Bearer ${store.get('token')}` },
-  });
+  const response = await authorizedFetch(`${API_URL}/deliveries/${deliveryId}/package`);
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw { data: { message: body?.message } };

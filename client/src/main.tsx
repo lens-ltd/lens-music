@@ -13,6 +13,9 @@ if (
 }
 import { Provider } from 'react-redux';
 import { store } from './state/store.ts';
+import { restoreSession } from './state/session.ts';
+
+void restoreSession();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

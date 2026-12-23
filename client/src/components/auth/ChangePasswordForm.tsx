@@ -6,7 +6,8 @@ import Input from '@/components/inputs/Input';
 import { ActionRow } from '@/components/layout/PageFooter';
 import { useI18n } from '@/i18n/i18n';
 import { useChangePasswordMutation } from '@/state/api/apiMutationSlice';
-import { useAppSelector } from '@/state/hooks';
+import { setSession } from '@/state/features/authSlice';
+import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import { apiErrorMessage } from '@/utils/api-error';
 import { newPasswordRule, passwordRefusal } from '@/utils/password.helper';
 
@@ -27,6 +28,7 @@ interface ChangePasswordFormProps {
 const ChangePasswordForm = ({ onChanged, back, className }: ChangePasswordFormProps) => {
   const { t } = useI18n();
   const email = useAppSelector((state) => state.auth.user?.email);
+  const dispatch = useAppDispatch();
   const [changePassword, { isLoading }] = useChangePasswordMutation();
   const { control, handleSubmit, getValues, reset, setError, formState: { errors } } = useForm<Values>({
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
@@ -34,7 +36,9 @@ const ChangePasswordForm = ({ onChanged, back, className }: ChangePasswordFormPr
 
   const onSubmit = handleSubmit(async ({ currentPassword, newPassword }) => {
     try {
-      await changePassword({ currentPassword, newPassword }).unwrap();
+      // Every session ended, this one too: the answer opens the next.
+      const { data } = await changePassword({ currentPassword, newPassword }).unwrap();
+      dispatch(setSession(data));
       toast.success(t('auth.change.success'));
       reset();
       onChanged();

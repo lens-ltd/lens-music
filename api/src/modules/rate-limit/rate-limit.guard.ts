@@ -5,6 +5,7 @@ import { ThrottlerStorageService } from '@nestjs/throttler';
 import { createHash } from 'crypto';
 import type { Request, Response } from 'express';
 import { isIPv6 } from 'net';
+import { AccessTokenClaims } from '../../constants/token.constants';
 import { RATE_LIMIT_KEY, RATE_LIMITS, RateLimitName } from './rate-limits';
 
 /** One IPv6 customer holds a whole /64, so the last half of the address says nothing. */
@@ -75,7 +76,7 @@ export class RateLimitGuard implements CanActivate {
     const token = request.headers.authorization?.split(' ')[1];
     if (!token) return undefined;
     try {
-      return this.jwt.verify<{ id?: string }>(token)?.id;
+      return this.jwt.verify<Partial<AccessTokenClaims>>(token).sub;
     } catch {
       return undefined;
     }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import store from 'store';
 import { API_URL } from '@/constants/environments.constants';
+import { authorizedFetch } from '@/state/api/authorizedFetch';
 import { isLosslessFile, MAX_AUDIO_BYTES } from './wizard.helpers';
 
 export type UploadStatus = 'queued' | 'uploading' | 'saving' | 'done' | 'failed';
@@ -24,11 +24,6 @@ interface Uploaded {
 }
 
 const CONCURRENT_UPLOADS = 2;
-
-const authHeaders = (): Record<string, string> => {
-  const token = store.get('token') as string | undefined;
-  return token ? { authorization: `Bearer ${token}` } : {};
-};
 
 const readMessage = async (response: Response, fallback: string) => {
   try {
@@ -76,9 +71,7 @@ export const useAudioUploadQueue = ({
 
   const uploadOne = useCallback(
     async (id: string, file: File): Promise<Uploaded> => {
-      const signed = await fetch(`${API_URL}/releases/${releaseId}/audio/sign`, {
-        headers: authHeaders(),
-      });
+      const signed = await authorizedFetch(`${API_URL}/releases/${releaseId}/audio/sign`);
       if (!signed.ok) throw new Error(await readMessage(signed, 'sign'));
       const signature = (await signed.json()).data as {
         signature: string;
@@ -140,9 +133,9 @@ export const useAudioUploadQueue = ({
 
   const register = useCallback(
     async (uploaded: Uploaded) => {
-      const response = await fetch(`${API_URL}/releases/${releaseId}/tracks/bulk`, {
+      const response = await authorizedFetch(`${API_URL}/releases/${releaseId}/tracks/bulk`, {
         method: 'POST',
-        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ files: [uploaded] }),
       });
       if (!response.ok) throw new Error(await readMessage(response, 'save'));

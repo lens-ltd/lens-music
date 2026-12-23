@@ -68,15 +68,17 @@ describe('Roles and permissions (e2e)', () => {
       expect(new Set(session.permissions).size).toBe(session.permissions.length);
     });
 
-    it('keeps nothing but the user id in the token', async () => {
+    it('keeps nothing but the user and the session in the token', async () => {
       const payload = app.get(JwtService).decode(root.token) as Record<string, unknown>;
-      expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'id']);
+      expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'sid', 'sub']);
     });
 
     it('ignores permissions an old token still carries', async () => {
       const artist = await registerUser(app, 'rbac-oldtoken@example.com');
+      const { sub, sid } = app.get(JwtService).decode(artist.token) as { sub: string; sid: string };
       const forged = app.get(JwtService).sign({
-        id: artist.id,
+        sub,
+        sid,
         email: 'rbac-oldtoken@example.com',
         permissions: ['READ_USER'],
         roleName: 'SUPER_ADMIN',
@@ -129,7 +131,13 @@ describe('Roles and permissions (e2e)', () => {
         .set(bearer(root.token))
         .send({ status: 'ACTIVE' })
         .expect(200);
-      await http().get('/api/releases').set(bearer(user.token)).expect(200);
+      // Their sessions ended for good, so they sign in again.
+      await http().get('/api/releases').set(bearer(user.token)).expect(401);
+      const back = await http()
+        .post('/api/auth/login')
+        .send({ email: 'rbac-inactive@example.com', password: TEST_PASSWORD })
+        .expect(200);
+      await http().get('/api/releases').set(bearer(back.body.data.accessToken)).expect(200);
     });
 
     it('has no endpoint that deletes a user', async () => {

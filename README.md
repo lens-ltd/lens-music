@@ -124,7 +124,7 @@ The API uses JWT-based authentication, request validation, and entity-backed per
    - `DB_USER`
    - `DB_PASSWORD`
    - `DB_NAME`
-   - `JWT_SECRET`
+   - `JWT_SECRET`, at least 32 characters
    - `APP_URL`
    - `CORS_ORIGINS` and `TRUST_PROXY_HOPS`, once `APP_URL` is not a local address
    - `RESEND_API_KEY`
