@@ -5,7 +5,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import ReactMarkdown from 'react-markdown';
 import { lyricsGuidelines } from '@/constants/lyrics.constants';
 import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
 import { useI18n } from '@/i18n/i18n';
 
 const LyricsGuidelines = () => {
@@ -25,7 +24,6 @@ const LyricsGuidelines = () => {
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
         components={{
           h2: ({ children }) => (
             <h2 className="mb-2 mt-5 pb-1 type-body text-(--ink) first:mt-0">
