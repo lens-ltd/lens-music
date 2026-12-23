@@ -10,6 +10,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { errorText } from '../../common/safe-log';
 import { canInWorkspace } from '../../common/workspace-scope';
+import { isDeletedAddress } from '../../constants/account.constants';
 import { SplitShare, SplitShareStatus, SplitSheet, SplitSheetStatus } from '../../entities/split.entity';
 import { Track } from '../../entities/track.entity';
 import { User } from '../../entities/user.entity';
@@ -81,16 +82,27 @@ export class SplitsService {
     await this.dataSource.transaction(async (manager) => {
       await this.lockTrack(manager, trackId);
       // Whoever has a share now must agree to a change of it, and to losing it.
-      for (const email of await this.payeesInForce(manager, trackId, dto.effectiveFrom)) {
-        if (!asked.has(email)) asked.set(email, 0);
+      // A deleted account can agree to nothing, so its share is the owner's to change.
+      const gone = new Map<string, { userId: UUID; workspaceId: UUID }>();
+      for (const { email, userId, workspaceId } of await this.payeesInForce(manager, trackId, dto.effectiveFrom)) {
+        if (isDeletedAddress(email)) gone.set(email, { userId, workspaceId });
+        else if (!asked.has(email)) asked.set(email, 0);
       }
-      if (!asked.size) throw new BadRequestException('Add at least one person to share with');
+      for (const email of asked.keys()) {
+        if (isDeletedAddress(email) && !gone.has(email)) throw new BadRequestException('That account was deleted');
+      }
+      if (!asked.size && !gone.size) throw new BadRequestException('Add at least one person to share with');
       await manager
         .getRepository(SplitSheet)
         .update({ trackId, status: SplitSheetStatus.WAITING }, { status: SplitSheetStatus.WITHDRAWN });
       const sheet = await manager
         .getRepository(SplitSheet)
-        .save({ trackId, effectiveFrom: dto.effectiveFrom, createdById: user.id });
+        .save({
+          trackId,
+          effectiveFrom: dto.effectiveFrom,
+          createdById: user.id,
+          status: [...asked.keys()].every((email) => gone.has(email)) ? SplitSheetStatus.ACTIVE : SplitSheetStatus.WAITING,
+        });
       await manager.getRepository(SplitShare).insert([
         {
           sheetId: sheet.id,
@@ -99,12 +111,18 @@ export class SplitsService {
           status: SplitShareStatus.ACCEPTED,
           answeredAt: new Date(),
         },
-        ...[...asked].map(([email, basisPoints]) => ({ sheetId: sheet.id, email, basisPoints })),
+        ...[...asked].map(([email, basisPoints]) => ({
+          sheetId: sheet.id,
+          email,
+          basisPoints,
+          ...(gone.has(email) ? { ...gone.get(email), status: SplitShareStatus.ACCEPTED, answeredAt: new Date() } : {}),
+        })),
       ]);
     });
 
     const workspaceName = track.release?.workspace?.name ?? '';
     for (const [email, basisPoints] of asked) {
+      if (isDeletedAddress(email)) continue;
       await this.send(() =>
         this.email.sendSplitRequestEmail({ to: email, trackTitle: track.title, workspaceName, basisPoints }),
       );
@@ -188,15 +206,18 @@ export class SplitsService {
     return manager.getRepository(Track).findOne({ where: { id: trackId }, lock: { mode: 'pessimistic_write' } });
   }
 
-  private async payeesInForce(manager: EntityManager, trackId: UUID, day: string): Promise<string[]> {
-    const rows: Array<{ email: string }> = await manager.query(
-      `SELECT lower(person.email) AS email FROM split_shares share JOIN "user" person ON person.id = share.user_id
+  private payeesInForce(
+    manager: EntityManager,
+    trackId: UUID,
+    day: string,
+  ): Promise<Array<{ email: string; userId: UUID; workspaceId: UUID }>> {
+    return manager.query(
+      `SELECT lower(person.email) AS email, share.user_id AS "userId", share.workspace_id AS "workspaceId" FROM split_shares share JOIN "user" person ON person.id = share.user_id
         WHERE share.basis_points > 0 AND share.sheet_id = (
           SELECT id FROM split_sheets WHERE track_id = $1 AND status = 'ACTIVE' AND effective_from <= $2
            ORDER BY effective_from DESC, created_at DESC LIMIT 1)`,
       [trackId, day],
     );
-    return rows.map(({ email }) => email);
   }
 
   private async tellOwner({ status, sheet, email }: { status: SplitSheetStatus; sheet: SplitSheet; email: string }) {

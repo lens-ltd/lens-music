@@ -1,3 +1,4 @@
+import type { AccountDeletion } from '@/types/models/account.types';
 import { MySplit, SplitSheet } from '@/types/models/split.types';
 import { Payout, StaffPayout } from '@/types/models/payout.types';
 import { Earnings, EarningsEntry } from '@/types/models/earnings.types';
@@ -54,6 +55,10 @@ export const apiQuerySlice = createApi({
       /** Who is signed in, their roles and what those allow right now. */
       fetchMfa: builder.query<{ data: TwoStepStatus & { recoveryCodesLeft: number } }, void>({
         query: () => "/auth/mfa",
+      }),
+
+      fetchAccountDeletion: builder.query<{ data: AccountDeletion }, void>({
+        query: () => "/account/deletion",
       }),
 
       fetchSessions: builder.query<{ data: UserSession[] }, void>({
@@ -671,6 +676,7 @@ export const apiQuerySlice = createApi({
 export const {
   useGetMeQuery,
   useFetchSessionsQuery,
+  useFetchAccountDeletionQuery,
   useFetchMfaQuery,
   useGetReleaseReviewQuery,
   useGetReleaseHistoryQuery,

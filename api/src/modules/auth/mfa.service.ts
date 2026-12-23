@@ -51,7 +51,8 @@ export class MfaService {
     return { ...access!.mfa, recoveryCodesLeft };
   }
 
-  private async ownerWithPassword(userId: UUID, currentPassword: string): Promise<User> {
+  /** Their account, once they have typed its password again. */
+  async assertPassword(userId: UUID, currentPassword: string): Promise<User> {
     const user = await this.dataSource
       .getRepository(User)
       .createQueryBuilder('user')
@@ -68,7 +69,7 @@ export class MfaService {
   /** A new key for an app. Nothing changes at sign-in until `confirm`. */
   async start(userId: UUID, currentPassword: string): Promise<{ key: string; address: string }> {
     if (!readEncryptionKey()) throw new ServiceUnavailableException('Two-step sign-in is not set up on this server');
-    const user = await this.ownerWithPassword(userId, currentPassword);
+    const user = await this.assertPassword(userId, currentPassword);
     if (await this.isOn(userId)) {
       throw new ConflictError('Two-step sign-in is already on', undefined, 'AUTH SERVICE');
     }
@@ -101,7 +102,7 @@ export class MfaService {
   }
 
   async stop(userId: UUID, currentPassword: string, code: string, userAgent?: string): Promise<void> {
-    await this.ownerWithPassword(userId, currentPassword);
+    await this.assertPassword(userId, currentPassword);
     if ((await this.resolver.resolve(userId))?.mfa.isRequired) {
       throw new ValidationError('Your role needs two-step sign-in', 'AUTH SERVICE', 'mfa.required');
     }

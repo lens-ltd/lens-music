@@ -4,6 +4,7 @@ import { User } from './user.entity';
 
 export enum SessionEndReason {
   SIGNED_OUT = 'SIGNED_OUT',
+  ACCOUNT_DELETED = 'ACCOUNT_DELETED',
   /** Ended from another session of the same person. */
   ENDED_BY_USER = 'ENDED_BY_USER',
   PASSWORD_CHANGED = 'PASSWORD_CHANGED',

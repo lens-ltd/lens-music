@@ -1,3 +1,4 @@
+import type { AccountDeletion } from '@/types/models/account.types';
 import { PayoutDecision } from '@/types/models/payout.types';
 import { MySplit, SplitProposal, SplitSheet } from '@/types/models/split.types';
 import { ReportResponse } from '@/types/models/report.types';
@@ -80,6 +81,18 @@ export const apiMutationSlice = createApi({
 
       renewRecoveryCodes: builder.mutation<{ data: { recoveryCodes: string[] } }, { code: string }>({
         query: (body) => ({ url: "/auth/mfa/recovery-codes", method: "POST", body }),
+      }),
+
+      exportAccount: builder.mutation<{ data: object }, { currentPassword: string; code?: string }>({
+        query: (body) => ({ url: "/account/export", method: "POST", body }),
+      }),
+
+      requestAccountDeletion: builder.mutation<{ data: AccountDeletion }, { currentPassword: string; code: string }>({
+        query: (body) => ({ url: "/account/deletion", method: "POST", body }),
+      }),
+
+      cancelAccountDeletion: builder.mutation<{ data: AccountDeletion }, void>({
+        query: () => ({ url: "/account/deletion", method: "DELETE" }),
       }),
 
       resetUserMfa: builder.mutation<{ message: string }, { id: string }>({
@@ -1280,6 +1293,9 @@ export const {
   useStartMfaMutation,
   useConfirmMfaMutation,
   useStopMfaMutation,
+  useExportAccountMutation,
+  useRequestAccountDeletionMutation,
+  useCancelAccountDeletionMutation,
   useRenewRecoveryCodesMutation,
   useResetUserMfaMutation,
 } = apiMutationSlice;

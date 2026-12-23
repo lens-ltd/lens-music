@@ -8,6 +8,7 @@ import { Label } from '../../entities/label.entity';
 import { Release } from '../../entities/release.entity';
 import { Role } from '../../entities/role.entity';
 import { UserRole } from '../../entities/user-role.entity';
+import { isDeletedAddress } from '../../constants/account.constants';
 import { UserStatus } from '../../constants/user.constants';
 import { UUID } from '../../types/common.types';
 import { MAX_PAGE_SIZE, escapeLike, getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
@@ -34,6 +35,7 @@ export type UserDetailsResponse = Omit<User, 'password' | 'userRoles'> & {
   /** For each permission, the names of the roles that grant it. */
   permissionSources: Record<string, string[]>;
   usesTwoSteps: boolean;
+  isDeleted: boolean;
   labels: Label[];
   releases: Release[];
 };
@@ -145,6 +147,7 @@ export class UserService {
       permissions: Object.keys(permissionSources),
       permissionSources,
       usesTwoSteps,
+      isDeleted: isDeletedAddress(user.email ?? ''),
       labels,
       releases,
     };
@@ -205,6 +208,21 @@ export class UserService {
     return this.userRepository.save(user);
   }
 
+  /** Takes turns with the deletion of the account. */
+  private lockTarget(manager: EntityManager, id: UUID): Promise<User | null> {
+    return manager
+      .getRepository(User)
+      .createQueryBuilder('user')
+      .addSelect('user.erasedAt')
+      .where({ id })
+      .setLock('pessimistic_write')
+      .getOne();
+  }
+
+  private assertNotErased(user: User): void {
+    if (user.erasedAt) throw new ConflictException('This account was deleted');
+  }
+
   /**
    * Sets the roles a user holds to exactly this list (RBAC-1). Returns null
    * when the user does not exist.
@@ -222,9 +240,10 @@ export class UserService {
   ): Promise<UserDetailsResponse | null> {
     const wanted = [...new Set(roleIds)];
     const changed = await this.dataSource.transaction(async (manager) => {
-      const target = await manager.getRepository(User).findOne({ where: { id } });
+      const target = await this.lockTarget(manager, id);
       if (!target) return null;
 
+      this.assertNotErased(target);
       if (actorId === id) {
         throw new ForbiddenException('You cannot change your own roles');
       }
@@ -292,8 +311,9 @@ export class UserService {
     actorId: UUID,
   ): Promise<UserDetailsResponse | null> {
     const changed = await this.dataSource.transaction(async (manager) => {
-      const target = await manager.getRepository(User).findOne({ where: { id } });
+      const target = await this.lockTarget(manager, id);
       if (!target) return false;
+      this.assertNotErased(target);
       if (actorId === id) {
         throw new ForbiddenException('You cannot deactivate or reactivate your own account');
       }

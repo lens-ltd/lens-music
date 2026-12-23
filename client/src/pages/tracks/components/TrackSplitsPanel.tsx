@@ -12,6 +12,7 @@ import { useFetchTrackSplitsQuery } from '@/state/api/apiQuerySlice';
 import { SplitSheet } from '@/types/models/split.types';
 import { apiErrorMessage } from '@/utils/api-error';
 import { formatBasisPoints } from '@/utils/percent';
+import { payeeName } from '@/utils/deletedAccount';
 import { formatDate } from '@/utils/strings.helper';
 import ProposeSplitModal from './ProposeSplitModal';
 
@@ -24,7 +25,7 @@ const Shares = ({ sheet }: { sheet: SplitSheet }) => {
           key={id}
           className="flex min-h-10 items-center gap-4 border-b border-(--line-soft) py-2 type-body last:border-b-0"
         >
-          <span className="min-w-0 flex-1 truncate text-(--ink)">{email ?? t('splits.owner')}</span>
+          <span className="min-w-0 flex-1 truncate text-(--ink)">{email ? payeeName(email, t) : t('splits.owner')}</span>
           {sheet.status === 'WAITING' && email && <StatusBadge status={status} />}
           <span className="w-16 shrink-0 text-right tabular-nums text-(--ink)">
             {formatBasisPoints(basisPoints, language)}

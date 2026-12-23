@@ -153,16 +153,26 @@ describe('Sales reports (e2e)', () => {
     const post = (id: string, token = finance) => request(app.getHttpServer()).post(`/api/reports/${id}/post`).set(as(token));
     const undo = (id: string, posting: string) =>
       request(app.getHttpServer()).post(`/api/reports/${id}/postings/${posting}/undo`).set(as(finance));
-    /** Per account kind and currency, over the whole ledger. */
+    /** What dollars moved since this began, per account kind. Other tests may have used the ledger before. */
+    let start: Record<string, string> = {};
     const balances = async () =>
+      Object.fromEntries(
+        Object.entries(await sums()).map(([key, sum]) => [key, String(BigInt(sum) - BigInt(start[key] ?? 0))]),
+      );
+    const sums = async (): Promise<Record<string, string>> =>
       Object.fromEntries(
         (
           await dataSource.query(
             `SELECT a.kind || ' ' || e.currency AS key, sum(e.amount_minor)::text AS sum
-               FROM ledger_entries e JOIN ledger_accounts a ON a.id = e.account_id AND a.kind IN ('PARTNER', 'WORKSPACE', 'LENS_REVENUE') GROUP BY 1`,
+               FROM ledger_entries e JOIN ledger_accounts a ON a.id = e.account_id AND a.kind IN ('PARTNER', 'WORKSPACE', 'LENS_REVENUE')
+              WHERE e.currency = 'USD' GROUP BY 1`,
           )
         ).map(({ key, sum }: { key: string; sum: string }) => [key, sum]),
       );
+
+    beforeAll(async () => {
+      start = await sums();
+    });
 
     it('gives 15% to Lens and the rest to the owner, once', async () => {
       await post(reportId, artist).expect(403);
@@ -232,7 +242,7 @@ describe('Sales reports (e2e)', () => {
             expect(await ledger.balances(accountId, manager)).toEqual([
               { currency: 'RWF', amountMinor: '3849' }, { currency: 'USD', amountMinor: '0' },
             ]);
-            const [kept] = await manager.query(`SELECT from_currency, to_currency, rate FROM ledger_transactions WHERE kind = 'CONVERSION'`);
+            const [kept] = await manager.query(`SELECT from_currency, to_currency, rate FROM ledger_transactions WHERE kind = 'CONVERSION' ORDER BY created_at DESC LIMIT 1`);
             expect(kept).toEqual({ from_currency: 'USD', to_currency: 'RWF', rate: '1452.350000000000' });
             throw new Error('undo');
           })

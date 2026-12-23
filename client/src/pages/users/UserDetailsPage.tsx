@@ -50,8 +50,8 @@ const UserDetailsPage = () => {
   const can = useCan();
   const isSelf = authUser?.id === id;
   // Nobody changes their own roles or status; the API refuses it too.
-  const canAssignRole = can(PERMISSIONS.ASSIGN_ROLE) && !isSelf;
-  const canSetStatus = can(PERMISSIONS.UPDATE_USER) && !isSelf;
+  const canAssignRole = can(PERMISSIONS.ASSIGN_ROLE) && !isSelf && !fetchedUser?.isDeleted;
+  const canSetStatus = can(PERMISSIONS.UPDATE_USER) && !isSelf && !fetchedUser?.isDeleted;
   const canSeeRoles = can(PERMISSIONS.READ_ROLE);
   const { data: areas } = useFetchPermissionAreasQuery();
   const { setUserStatus, isLoading: isSavingStatus } = useSetUserStatus();
@@ -122,7 +122,7 @@ const UserDetailsPage = () => {
       <PageHeader
         title={displayName}
         meta={<StatusBadge status={user.status} />}
-        description={t("pages.users.detailsDescription")}
+        description={t(user.isDeleted ? "pages.users.deleted" : "pages.users.detailsDescription")}
         action={
           (canAssignRole || canSetStatus) && (
             <div className="flex flex-wrap gap-2">

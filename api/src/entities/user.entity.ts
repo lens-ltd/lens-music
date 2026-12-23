@@ -1,5 +1,5 @@
 import { IsNotEmpty, IsString } from 'class-validator';
-import { Column, Entity, OneToMany, Unique } from 'typeorm';
+import { Column, Entity, Index, OneToMany, Unique } from 'typeorm';
 import { UserStatus } from '../constants/user.constants';
 import { Person } from './person.entity';
 import { UserRole } from './user-role.entity';
@@ -46,6 +46,15 @@ export class User extends Person {
    */
   @Column({ name: 'email_verified_at', type: 'timestamptz', nullable: true })
   emailVerifiedAt?: Date | null;
+
+  /** When the account goes, once its owner asked for that (ACCT-6). They can cancel until then. */
+  @Index('IDX_user_deletion_due', { where: '"deletion_due_at" IS NOT NULL' })
+  @Column({ name: 'deletion_due_at', type: 'timestamptz', nullable: true, select: false })
+  deletionDueAt?: Date | null;
+
+  /** Set on what is left of a deleted account: a placeholder that credits and records point at. */
+  @Column({ name: 'erased_at', type: 'timestamptz', nullable: true, select: false })
+  erasedAt?: Date | null;
 
   // AVATAR URL
   @Column({ name: 'avatar_url', type: 'varchar', length: 255, nullable: true })

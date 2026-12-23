@@ -1,3 +1,4 @@
+import { isDeletedAddress } from '../../constants/account.constants';
 import { CONTACT_EMAIL } from '../../constants/contact.constants';
 import { renderEmailVerificationEmail } from './templates/email-verification-email.template';
 import { Injectable } from '@nestjs/common';
@@ -40,6 +41,7 @@ export class EmailService {
     subject: string;
     html: string;
   }) {
+    if (isDeletedAddress(to)) return;
     if (!this.apiKey || !this.fromEmail) {
       throw new Error('Resend configuration is missing');
     }

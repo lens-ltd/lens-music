@@ -11,6 +11,7 @@ import { useProposeSplitMutation } from '@/state/api/apiMutationSlice';
 import { SplitSheet } from '@/types/models/split.types';
 import { apiErrorMessage } from '@/utils/api-error';
 import { formatBasisPoints, parsePercent } from '@/utils/percent';
+import { isDeletedAddress, payeeName } from '@/utils/deletedAccount';
 import { formatDate } from '@/utils/strings.helper';
 
 interface Person {
@@ -40,10 +41,15 @@ const ProposeSplitModal = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const shared = (current?.shares ?? []).filter(({ email, basisPoints }) => email && basisPoints > 0);
+    const shared = (current?.shares ?? []).filter(
+      ({ email, basisPoints }) => email && basisPoints > 0,
+    );
     setPeople(
       shared.length
-        ? shared.map(({ email, basisPoints }) => ({ email: email ?? '', percent: String(basisPoints / 100) }))
+        ? shared.map(({ email, basisPoints }) => ({
+            email: email ?? '',
+            percent: String(basisPoints / 100),
+          }))
         : [NOBODY],
     );
     setEffectiveFrom(formatDate(new Date(), 'YYYY-MM-DD'));
@@ -61,7 +67,10 @@ const ProposeSplitModal = ({
     event.preventDefault();
     const shares = people
       .filter(({ email, percent }) => email.trim() || percent.trim())
-      .map(({ email, percent }) => ({ email: email.trim(), basisPoints: parsePercent(percent) ?? 0 }));
+      .map(({ email, percent }) => ({
+        email: email.trim(),
+        basisPoints: parsePercent(percent) ?? 0,
+      }));
     if (shares.some(({ email, basisPoints }) => !email.includes('@') || !basisPoints)) {
       setError(t('splits.form.incomplete'));
       return;
@@ -71,7 +80,10 @@ const ProposeSplitModal = ({
       return;
     }
     try {
-      await propose({ trackId, body: { effectiveFrom, ownerBasisPoints: kept, shares } }).unwrap();
+      await propose({
+        trackId,
+        body: { effectiveFrom, ownerBasisPoints: kept, shares },
+      }).unwrap();
       toast.success(t('splits.form.sent'));
       onClose();
     } catch (failure) {
@@ -93,13 +105,19 @@ const ProposeSplitModal = ({
         <ul className="flex flex-col gap-3">
           {people.map((person, index) => (
             <li key={index} className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-end gap-2">
-              <Input
-                type="email"
-                label={t('splits.form.email')}
-                required
-                value={person.email}
-                onChange={(event) => change(index, { email: event.target.value })}
-              />
+              {isDeletedAddress(person.email) ? (
+                <p className="flex h-10 items-center truncate type-body text-(--ink)">
+                  {payeeName(person.email, t)}
+                </p>
+              ) : (
+                <Input
+                  type="email"
+                  label={t('splits.form.email')}
+                  required
+                  value={person.email}
+                  onChange={(event) => change(index, { email: event.target.value })}
+                />
+              )}
               <Input
                 label={t('splits.form.percent')}
                 required
@@ -108,7 +126,9 @@ const ProposeSplitModal = ({
               />
               <button
                 type="button"
-                aria-label={t('splits.form.remove', { name: person.email || String(index + 1) })}
+                aria-label={t('splits.form.remove', {
+                  name: person.email ? payeeName(person.email, t) : String(index + 1),
+                })}
                 className={iconButtonDangerClassName}
                 onClick={() => setPeople((list) => list.filter((_, at) => at !== index))}
               >
@@ -129,7 +149,9 @@ const ProposeSplitModal = ({
             {t('splits.form.add')}
           </Button>
           <p className="type-body text-(--ink)" aria-live="polite">
-            {t('splits.form.kept', { percent: formatBasisPoints(Math.max(kept, 0), language) })}
+            {t('splits.form.kept', {
+              percent: formatBasisPoints(Math.max(kept, 0), language),
+            })}
           </p>
         </div>
         {error && (
