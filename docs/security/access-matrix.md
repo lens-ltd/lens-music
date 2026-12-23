@@ -113,6 +113,8 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 | `GET reports/:id/unmatched` | – | – | – | – | yes |
 | `GET reports/:id/unmatched.csv` | – | – | – | – | yes |
 | `POST reports/:id/run` | – | – | – | – | yes |
+| `POST reports/:id/post` | – | – | – | – | yes |
+| `POST reports/:id/postings/:transactionId/undo` | – | – | – | – | yes |
 | `PUT stores/:storeId/route` | – | – | – | – | yes |
 | `GET stores/:id` | yes | yes | yes | yes | yes |
 | `PATCH stores/:id` | – | – | – | – | yes |

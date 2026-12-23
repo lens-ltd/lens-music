@@ -1,4 +1,4 @@
-import { currencyDigits, formatDecimal, isCurrency, parseDecimal, roundToWhole, toMinor } from './money';
+import { allocate, currencyDigits, formatDecimal, isCurrency, parseDecimal, roundToWhole, toMinor } from './money';
 
 describe('exact money', () => {
   const minor = (text: string, currency: string) => formatDecimal(toMinor(parseDecimal(text)!, currency));
@@ -21,6 +21,15 @@ describe('exact money', () => {
     expect(['USD', 'EUR', 'RWF', 'KWD'].map(currencyDigits)).toEqual([2, 2, 0, 3]);
     expect([minor('0.00347', 'USD'), minor('1250.5', 'RWF')]).toEqual(['0.347', '1250.5']);
     expect([isCurrency('USD'), isCurrency('usd'), isCurrency('ZZZ')]).toEqual([true, false, false]);
+  });
+
+  it('rounds a list without making or losing a unit', () => {
+    const parts = (...texts: string[]) => texts.map((text) => parseDecimal(text)!);
+    expect(allocate(parts('0.5', '0.3', '0.2')).map(String)).toEqual(['1', '0', '0']);
+    expect(allocate(parts('-1.5', '0.25')).map(String)).toEqual(['-1', '0']);
+    expect(allocate(parts('1.2', '1.8'), 3n).map(String)).toEqual(['1', '2']);
+    expect(allocate([])).toEqual([]);
+    expect(() => allocate(parts('1.2'), 5n)).toThrow('not a rounding');
   });
 
   it('rounds a half away from zero', () => {

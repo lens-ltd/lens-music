@@ -48,6 +48,13 @@ export class AuditSnapshotService {
         );
       case 'delivery':
         return this.one(`SELECT "status", "attempt" FROM "deliveries" WHERE "id" = $1`, id);
+      case 'report':
+        return this.one(
+          `SELECT "name", "status", "matched_count" AS "matchedCount",
+             (SELECT count(*)::int FROM "sales_lines" l WHERE l."report_file_id" = f."id" AND l."ledger_transaction_id" IS NOT NULL) AS "linesInAccounts"
+           FROM "report_files" f WHERE f."id" = $1`,
+          id,
+        );
       case 'partner':
         return this.one(
           `SELECT "slug", "name", "is_active" AS "isActive" FROM "delivery_partners" WHERE "id" = $1`,

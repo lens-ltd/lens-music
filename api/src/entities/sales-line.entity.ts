@@ -1,6 +1,7 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { UUID } from '../types/common.types';
 import { ReportFile } from './report-file.entity';
+import { LedgerTransaction } from './ledger.entity';
 import { Release } from './release.entity';
 import { Track } from './track.entity';
 
@@ -13,6 +14,7 @@ import { Track } from './track.entity';
 @Index('IDX_sales_lines_report_row', ['reportFileId', 'rowNumber'], { unique: true })
 @Index('IDX_sales_lines_track', ['trackId'])
 @Index('IDX_sales_lines_release', ['releaseId'])
+@Index('IDX_sales_lines_ledger', ['ledgerTransactionId'])
 export class SalesLine {
   @PrimaryGeneratedColumn('identity', {
     type: 'bigint',
@@ -74,6 +76,14 @@ export class SalesLine {
 
   @Column({ name: 'release_id', type: 'uuid', nullable: true })
   releaseId!: UUID | null;
+
+  /** Set once the line is in the accounts. */
+  @Column({ name: 'ledger_transaction_id', type: 'uuid', nullable: true })
+  ledgerTransactionId!: UUID | null;
+
+  @ManyToOne(() => LedgerTransaction, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'ledger_transaction_id', foreignKeyConstraintName: 'FK_sales_lines_ledger' })
+  ledgerTransaction?: LedgerTransaction;
 
   @ManyToOne(() => ReportFile, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'report_file_id', foreignKeyConstraintName: 'FK_sales_lines_report' })

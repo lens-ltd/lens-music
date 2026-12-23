@@ -41,3 +41,22 @@ export function roundToWhole(value: bigint): bigint {
   const rounded = (size + ONE / 2n) / ONE;
   return value < 0n ? -rounded : rounded;
 }
+
+/**
+ * Rounds amounts so that they add up to exactly `total`, by default their sum
+ * rounded once. The units left over go to the largest fractions.
+ */
+export function allocate(parts: bigint[], total = roundToWhole(parts.reduce((sum, part) => sum + part, 0n))): bigint[] {
+  const floors = parts.map((part) => (part - (((part % ONE) + ONE) % ONE)) / ONE);
+  let left = total - floors.reduce((sum, part) => sum + part, 0n);
+  if (left < 0n || left > BigInt(parts.length)) throw new Error('The total is not a rounding of the parts');
+  const byFraction = parts
+    .map((part, index) => ({ index, fraction: part - floors[index] * ONE }))
+    .sort((a, b) => (a.fraction === b.fraction ? a.index - b.index : a.fraction > b.fraction ? -1 : 1));
+  for (const { index } of byFraction) {
+    if (left <= 0n) break;
+    floors[index] += 1n;
+    left -= 1n;
+  }
+  return floors;
+}

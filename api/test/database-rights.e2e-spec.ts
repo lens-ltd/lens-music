@@ -30,6 +30,29 @@ describe('What the API may do in its database (e2e)', () => {
     }
   });
 
+  it('adds to the ledger, only what adds up, and cannot rewrite it', async () => {
+    const [{ transaction, a, b }] = await db(
+      `WITH t AS (INSERT INTO "ledger_transactions" ("kind") VALUES ('SALES') RETURNING "id"),
+            a AS (INSERT INTO "ledger_accounts" ("kind") VALUES ('TEST_A') RETURNING "id"),
+            b AS (INSERT INTO "ledger_accounts" ("kind") VALUES ('TEST_B') RETURNING "id")
+       SELECT t."id" AS "transaction", a."id" AS "a", b."id" AS "b" FROM t, a, b`,
+    );
+    const add = (...entries: Array<[string, string, number]>) =>
+      db(
+        `INSERT INTO "ledger_entries" ("transaction_id", "account_id", "currency", "amount_minor") VALUES ${entries
+          .map(([account, currency, amount]) => `('${transaction}', '${account}', '${currency}', ${amount})`)
+          .join(', ')}`,
+      );
+    await add([a, 'USD', 5], [b, 'USD', -5]);
+    await expect(add([a, 'USD', 5])).rejects.toThrow('add up to zero');
+    await expect(add([a, 'USD', 5], [b, 'RWF', -5])).rejects.toThrow('add up to zero');
+    for (const table of ['ledger_accounts', 'ledger_transactions', 'ledger_entries', 'commission_rates']) {
+      await expect(db(`DELETE FROM "${table}"`)).rejects.toThrow('permission denied');
+    }
+    await expect(db(`UPDATE "ledger_entries" SET "amount_minor" = 0`)).rejects.toThrow('permission denied');
+    await expect(db(`INSERT INTO "commission_rates" VALUES (now(), 0)`)).rejects.toThrow('permission denied');
+  });
+
   it('cannot change tables or the list of migrations', async () => {
     await expect(db(`CREATE TABLE "extra" ("id" int)`)).rejects.toThrow('permission denied');
     await expect(db(`DROP TABLE "genres"`)).rejects.toThrow('must be owner');

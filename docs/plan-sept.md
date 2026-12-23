@@ -894,6 +894,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | DDEX-10 | Fetch, keep and read the files partners send back; readers per partner to follow | 1 | done |
 | RPT-1 | Report tables, DSR flat-file parser (RPT-2, unconfirmed until a real file imports), matching | 1 | done |
 | RPT-4 | Upload and review of sales reports, songs without a release, CSV export | 1 | done |
+| MONEY-1 | Ledger, 15% commission with a start date, posting and undoing reports. Includes MONEY-3 | 1 | done |
 
 ---
 

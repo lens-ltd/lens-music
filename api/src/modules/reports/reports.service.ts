@@ -201,6 +201,13 @@ export class ReportsService implements OnModuleInit {
 
   /** By the recording first, then by the release. A record that was deleted since still earned it. */
   private async match(manager: EntityManager, id: UUID): Promise<void> {
+    await manager.getRepository(ReportFile).findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
+    // What is in the accounts stays as it was; the rest may belong elsewhere by now.
+    await manager.query(
+      `UPDATE sales_lines SET track_id = NULL, release_id = NULL
+        WHERE report_file_id = $1 AND ledger_transaction_id IS NULL AND release_id IS NOT NULL`,
+      [id],
+    );
     await manager.query(
       `UPDATE sales_lines line
           SET track_id = found.track_id, release_id = found.release_id
