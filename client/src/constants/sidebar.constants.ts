@@ -38,15 +38,35 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
   {
     items: [
       { labelKey: 'nav.homePage', path: '/dashboard', icon: LuHouse },
-      { labelKey: 'nav.releases', path: '/releases', icon: LuDisc3 },
-      { labelKey: 'nav.contributors', path: '/contributors', icon: LuUsers },
+      {
+        labelKey: 'nav.releases',
+        path: '/releases',
+        icon: LuDisc3,
+        requiredAnyPermissions: [PERMISSIONS.READ_RELEASE],
+      },
+      {
+        labelKey: 'nav.contributors',
+        path: '/contributors',
+        icon: LuUsers,
+        requiredAnyPermissions: [PERMISSIONS.READ_CONTRIBUTOR],
+      },
     ],
   },
   {
     labelKey: 'nav.group.catalogue',
     items: [
-      { labelKey: 'nav.labels', path: '/labels', icon: LuBuilding2 },
-      { labelKey: 'nav.lyrics', path: '/lyrics', icon: LuMicVocal },
+      {
+        labelKey: 'nav.labels',
+        path: '/labels',
+        icon: LuBuilding2,
+        requiredAnyPermissions: [PERMISSIONS.READ_LABEL],
+      },
+      {
+        labelKey: 'nav.lyrics',
+        path: '/lyrics',
+        icon: LuMicVocal,
+        requiredAnyPermissions: [PERMISSIONS.READ_LYRICS],
+      },
     ],
   },
   {
@@ -171,7 +191,7 @@ const quickCreateDefinition: QuickCreateEntry[] = [
     labelKey: 'create.role',
     to: '/roles/create',
     icon: LuBriefcase,
-    requiredAnyPermissions: [PERMISSIONS.CREATE_ROLE],
+    requiredAnyPermissions: [PERMISSIONS.MANAGE_ROLE],
   },
 ];
 

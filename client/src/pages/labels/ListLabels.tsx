@@ -181,9 +181,11 @@ const ListLabels = () => {
         title={t('nav.labels')}
         description={t('pages.labels.description')}
         action={
-          <Button primary icon={LuPlus} onClick={openCreateModal}>
-            {t('pages.labels.create')}
-          </Button>
+          can(PERMISSIONS.MANAGE_LABEL) ? (
+            <Button primary icon={LuPlus} onClick={openCreateModal}>
+              {t('pages.labels.create')}
+            </Button>
+          ) : undefined
         }
       />
       <div className="flex w-full flex-col gap-4">

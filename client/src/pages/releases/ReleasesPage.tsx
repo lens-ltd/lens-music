@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
 import Table from '@/components/table/Table';
 import { useReleaseColumns } from '@/hooks/releases/columns.releases';
@@ -18,6 +20,7 @@ import { useI18n } from '@/i18n/i18n';
 
 const ReleasesPage = () => {
   const { t } = useI18n();
+  const can = useCan();
   const navigate = useNavigate();
   // STATE VARIABLES
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,18 +66,20 @@ const ReleasesPage = () => {
         title={t('nav.releases')}
         description={t('pages.releases.description')}
         action={
-          <Button
-            type="button"
-            primary
-            isLoading={isStarting}
-            onClick={(e) => {
-              e.preventDefault();
-              void startRelease();
-            }}
-            icon={LuPlus}
-          >
-            {t('pages.releases.create')}
-          </Button>
+          can(PERMISSIONS.CREATE_RELEASE) ? (
+            <Button
+              type="button"
+              primary
+              isLoading={isStarting}
+              onClick={(e) => {
+                e.preventDefault();
+                void startRelease();
+              }}
+              icon={LuPlus}
+            >
+              {t('pages.releases.create')}
+            </Button>
+          ) : undefined
         }
       />
       <div className="flex w-full flex-col gap-4">

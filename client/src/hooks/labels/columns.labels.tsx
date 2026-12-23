@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import CustomPopover from '@/components/inputs/CustomPopover';
 import TableActionButton from '@/components/inputs/TableActionButton';
 import { getCountryName } from '@/constants/countries.constants';
@@ -16,9 +18,11 @@ interface UseLabelColumnsProps {
 
 export const useLabelColumns = ({ onEdit }: UseLabelColumnsProps) => {
   const { t } = useI18n();
+  const canManage = useCan()(PERMISSIONS.MANAGE_LABEL);
 
   const labelColumns = useMemo<ColumnDef<Label>[]>(
-    () => [
+    () => {
+      const columns: ColumnDef<Label>[] = [
       {
         header: t('table.name'),
         accessorKey: 'name',
@@ -72,8 +76,11 @@ export const useLabelColumns = ({ onEdit }: UseLabelColumnsProps) => {
           </CustomPopover>
         ),
       },
-    ],
-    [onEdit, t],
+      ];
+      // The only action is editing: without it the column would be an empty menu.
+      return canManage ? columns : columns.filter((column) => column.header !== t('table.actions'));
+    },
+    [canManage, onEdit, t],
   );
 
   return { labelColumns };

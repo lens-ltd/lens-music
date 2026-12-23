@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import CustomPopover from '@/components/inputs/CustomPopover';
 import TableActionButton from '@/components/inputs/TableActionButton';
 import StatusBadge from '@/components/feedbacks/StatusBadge';
@@ -31,6 +33,7 @@ export const useUserInvitationColumns = ({
   isRetrying: boolean;
 }) => {
   const { t } = useI18n();
+  const can = useCan();
 
   const userInvitationColumns = useMemo<ColumnDef<UserInvitation>[]>(
     () => [
@@ -99,7 +102,7 @@ export const useUserInvitationColumns = ({
               }
             >
               <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
-                {status === 'REQUESTED' && (
+                {status === 'REQUESTED' && can(PERMISSIONS.APPROVE_INVITATION) && (
                   <TableActionButton
                     icon={LuCircleCheck}
                     onClick={(e) => {
@@ -110,7 +113,7 @@ export const useUserInvitationColumns = ({
                     {t('pages.invitations.action.approve')}
                   </TableActionButton>
                 )}
-                {status === 'REQUESTED' && (
+                {status === 'REQUESTED' && can(PERMISSIONS.REVOKE_INVITATION) && (
                   <TableActionButton
                     icon={LuBan}
                     iconClassName="size-4 text-(--danger)"
@@ -122,7 +125,7 @@ export const useUserInvitationColumns = ({
                     {t('pages.invitations.action.decline')}
                   </TableActionButton>
                 )}
-                {status === 'PENDING' && (
+                {status === 'PENDING' && can(PERMISSIONS.REVOKE_INVITATION) && (
                   <TableActionButton
                     icon={LuBan}
                     iconClassName="size-4 text-(--danger)"
@@ -134,7 +137,7 @@ export const useUserInvitationColumns = ({
                     {t('pages.invitations.action.revoke')}
                   </TableActionButton>
                 )}
-                {status === 'FAILED' && (
+                {status === 'FAILED' && can(PERMISSIONS.CREATE_INVITATION) && (
                   <TableActionButton
                     icon={LuRotateCw}
                     onClick={(e) => {
@@ -152,6 +155,7 @@ export const useUserInvitationColumns = ({
       },
     ],
     [
+      can,
       isApproving,
       isRetrying,
       isRevoking,

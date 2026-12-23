@@ -51,6 +51,8 @@ import ReleaseReviewPage from "./pages/releases/review/ReleaseReviewPage";
 import ReleaseReviewDetailPage from "./pages/releases/review/ReleaseReviewDetailPage";
 import ContributorVerificationQueuePage from "./pages/contributors/ContributorVerificationQueuePage";
 import UserProfilePage from "./pages/profile/UserProfilePage";
+import RequirePermission from "./components/auth/RequirePermission";
+import { PERMISSIONS } from "./constants/permission.constants";
 
 type RouteSeoConfig = Omit<SeoProps, "children">;
 
@@ -239,6 +241,10 @@ const routeSeo = {
 
 // Every routed page gets its own error boundary, so a crash in one page
 // leaves the app shell and other routes working.
+/** A page that opens only for someone holding one of these permissions. */
+const gated = (element: ReactElement, seo: RouteSeoConfig, ...any: PERMISSIONS[]) =>
+  withSeo(<RequirePermission any={any}>{element}</RequirePermission>, seo);
+
 const withSeo = (element: ReactElement, seo: RouteSeoConfig) => (
   <RouteErrorBoundary>
     <Seo {...seo}>{element}</Seo>
@@ -306,28 +312,28 @@ const Router = () => {
 
           {/* LABEL ROUTES */}
           <Route path="/labels">
-            <Route path="" element={withSeo(<ListLabels />, routeSeo.labels)} />
+            <Route path="" element={gated(<ListLabels />, routeSeo.labels, PERMISSIONS.READ_LABEL)} />
           </Route>
 
           <Route path="/stores">
             <Route
               path=""
-              element={withSeo(<StoresPage />, routeSeo.stores)}
+              element={gated(<StoresPage />, routeSeo.stores, PERMISSIONS.READ_DELIVERY)}
             />
             <Route
               path=":id"
-              element={withSeo(<StoreDetailsPage />, routeSeo.storeDetails)}
+              element={gated(<StoreDetailsPage />, routeSeo.storeDetails, PERMISSIONS.READ_DELIVERY)}
             />
           </Route>
 
           <Route path="/delivery">
             <Route
               path=""
-              element={withSeo(<DeliveriesPage />, routeSeo.delivery)}
+              element={gated(<DeliveriesPage />, routeSeo.delivery, PERMISSIONS.READ_DELIVERY)}
             />
             <Route
               path=":id"
-              element={withSeo(<DeliveryDetailsPage />, routeSeo.deliveryDetails)}
+              element={gated(<DeliveryDetailsPage />, routeSeo.deliveryDetails, PERMISSIONS.READ_DELIVERY)}
             />
           </Route>
 
@@ -335,38 +341,35 @@ const Router = () => {
           <Route path="/releases">
             <Route
               path=""
-              element={withSeo(<ReleasesPage />, routeSeo.releases)}
+              element={gated(<ReleasesPage />, routeSeo.releases, PERMISSIONS.READ_RELEASE)}
             />
             <Route
               path="review"
-              element={withSeo(<ReleaseReviewPage />, routeSeo.releaseReview)}
+              element={gated(<ReleaseReviewPage />, routeSeo.releaseReview, PERMISSIONS.REVIEW_RELEASE)}
             />
             <Route
               path=":id/review"
-              element={withSeo(
-                <ReleaseReviewDetailPage />,
-                routeSeo.releaseReviewDetail,
-              )}
+              element={gated(<ReleaseReviewDetailPage />, routeSeo.releaseReviewDetail, PERMISSIONS.REVIEW_RELEASE)}
             />
             <Route
               path=":id"
-              element={withSeo(<ReleaseDetailsPage />, routeSeo.releaseDetails)}
+              element={gated(<ReleaseDetailsPage />, routeSeo.releaseDetails, PERMISSIONS.READ_RELEASE)}
             />
             <Route
               path=":id/wizard"
-              element={withSeo(<ReleaseWizardPage />, routeSeo.releaseWizard)}
+              element={gated(<ReleaseWizardPage />, routeSeo.releaseWizard, PERMISSIONS.UPDATE_RELEASE)}
             />
             <Route
               path=":id/submitted"
-              element={withSeo(<ReleaseSubmittedPage />, routeSeo.releaseDetails)}
+              element={gated(<ReleaseSubmittedPage />, routeSeo.releaseDetails, PERMISSIONS.READ_RELEASE)}
             />
             <Route
               path=":id/manage-tracks/:trackId"
-              element={withSeo(<ManageReleaseTrack />, routeSeo.manageTrack)}
+              element={gated(<ManageReleaseTrack />, routeSeo.manageTrack, PERMISSIONS.UPDATE_TRACK)}
             />
             <Route
               path=":id/tracks/:trackId"
-              element={withSeo(<TrackDetailsPage />, routeSeo.trackDetails)}
+              element={gated(<TrackDetailsPage />, routeSeo.trackDetails, PERMISSIONS.READ_TRACK)}
             />
           </Route>
 
@@ -374,95 +377,74 @@ const Router = () => {
           <Route path="/contributors">
             <Route
               path=""
-              element={withSeo(<ContributorsPage />, routeSeo.contributors)}
+              element={gated(<ContributorsPage />, routeSeo.contributors, PERMISSIONS.READ_CONTRIBUTOR)}
             />
             <Route
               path="verification"
-              element={withSeo(
-                <ContributorVerificationQueuePage />,
-                routeSeo.contributorVerification,
-              )}
+              element={gated(<ContributorVerificationQueuePage />, routeSeo.contributorVerification, PERMISSIONS.VERIFY_CONTRIBUTOR)}
             />
             <Route
               path="create"
-              element={withSeo(
-                <CreateContributorPage />,
-                routeSeo.createContributor,
-              )}
+              element={gated(<CreateContributorPage />, routeSeo.createContributor, PERMISSIONS.CREATE_CONTRIBUTOR)}
             />
             <Route
               path=":id/update"
-              element={withSeo(
-                <UpdateContributorPage />,
-                routeSeo.updateContributor,
-              )}
+              element={gated(<UpdateContributorPage />, routeSeo.updateContributor, PERMISSIONS.UPDATE_CONTRIBUTOR)}
             />
             <Route
               path=":id/memberships"
-              element={withSeo(
-                <ContributorMembershipsPage />,
-                routeSeo.contributorMemberships,
-              )}
+              element={gated(<ContributorMembershipsPage />, routeSeo.contributorMemberships, PERMISSIONS.READ_CONTRIBUTOR)}
             />
             <Route
               path=":id"
-              element={withSeo(
-                <ContributorDetailsPage />,
-                routeSeo.contributorDetails,
-              )}
+              element={gated(<ContributorDetailsPage />, routeSeo.contributorDetails, PERMISSIONS.READ_CONTRIBUTOR)}
             />
           </Route>
 
           {/* LYRICS ROUTES */}
           <Route path="/lyrics">
-            <Route path="" element={withSeo(<ListLyrics />, routeSeo.lyrics)} />
+            <Route path="" element={gated(<ListLyrics />, routeSeo.lyrics, PERMISSIONS.READ_LYRICS)} />
             <Route
               path="create"
-              element={withSeo(<CreateLyrics />, routeSeo.createLyrics)}
+              element={gated(<CreateLyrics />, routeSeo.createLyrics, PERMISSIONS.CREATE_LYRICS)}
             />
             <Route
               path="sync"
-              element={withSeo(<SyncLyrics />, routeSeo.syncLyrics)}
+              element={gated(<SyncLyrics />, routeSeo.syncLyrics, PERMISSIONS.SYNC_LYRICS)}
             />
           </Route>
 
           {/* USERS ROUTES */}
           <Route path="/users">
-            <Route path="" element={withSeo(<UsersPage />, routeSeo.users)} />
+            <Route path="" element={gated(<UsersPage />, routeSeo.users, PERMISSIONS.READ_USER)} />
             <Route
               path="invitations"
-              element={withSeo(
-                <UserInvitationsPage />,
-                routeSeo.userInvitations,
-              )}
+              element={gated(<UserInvitationsPage />, routeSeo.userInvitations, PERMISSIONS.READ_INVITATION, PERMISSIONS.CREATE_INVITATION)}
             />
             <Route
               path="invitations/create"
-              element={withSeo(
-                <CreateUserInvitationPage />,
-                routeSeo.createUserInvitation,
-              )}
+              element={gated(<CreateUserInvitationPage />, routeSeo.createUserInvitation, PERMISSIONS.CREATE_INVITATION)}
             />
             <Route
               path=":id"
-              element={withSeo(<UserDetailsPage />, routeSeo.userDetails)}
+              element={gated(<UserDetailsPage />, routeSeo.userDetails, PERMISSIONS.READ_USER)}
             />
           </Route>
 
           {/* ROLES ROUTES */}
           <Route path="/roles">
-            <Route path="" element={withSeo(<RolesPage />, routeSeo.roles)} />
+            <Route path="" element={gated(<RolesPage />, routeSeo.roles, PERMISSIONS.READ_ROLE)} />
             <Route
               path="create"
-              element={withSeo(<CreateRolePage />, routeSeo.roles)}
+              element={gated(<CreateRolePage />, routeSeo.roles, PERMISSIONS.MANAGE_ROLE)}
             />
             <Route
               path=":id"
-              element={withSeo(<RoleDetailsPage />, routeSeo.roles)}
+              element={gated(<RoleDetailsPage />, routeSeo.roles, PERMISSIONS.READ_ROLE)}
             />
             <Route
               path=":id/edit"
-              element={withSeo(<EditRolePage />, routeSeo.roles)}
+              element={gated(<EditRolePage />, routeSeo.roles, PERMISSIONS.MANAGE_ROLE)}
             />
           </Route>
 

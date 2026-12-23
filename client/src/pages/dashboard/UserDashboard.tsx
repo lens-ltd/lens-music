@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/table';
 import { PERMISSIONS } from '@/constants/permission.constants';
 import { useCan } from '@/hooks/auth/useCan';
+import { useAppSelector } from '@/state/hooks';
 import { useI18n } from '@/i18n/i18n';
 import { useGetDashboardSummaryQuery } from '@/state/api/apiQuerySlice';
 import { useStartRelease } from '@/hooks/releases/useStartRelease';
@@ -39,14 +40,30 @@ const DATE_FORMAT = 'D MMM YYYY';
 const UserDashboard = () => {
   const { t } = useI18n();
   const can = useCan();
+  // The summary is about releases; someone whose roles are elsewhere (a
+  // verifier, a user admin) gets a plain welcome and their menu.
+  const hasCatalogue = can(PERMISSIONS.READ_RELEASE);
+  const userName = useAppSelector((state) => state.auth.user?.name);
   const { data, isLoading, isFetching, isError, refetch } =
     useGetDashboardSummaryQuery(undefined, {
       refetchOnMountOrArgChange: true,
+      skip: !hasCatalogue,
     });
   const summary = data?.data;
   const { startRelease } = useStartRelease();
   const createRelease = () => void startRelease();
   const canCreate = can(PERMISSIONS.CREATE_RELEASE);
+
+  if (!hasCatalogue) {
+    return (
+      <UserLayout>
+        <PageHeader
+          title={t('dashboard.welcome.title', { name: userName ?? '' })}
+          description={t('dashboard.welcome.description')}
+        />
+      </UserLayout>
+    );
+  }
 
   if (isLoading) {
     return (

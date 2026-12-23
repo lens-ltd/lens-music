@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
 import Button from "@/components/inputs/Button";
 import Table from "@/components/table/Table";
@@ -18,6 +20,7 @@ import { useI18n } from '@/i18n/i18n';
 
 const ContributorsPage = () => {
   const { t } = useI18n();
+  const can = useCan();
   // STATE
   const {
     contributorsList,
@@ -65,9 +68,11 @@ const ContributorsPage = () => {
         title={t('nav.contributors')}
         description={t('pages.contributors.description')}
         action={
-          <Button icon={LuPlus} primary route="/contributors/create">
-            {t('pages.contributors.create')}
-          </Button>
+          can(PERMISSIONS.CREATE_CONTRIBUTOR) ? (
+            <Button icon={LuPlus} primary route="/contributors/create">
+              {t('pages.contributors.create')}
+            </Button>
+          ) : undefined
         }
       />
       <div className="flex w-full flex-col gap-4">

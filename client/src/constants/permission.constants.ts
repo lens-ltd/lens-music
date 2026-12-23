@@ -15,10 +15,11 @@ export enum PERMISSIONS {
   REVOKE_INVITATION = "REVOKE_INVITATION",
 
   // Role permissions
-  CREATE_ROLE = "CREATE_ROLE",
   READ_ROLE = "READ_ROLE",
-  UPDATE_ROLE = "UPDATE_ROLE",
-  DELETE_ROLE = "DELETE_ROLE",
+  /** Create, edit and delete roles, and choose their permissions. */
+  MANAGE_ROLE = "MANAGE_ROLE",
+  /** Give roles to users and take them away. */
+  ASSIGN_ROLE = "ASSIGN_ROLE",
 
   // Release permissions
   CREATE_RELEASE = "CREATE_RELEASE",
@@ -47,6 +48,8 @@ export enum PERMISSIONS {
   UPDATE_CONTRIBUTOR = "UPDATE_CONTRIBUTOR",
   DELETE_CONTRIBUTOR = "DELETE_CONTRIBUTOR",
   VERIFY_CONTRIBUTOR = "VERIFY_CONTRIBUTOR",
+  /** See contributors beyond one's own. */
+  READ_ALL_CONTRIBUTORS = "READ_ALL_CONTRIBUTORS",
   /** Admin-only: assign users as managers of a specific contributor. */
   ASSIGN_CONTRIBUTOR_MANAGER = "ASSIGN_CONTRIBUTOR_MANAGER",
 
@@ -63,8 +66,9 @@ export enum PERMISSIONS {
   DELETE_LYRICS = "DELETE_LYRICS",
   SYNC_LYRICS = "SYNC_LYRICS",
 
-  // DDEX permissions
-  GENERATE_DDEX = "GENERATE_DDEX",
+  // Label permissions
+  READ_LABEL = "READ_LABEL",
+  MANAGE_LABEL = "MANAGE_LABEL",
 
   // Delivery permissions
   READ_DELIVERY = "READ_DELIVERY",
@@ -73,4 +77,13 @@ export enum PERMISSIONS {
   MANAGE_DEALS = "MANAGE_DEALS",
   REQUEST_TAKEDOWN = "REQUEST_TAKEDOWN",
   APPROVE_TAKEDOWN = "APPROVE_TAKEDOWN",
+
+  // Reports and money
+  READ_REPORTS = "READ_REPORTS",
+  IMPORT_REPORTS = "IMPORT_REPORTS",
+  READ_EARNINGS = "READ_EARNINGS",
+  MANAGE_PAYOUTS = "MANAGE_PAYOUTS",
+
+  // Audit
+  READ_AUDIT_LOG = "READ_AUDIT_LOG",
 }
