@@ -8,7 +8,7 @@ export interface Earnings {
 export interface EarningsEntry {
   id: string;
   createdAt: string;
-  kind: 'SALES' | 'REVERSAL' | 'CONVERSION';
+  kind: 'SALES' | 'REVERSAL' | 'CONVERSION' | 'PAYOUT';
   currency: string;
   amountMinor: string;
   releaseId: string | null;

@@ -14,6 +14,7 @@ import { useFetchEarningsHistoryQuery, useGetEarningsQuery } from '@/state/api/a
 import { PAYOUT_CURRENCIES } from '@/types/models/earnings.types';
 import { apiErrorMessage } from '@/utils/api-error';
 import { formatMinor } from '@/utils/money';
+import PayoutsSection from './PayoutsSection';
 
 /** What the open workspace earned, for its owners. */
 const EarningsPage = () => {
@@ -77,6 +78,16 @@ const EarningsPage = () => {
             </div>
           )}
         </SectionCard>
+        {earnings && (
+          <PayoutsSection
+            workspaceId={id}
+            earnings={earnings}
+            onChange={() => {
+              void refetch();
+              void history.refetch();
+            }}
+          />
+        )}
         <SectionCard variant="open" title={t('earnings.history')}>
           <Table
             columns={earningsColumns}

@@ -113,6 +113,13 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 | `POST tracks/:trackId/splits` | yes | – | – | – | – |
 | `DELETE tracks/:trackId/splits/waiting` | yes | – | – | – | – |
 | `POST splits/:shareId/answer` | yes | – | – | – | – |
+| `GET workspaces/:id/payouts` | yes | – | – | – | – |
+| `POST workspaces/:id/payouts` | yes | – | – | – | – |
+| `POST workspaces/:id/payouts/:payoutId/cancel` | yes | – | – | – | – |
+| `POST payouts/:id/approve` | – | – | – | – | yes |
+| `POST payouts/:id/decline` | – | – | – | – | yes |
+| `POST payouts/:id/paid` | – | – | – | – | yes |
+| `POST payouts/:id/fail` | – | – | – | – | yes |
 | `GET workspaces/:id/earnings` | yes | – | – | – | – |
 | `GET workspaces/:id/earnings/history` | yes | – | – | – | – |
 | `GET reports/:id` | – | – | – | – | yes |

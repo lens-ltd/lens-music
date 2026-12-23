@@ -52,6 +52,7 @@ import StoreDetailsPage from "./pages/stores/StoreDetailsPage";
 import DeliveriesPage from "./pages/delivery/DeliveriesPage";
 import ReportsPage from "./pages/reports/ReportsPage";
 import SplitsPage from "./pages/splits/SplitsPage";
+import PayoutsPage from "./pages/payouts/PayoutsPage";
 import EarningsPage from "./pages/earnings/EarningsPage";
 import ReportDetailsPage from "./pages/reports/ReportDetailsPage";
 import DeliveryDetailsPage from "./pages/delivery/DeliveryDetailsPage";
@@ -134,6 +135,11 @@ const routeSeo = {
   splits: {
     title: "Splits",
     description: "Shares of tracks that others offered you.",
+  },
+
+  payouts: {
+    title: "Payouts",
+    description: "Requests from owners to be paid.",
   },
 
   earnings: {
@@ -399,6 +405,7 @@ const Router = () => {
             />
           </Route>
 
+          <Route path="/payouts" element={gated(<PayoutsPage />, routeSeo.payouts, PERMISSIONS.MANAGE_PAYOUTS)} />
           <Route path="/splits" element={withSeo(<SplitsPage />, routeSeo.splits)} />
           <Route
             path="/earnings"

@@ -76,6 +76,9 @@ export const envValidationSchema = Joi.object({
   // are in variables that start with PARTNER_ and are named on the partner.
   PARTNER_HOSTS: Joi.string().optional().allow(''),
 
+  // Whether owners can ask to be paid (MONEY-7). Off until Lens Music is ready to pay.
+  PAYOUTS_ENABLED: Joi.string().valid('true', 'false').optional().allow(''),
+
   // The Lens ISRC registrant (ID-2). Without both, tracks keep the ISRC the
   // artist typed or none, and a release without codes is held before delivery.
   ISRC_COUNTRY: Joi.string().length(2).optional().allow(''),

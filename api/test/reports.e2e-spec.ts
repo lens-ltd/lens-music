@@ -225,7 +225,7 @@ describe('Sales reports (e2e)', () => {
         await dataSource
           .transaction(async (manager) => {
             const accountId = await ledger.accountOf(manager, { kind: LedgerAccountKind.WORKSPACE, id: workspace as UUID });
-            const converted = await ledger.convert(manager, {
+            const { amount: converted } = await ledger.convert(manager, {
               accountId, from: 'USD', to: 'RWF', amount: 265n, rate: parseDecimal('1452.35') as bigint, actorId: accountId,
             });
             expect(converted).toBe(3849n);

@@ -2,6 +2,7 @@ import { PERMISSIONS } from './permission.constants';
 import { hasAnyPermission } from '@/hooks/auth/useCan';
 
 import {
+  LuBanknote,
   LuBriefcase,
   LuBuilding2,
   LuChartPie,
@@ -128,6 +129,12 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
         path: '/reports',
         icon: LuFileSpreadsheet,
         requiredAnyPermissions: [PERMISSIONS.READ_REPORTS],
+      },
+      {
+        labelKey: 'nav.payouts',
+        path: '/payouts',
+        icon: LuBanknote,
+        requiredAnyPermissions: [PERMISSIONS.MANAGE_PAYOUTS],
       },
     ],
   },

@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-207 endpoints: 15 public, 121 signed in, 71 staff.
+215 endpoints: 15 public, 124 signed in, 76 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -86,6 +86,11 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `POST /api/lyrics` | Signed in | `CREATE_LYRICS` |
 | `GET /api/notifications/settings` | Signed in | any signed-in user chooses their own emails |
 | `PUT /api/notifications/settings` | Signed in | any signed-in user chooses their own emails |
+| `POST /api/payouts/:id/approve` | Staff | `MANAGE_PAYOUTS` |
+| `POST /api/payouts/:id/decline` | Staff | `MANAGE_PAYOUTS` |
+| `POST /api/payouts/:id/fail` | Staff | `MANAGE_PAYOUTS` |
+| `POST /api/payouts/:id/paid` | Staff | `MANAGE_PAYOUTS` |
+| `GET /api/payouts` | Staff | `MANAGE_PAYOUTS` |
 | `GET /api/permissions` | Signed in | the list of permission names is the same for every signed-in user |
 | `DELETE /api/release-contributors/:id` | Signed in | `UPDATE_RELEASE` |
 | `PATCH /api/release-contributors/:id` | Signed in | `UPDATE_RELEASE` |
@@ -212,6 +217,9 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `PATCH /api/workspaces/:id/members/:userId` | Signed in | any signed-in user; their role in the workspace decides |
 | `GET /api/workspaces/:id/members` | Signed in | any signed-in user; their role in the workspace decides |
 | `POST /api/workspaces/:id/members` | Signed in | any signed-in user; their role in the workspace decides |
+| `POST /api/workspaces/:id/payouts/:payoutId/cancel` | Signed in | `READ_EARNINGS` |
+| `GET /api/workspaces/:id/payouts` | Signed in | `READ_EARNINGS` |
+| `POST /api/workspaces/:id/payouts` | Signed in | `READ_EARNINGS` |
 | `GET /api/workspaces/:id/roster` | Signed in | `READ_CONTRIBUTOR` |
 | `GET /api/workspaces/:id` | Signed in | any signed-in user; their role in the workspace decides |
 | `PATCH /api/workspaces/:id` | Signed in | any signed-in user; their role in the workspace decides |

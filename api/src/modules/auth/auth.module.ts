@@ -23,6 +23,6 @@ import { EmailModule } from '../email/email.module';
   ],
   controllers: [AuthController, MfaController],
   providers: [AuthService, MfaService, SignInAttemptsService],
-  exports: [AuthService],
+  exports: [AuthService, MfaService],
 })
 export class AuthModule {}

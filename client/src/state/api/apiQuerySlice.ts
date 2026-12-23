@@ -1,4 +1,5 @@
 import { MySplit, SplitSheet } from '@/types/models/split.types';
+import { Payout, StaffPayout } from '@/types/models/payout.types';
 import { Earnings, EarningsEntry } from '@/types/models/earnings.types';
 import {
   ReportListResponse,
@@ -558,6 +559,17 @@ export const apiQuerySlice = createApi({
         query: () => ({ url: '/splits', method: 'GET' }),
       }),
 
+      fetchWorkspacePayouts: builder.query<{ data: { isOpen: boolean; payouts: Payout[] } }, string>({
+        query: (id) => ({ url: `/workspaces/${id}/payouts`, method: 'GET' }),
+      }),
+
+      fetchPayouts: builder.query<
+        { data: { isOpen: boolean; rows: StaffPayout[]; totalCount: number; totalPages: number } },
+        { page: number; size: number; status?: string }
+      >({
+        query: (params) => ({ url: '/payouts', method: 'GET', params }),
+      }),
+
       getEarnings: builder.query<{ data: Earnings }, string>({
         query: (id) => ({ url: `/workspaces/${id}/earnings`, method: 'GET' }),
       }),
@@ -718,6 +730,8 @@ export const {
   useFetchDeliveryPartnersQuery,
   useFetchTrackSplitsQuery,
   useFetchMySplitsQuery,
+  useFetchWorkspacePayoutsQuery,
+  useFetchPayoutsQuery,
   useGetEarningsQuery,
   useFetchEarningsHistoryQuery,
   useFetchReportsQuery,

@@ -897,6 +897,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | MONEY-1 | Ledger, 15% commission with a start date, posting and undoing reports. Includes MONEY-3 | 1 | done |
 | MONEY-4 | Conversion with the rate kept, payout currency per workspace, Earnings page for owners | 1 | done |
 | MONEY-5 | Splits per track, accepted by every payee, used when reports are posted | 1 | done |
+| MONEY-7 | Requests, approval by a second person with two-step codes, manual provider. Off until PAYOUTS_ENABLED=true | 1 | done |
 
 ---
 
