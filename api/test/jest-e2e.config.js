@@ -1,4 +1,7 @@
 // E2E tests: boot the real AppModule against a throwaway Postgres container.
+// The app and Postgres must agree on the time zone: some columns have none.
+process.env.TZ = 'UTC';
+
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',

@@ -1,0 +1,3 @@
+# The made-up JWT secret of the e2e test setup, before it was reworded.
+161ecf08f0ec6cb33c068a56c168e283247f2657:api/test/global-setup.ts:generic-api-key:17
+d7bc472102c3511a0309475fdbe288f8b8decb34:api/test/global-setup.ts:generic-api-key:17

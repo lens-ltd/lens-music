@@ -126,7 +126,7 @@ Deferred from M1a (blocked): WIZ-8 (MEDIA-4), WIZ-11 bulk upload/QC (MEDIA-3, ID
 **OPS-4 · P0 · CI**
 - Files: `.github/workflows/ci.yml`
 - Acceptance: on every PR, lint, typecheck, test and build both packages. Change `client` `build` so it no longer runs `npm i`.
-- Deps: OPS-3. Status: open.
+- Deps: OPS-3. Status: done. The owner still has to make `CI passed` a required check on `main`.
 
 **OPS-5 · P1 · Docker and deployment**
 - Files: `api/Dockerfile`, `docker-compose.yml` (api, postgres, redis)
@@ -820,7 +820,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | UI-7 | Tokens and type utilities | 1 | done (#19) |
 | UI-8 | Button, field, table, status, section, modal | 1 | done (#19) |
 | UI-9 | Codemod arbitrary text sizes and weights | 1 | done (#19) |
-| UI-10 | `check-design.mjs` | 1 | script done (#19), runs in `npm run verify`; the CI step waits for OPS-4 |
+| UI-10 | `check-design.mjs` | 1 | done; runs in `npm run verify` and in CI |
 | UI-11 | Shell: sidebar, top bar, `PageHeader` | 1 | done (#19); Delivery and Reports entries arrive with their pages |
 | UI-12 to UI-20 | Page sweep (spec section 10) | 1 | done (#19) except the Wizard row (phase 2), the Delivery row and the partners half of Stores (phase 3), and the parts that need RBAC-4, ADMIN-4, VER-1 and VER-7 |
 | WIZ-29 | `applyReleaseDefaults` and `territoryMode` | 2 | done (#20) |
@@ -853,6 +853,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-13 | Typed input for lyrics, and a test that every request body has validation rules | 1 | done |
 | SEC-14 | Escaped email content, plain-text names, one email per sign-up | 1 | done |
 | SEC-15 | Dependency updates within current major versions; unused client packages removed | 1 | done |
+| OPS-4 | CI on every pull request: checks, tests, builds, e2e, secret scan, dependency report | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
