@@ -109,6 +109,10 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 | `POST releases/:releaseId/takedown-request/approve` | – | – | – | – | yes |
 | `POST releases/:releaseId/takedown-request/decline` | – | – | – | – | yes |
 | `PATCH delivery-partners/:id` | – | – | – | – | yes |
+| `GET reports/:id` | – | – | – | – | yes |
+| `GET reports/:id/unmatched` | – | – | – | – | yes |
+| `GET reports/:id/unmatched.csv` | – | – | – | – | yes |
+| `POST reports/:id/run` | – | – | – | – | yes |
 | `PUT stores/:storeId/route` | – | – | – | – | yes |
 | `GET stores/:id` | yes | yes | yes | yes | yes |
 | `PATCH stores/:id` | – | – | – | – | yes |
@@ -185,6 +189,7 @@ An artist who changes their own record cannot point it at one of these, and a li
 | `GET deliveries ?releaseId` | only staff may call it, and they reach every record |
 | `POST deliveries/:id/status storeId` | only staff may call it, and they reach every record |
 | `PUT stores/:storeId/route partnerId` | only staff may call it, and they reach every record |
+| `POST reports partnerId` | only staff may call it, and they reach every record |
 | `POST genres parentId` | only staff may call it, and they reach every record |
 | `GET audit-logs ?actorId` | only staff may call it, and they reach every record |
 | `GET audit-logs ?entityId` | only staff may call it, and they reach every record |

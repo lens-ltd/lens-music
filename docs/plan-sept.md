@@ -892,6 +892,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | REST-1 | Base for partner APIs: timeouts, safe retries, allowed hosts, webhook check | 1 | done |
 | DDEX-9 | SFTP adapter: pinned server key, temporary names, manifest last, sent only after confirmation | 1 | done |
 | DDEX-10 | Fetch, keep and read the files partners send back; readers per partner to follow | 1 | done |
+| RPT-1 | Report tables, DSR flat-file parser (RPT-2, unconfirmed until a real file imports), matching | 1 | done |
 
 ---
 

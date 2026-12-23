@@ -83,6 +83,6 @@ import { PartnerWebhookService } from './webhooks/partner-webhook.service';
     },
     OldPackagesService,
   ],
-  exports: [DeliveryService, DeliveryQueryService],
+  exports: [DeliveryService, DeliveryQueryService, PACKAGE_STORAGE],
 })
 export class DeliveryModule {}
