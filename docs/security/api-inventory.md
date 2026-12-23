@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-202 endpoints: 15 public, 116 signed in, 71 staff.
+207 endpoints: 15 public, 121 signed in, 71 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -160,6 +160,8 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `GET /api/roles` | Staff | `READ_ROLE` |
 | `POST /api/roles` | Staff | `MANAGE_ROLE` |
 | `GET /api/security-events` | Staff | `READ_AUDIT_LOG` |
+| `POST /api/splits/:shareId/answer` | Signed in | any signed-in user; only what was sent to their own address |
+| `GET /api/splits` | Signed in | any signed-in user; only what was sent to their own address |
 | `GET /api/static-release-navigation` | Signed in | `READ_RELEASE` |
 | `GET /api/store-routes` | Staff | `READ_DELIVERY` |
 | `GET /api/stores/:id` | Signed in | `READ_STORE` |
@@ -184,6 +186,9 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `PATCH /api/tracks/:trackId/rights-controllers/:trcId` | Signed in | `UPDATE_TRACK` |
 | `GET /api/tracks/:trackId/rights-controllers` | Signed in | `READ_TRACK` |
 | `POST /api/tracks/:trackId/rights-controllers` | Signed in | `UPDATE_TRACK` |
+| `DELETE /api/tracks/:trackId/splits/waiting` | Signed in | `READ_EARNINGS`, `UPDATE_TRACK` |
+| `GET /api/tracks/:trackId/splits` | Signed in | `READ_EARNINGS` |
+| `POST /api/tracks/:trackId/splits` | Signed in | `READ_EARNINGS`, `UPDATE_TRACK` |
 | `GET /api/tracks/catalogue` | Signed in | `READ_TRACK` |
 | `PATCH /api/tracks/reorder` | Signed in | `UPDATE_TRACK` |
 | `GET /api/tracks` | Signed in | `READ_TRACK` |

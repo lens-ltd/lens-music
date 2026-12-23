@@ -43,6 +43,7 @@ import TrackAudioPanel from "./components/TrackAudioPanel";
 import TrackContributorsPanel from "./components/TrackContributorsPanel";
 import TrackDetailsForm from "./components/TrackDetailsForm";
 import TrackCopyrightLinesForm from "./components/TrackCopyrightLinesForm";
+import TrackSplitsPanel from "./components/TrackSplitsPanel";
 import TrackLyricsPanel from "./components/TrackLyricsPanel";
 import {
   defaultFormValues,
@@ -503,6 +504,8 @@ const ManageReleaseTrack = () => {
           }}
           onDelete={setLyricsToDelete}
         />
+
+        {trackId && <TrackSplitsPanel trackId={trackId} workspaceId={release?.workspaceId} />}
 
         {can(PERMISSIONS.MANAGE_ALL_RELEASES) ? (
           <TrackAdminSettings

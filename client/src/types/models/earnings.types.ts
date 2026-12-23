@@ -13,6 +13,8 @@ export interface EarningsEntry {
   amountMinor: string;
   releaseId: string | null;
   releaseTitle: string | null;
+  /** False for a share of someone else’s release, which cannot be opened. */
+  isOwn: boolean | null;
   periodStart: string | null;
   periodEnd: string | null;
   fromCurrency: string | null;

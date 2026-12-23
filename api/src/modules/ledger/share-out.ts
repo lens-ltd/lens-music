@@ -2,9 +2,10 @@ import { allocate } from '../../helpers/money';
 
 const FULL = 10_000n;
 
-/** One song's sales, with the holder of the rest once Lens has its share. */
+/** One song's sales. */
 export interface Sale {
-  owner: string;
+  /** Who gets what is left once Lens has its share, in hundredths of a percent that add up to 100%. */
+  parts: Array<{ owner: string; basisPoints: number }>;
   releaseId: string;
   trackId: string | null;
   /** Lens's share in hundredths of a percent. */
@@ -39,7 +40,14 @@ export function shareOut(sales: Sale[]): Share[] {
   for (const sale of sales) {
     const commission = (sale.net * BigInt(sale.basisPoints)) / FULL;
     add(null, sale, commission);
-    add(sale.owner, sale, sale.net - commission);
+    let left = sale.net - commission;
+    const rest = left;
+    sale.parts.forEach(({ owner, basisPoints }, index) => {
+      // The last one takes what is left, so the parts add up exactly.
+      const part = index === sale.parts.length - 1 ? left : (rest * BigInt(basisPoints)) / FULL;
+      left -= part;
+      add(owner, sale, part);
+    });
   }
 
   const parts = [...holders].map(([owner, songs]) => ({ owner, songs: [...songs.values()] }));

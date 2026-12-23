@@ -43,7 +43,7 @@ export class EarningsService {
     const [rows, [{ count }]] = await Promise.all([
       this.dataSource.query(
         `SELECT moved.id, posted.created_at AS "createdAt", posted.kind, moved.currency, moved.amount AS "amountMinor",
-                release.id AS "releaseId", release.title AS "releaseTitle",
+                release.id AS "releaseId", release.workspace_id = $4 AS "isOwn", release.title AS "releaseTitle",
                 report.period_start::text AS "periodStart", report.period_end::text AS "periodEnd",
                 posted.from_currency AS "fromCurrency", posted.to_currency AS "toCurrency", trim_scale(posted.rate)::text AS rate
            FROM (SELECT min(entry.id)::text AS id, min(entry.id) AS position, entry.transaction_id, entry.release_id, entry.currency,
@@ -52,7 +52,7 @@ export class EarningsService {
            LEFT JOIN releases release ON release.id = moved.release_id
            LEFT JOIN report_files report ON report.id = posted.report_file_id
           ORDER BY moved.position DESC LIMIT $2 OFFSET $3`,
-        [accountId, take, skip],
+        [accountId, take, skip, workspaceId],
       ),
       this.dataSource.query(`SELECT count(*)::int AS count FROM (SELECT 1 ${groups}) rows`, [accountId]),
     ]);

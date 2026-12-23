@@ -1,3 +1,4 @@
+import { MySplit, SplitSheet } from '@/types/models/split.types';
 import { Earnings, EarningsEntry } from '@/types/models/earnings.types';
 import {
   ReportListResponse,
@@ -549,6 +550,14 @@ export const apiQuerySlice = createApi({
         query: () => ({ url: '/delivery-partners', method: 'GET' }),
       }),
 
+      fetchTrackSplits: builder.query<{ data: SplitSheet[] }, string>({
+        query: (trackId) => ({ url: `/tracks/${trackId}/splits`, method: 'GET' }),
+      }),
+
+      fetchMySplits: builder.query<{ data: MySplit[] }, void>({
+        query: () => ({ url: '/splits', method: 'GET' }),
+      }),
+
       getEarnings: builder.query<{ data: Earnings }, string>({
         query: (id) => ({ url: `/workspaces/${id}/earnings`, method: 'GET' }),
       }),
@@ -707,6 +716,8 @@ export const {
   useGetReleaseDeliveryQuery,
   useGetReleaseDeliveryBlockersQuery,
   useFetchDeliveryPartnersQuery,
+  useFetchTrackSplitsQuery,
+  useFetchMySplitsQuery,
   useGetEarningsQuery,
   useFetchEarningsHistoryQuery,
   useFetchReportsQuery,

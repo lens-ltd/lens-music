@@ -1,3 +1,4 @@
+import { MySplit, SplitProposal, SplitSheet } from '@/types/models/split.types';
 import { ReportResponse } from '@/types/models/report.types';
 import type { NotificationSetting } from '@/types/models/notification.types';
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
@@ -1061,6 +1062,18 @@ export const apiMutationSlice = createApi({
         query: (id) => ({ url: `/reports/${id}/run`, method: 'POST' }),
       }),
 
+      proposeSplit: builder.mutation<{ data: SplitSheet[] }, { trackId: string; body: SplitProposal }>({
+        query: ({ trackId, body }) => ({ url: `/tracks/${trackId}/splits`, method: 'POST', body }),
+      }),
+
+      withdrawSplit: builder.mutation<{ data: SplitSheet[] }, string>({
+        query: (trackId) => ({ url: `/tracks/${trackId}/splits/waiting`, method: 'DELETE' }),
+      }),
+
+      answerSplit: builder.mutation<{ data: MySplit[] }, { id: string; accept: boolean }>({
+        query: ({ id, accept }) => ({ url: `/splits/${id}/answer`, method: 'POST', body: { accept } }),
+      }),
+
       postReport: builder.mutation<ReportResponse, string>({
         query: (id) => ({ url: `/reports/${id}/post`, method: 'POST' }),
       }),
@@ -1225,6 +1238,9 @@ export const {
   useUpdateDeliveryPartnerMutation,
   useUploadReportMutation,
   useRunReportMutation,
+  useProposeSplitMutation,
+  useWithdrawSplitMutation,
+  useAnswerSplitMutation,
   usePostReportMutation,
   useUndoReportPostingMutation,
   useSetStoreRouteMutation,

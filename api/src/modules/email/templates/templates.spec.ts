@@ -6,6 +6,7 @@ import { renderPasswordResetEmail } from './password-reset-email.template';
 import { renderReleaseReviewEmail } from './release-review-email.template';
 import { renderEmailLayout } from './shared';
 import { renderSecurityNoticeEmail } from './security-notice-email.template';
+import { renderSplitAnswerEmail, renderSplitRequestEmail } from './split-email.template';
 import { renderWelcomeEmail } from './welcome-email.template';
 
 const TEXT = '<a href="https://other.test">x</a>';
@@ -18,6 +19,8 @@ describe('email templates', () => {
     ['account exists', renderAccountExistsEmail({ signInUrl: URL, resetUrl: URL })],
     ['invitation', renderInvitationEmail({ invitationUrl: URL, expiresInDays: 7 })],
     ['reset', renderPasswordResetEmail({ resetUrl: URL, expiresInMinutes: 60 })],
+    ['split request', renderSplitRequestEmail({ trackTitle: TEXT, workspaceName: TEXT, basisPoints: 2550, splitsUrl: URL })],
+    ['split answer', renderSplitAnswerEmail({ trackTitle: TEXT, declinedBy: TEXT, trackUrl: URL })],
     ...(['APPROVED', 'REJECTED'] as const).map((outcome) => [
       `release ${outcome}`,
       renderReleaseReviewEmail({ releaseTitle: TEXT, outcome, reviewNotes: TEXT, releaseUrl: URL }),

@@ -11,6 +11,7 @@ import TrackDetailsSummary from "./components/TrackDetailsSummary";
 import TrackRightsSummary from "./components/TrackRightsSummary";
 import TrackAudioSummary from "./components/TrackAudioSummary";
 import TrackContributorsSummary from "./components/TrackContributorsSummary";
+import TrackSplitsPanel from "./components/TrackSplitsPanel";
 import TrackLyricsSummary from "./components/TrackLyricsSummary";
 
 const TrackDetailsPage = () => {
@@ -55,6 +56,7 @@ const TrackDetailsPage = () => {
           <TrackAudioSummary track={track} />
           {trackId && <TrackContributorsSummary trackId={trackId} />}
           <TrackLyricsSummary track={track} />
+          {trackId && <TrackSplitsPanel trackId={trackId} workspaceId={release?.workspaceId} />}
         </div>
       </div>
     </UserLayout>

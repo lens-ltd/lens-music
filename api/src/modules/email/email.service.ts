@@ -7,6 +7,7 @@ import { renderSecurityNoticeEmail, SecurityEvent, securityNoticeSubject } from 
 import { renderSecurityAlertEmail, SecurityAlertRule, securityAlertSubject } from './templates/security-alert-email.template';
 import { renderWelcomeEmail } from './templates/welcome-email.template';
 import { renderPasswordResetEmail } from './templates/password-reset-email.template';
+import { renderSplitAnswerEmail, renderSplitRequestEmail } from './templates/split-email.template';
 import {
   renderReleaseReviewEmail,
   ReleaseReviewOutcome,
@@ -176,6 +177,22 @@ export class EmailService {
         logoUrl: this.logoUrl,
         appUrl: this.appUrl,
       }),
+    });
+  }
+
+  async sendSplitRequestEmail({ to, ...split }: { to: string; trackTitle: string; workspaceName: string; basisPoints: number }) {
+    return this.sendEmail({
+      to,
+      subject: `Royalty split for "${split.trackTitle}"`,
+      html: renderSplitRequestEmail({ ...split, splitsUrl: `${this.appUrl}/splits`, logoUrl: this.logoUrl, appUrl: this.appUrl }),
+    });
+  }
+
+  async sendSplitAnswerEmail({ to, trackUrl, ...answer }: { to: string; trackTitle: string; declinedBy: string | null; trackUrl: string }) {
+    return this.sendEmail({
+      to,
+      subject: `Your split for "${answer.trackTitle}" was ${answer.declinedBy ? 'declined' : 'accepted'}`,
+      html: renderSplitAnswerEmail({ ...answer, trackUrl: `${this.appUrl}${trackUrl}`, logoUrl: this.logoUrl, appUrl: this.appUrl }),
     });
   }
 
