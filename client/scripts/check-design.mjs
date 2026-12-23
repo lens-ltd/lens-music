@@ -31,6 +31,7 @@ const RULES = [
   { id: 'gradient', why: 'no gradients', pattern: /gradient/gi },
   { id: 'uppercase', why: 'sentence case everywhere', pattern: /\buppercase\b/g, files: /\.(tsx|css)$/ },
   { id: 'old-font', why: 'Google Sans is the only family', pattern: /DM Sans/g },
+  { id: 'form-width-cap', why: 'forms and editor columns fill the page, up to its 1280px limit', pattern: /\bw-full max-w-(\[720px\]|180|2xl|3xl)(?![\w-])/g, files: /src\/pages\/.*\.tsx$/ },
   { id: 'hex-colour', why: 'use a colour token from index.css', pattern: /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b(?![\w-])/g, files: /\.tsx$/ },
 ];
 

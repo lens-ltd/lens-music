@@ -158,7 +158,7 @@ const UpdateContributorPage = () => {
         description={t("pages.contributors.form.updateDescription")}
       />
       <form
-        className="flex w-full max-w-[720px] flex-col gap-8"
+        className="flex w-full flex-col gap-8"
         onSubmit={onSubmit}
         noValidate
       >

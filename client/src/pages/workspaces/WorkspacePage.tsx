@@ -64,7 +64,7 @@ const SettingsForm = ({ workspace }: { workspace: WorkspaceDetail }) => {
   };
 
   return (
-    <form className="flex max-w-md flex-col gap-4" onSubmit={save} noValidate>
+    <form className="grid items-start gap-4 sm:grid-cols-2" onSubmit={save} noValidate>
       <Input
         label={t('table.name')}
         required
@@ -102,7 +102,7 @@ const SettingsForm = ({ workspace }: { workspace: WorkspaceDetail }) => {
           <p className="field-help">{t('workspaces.defaultLabelHint')}</p>
         </div>
       )}
-      <div>
+      <div className="flex justify-end sm:col-span-2">
         <Button submit primary isLoading={isLoading}>
           {t('workspaces.save')}
         </Button>

@@ -172,7 +172,7 @@ const ReleaseReviewDetailPage = () => {
     >
       <div className="flex min-h-[calc(100vh-var(--topbar))] flex-col lg:flex-row">
         <div className="min-w-0 flex-1 bg-(--surface-sunken) px-4 py-6 sm:px-6">
-          <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
+          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4">
             {isNotFound ? (
               <SectionCard title={t('pages.releaseDetails.notFound.title')}>
                 <p className="type-body text-(--muted)">

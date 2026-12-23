@@ -284,7 +284,7 @@ const ContributorMembershipsPage = () => {
           )
         }
       />
-      <div className="flex w-full max-w-[720px] flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         {showAddMember && (
           <section className="flex flex-col gap-4 rounded-md bg-(--surface) p-4">
             <Input

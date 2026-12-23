@@ -152,7 +152,7 @@ const UserDetailsPage = () => {
           )
         }
       />
-      <div className="flex w-full max-w-[720px] flex-col gap-8">
+      <div className="flex w-full flex-col gap-8">
         <SectionCard
           variant="open"
           title={t("pages.users.section.profile")}
