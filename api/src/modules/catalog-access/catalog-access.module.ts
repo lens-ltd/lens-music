@@ -8,6 +8,7 @@ import { ReleaseNavigationFlow } from '../../entities/release-navigation-flow.en
 import { Track } from '../../entities/track.entity';
 import { TrackContributor } from '../../entities/track-contributor.entity';
 import { CatalogAccessService } from './catalog-access.service';
+import { CatalogUsageService } from './catalog-usage.service';
 
 @Global()
 @Module({
@@ -22,7 +23,7 @@ import { CatalogAccessService } from './catalog-access.service';
       TrackContributor,
     ]),
   ],
-  providers: [CatalogAccessService],
-  exports: [CatalogAccessService],
+  providers: [CatalogAccessService, CatalogUsageService],
+  exports: [CatalogAccessService, CatalogUsageService],
 })
 export class CatalogAccessModule {}

@@ -2,6 +2,7 @@ import { UUID } from "../types/common.types";
 import { Workspace } from "./workspace.entity";
 import {
   Column,
+  DeleteDateColumn,
   Entity,
   Index,
   JoinColumn,
@@ -46,4 +47,8 @@ export class Label extends AbstractEntity {
   // DDEX PARTY ID
   @Column({ name: 'ddex_party_id', type: 'varchar', length: 50, nullable: true })
   ddexPartyId?: string;
+
+  // DELETED AT: a deleted record is kept, because old releases still name it
+  @DeleteDateColumn({ name: "deleted_at", type: "timestamp", nullable: true })
+  deletedAt?: Date;
 }

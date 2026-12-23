@@ -75,10 +75,10 @@ export const useGetContributor = () => {
 
 // DELETE CONTRIBUTOR
 export const useDeleteContributor = () => {
-  const [deleteContributor, { isLoading, data, isSuccess, reset }] =
+  const [deleteContributor, { isLoading, data, isSuccess, isError, error, reset }] =
     useDeleteContributorMutation();
 
-  return { deleteContributor, isLoading, data, isSuccess, reset };
+  return { deleteContributor, isLoading, data, isSuccess, isError, error, reset };
 };
 
 // VERIFY CONTRIBUTOR

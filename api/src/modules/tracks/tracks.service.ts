@@ -32,6 +32,7 @@ import { ReleaseContributor } from "../../entities/release-contributor.entity";
 import { ReleaseStatus } from "../../constants/release.constants";
 import { BulkCreateTracksDto } from "./dto/bulk-tracks.dto";
 import { transition } from "../releases/release-transitions";
+import { DeletedAudioService } from "./deleted-audio.service";
 import { AudioProbeService } from "./audio-probe.service";
 import { isOwnCloudinaryUrl, titleFromFilename } from "./track-audio.helpers";
 
@@ -48,6 +49,7 @@ export class TrackService {
     private readonly trackContributorRepository: Repository<TrackContributor>,
     private readonly cloudinaryAudioUploaderService: CloudinaryAudioUploaderService,
     private readonly audioProbe: AudioProbeService,
+    private readonly deletedAudio: DeletedAudioService,
   ) {}
 
   /** Refuses a file that is not in this release's own upload folder. */
@@ -317,7 +319,7 @@ export class TrackService {
   async deleteTrack(id: UUID): Promise<void> {
     const track = await this.trackRepository.findOne({
       where: { id },
-      relations: ["release", "audioFiles"],
+      relations: ["release"],
     });
 
     if (!track) {
@@ -334,29 +336,19 @@ export class TrackService {
       );
     }
 
-    for (const audioFile of track.audioFiles ?? []) {
-      if (audioFile.cloudinaryPublicId) {
-        await this.cloudinaryAudioUploaderService.destroyAudio(
-          audioFile.cloudinaryPublicId,
-        );
-      }
-    }
-
     await this.trackRepository.manager.transaction(async (manager) => {
-      await manager.getRepository(Track).delete(id);
-      await manager
-        .getRepository(Track)
-        .createQueryBuilder()
-        .update(Track)
-        .set({ trackNumber: () => '"track_number" - 1' })
-        .where("release_id = :releaseId", { releaseId: track.releaseId })
-        .andWhere("disc_number = :discNumber", {
-          discNumber: track.discNumber,
-        })
-        .andWhere("track_number > :trackNumber", {
-          trackNumber: track.trackNumber,
-        })
-        .execute();
+      await manager.getRepository(Track).softDelete(id);
+      // Two steps through negative numbers: one step can meet a number that
+      // the next row has not given up yet.
+      const later = `"release_id" = $1 AND "disc_number" = $2 AND "deleted_at" IS NULL`;
+      await manager.query(
+        `UPDATE "tracks" SET "track_number" = -"track_number" WHERE ${later} AND "track_number" > $3`,
+        [track.releaseId, track.discNumber, track.trackNumber],
+      );
+      await manager.query(
+        `UPDATE "tracks" SET "track_number" = -"track_number" - 1 WHERE ${later} AND "track_number" < 0`,
+        [track.releaseId, track.discNumber],
+      );
 
       if (track.release.status === ReleaseStatus.VALIDATED) {
         await manager.getRepository(Release).update(track.releaseId, {
@@ -364,6 +356,7 @@ export class TrackService {
         });
       }
     });
+    await this.deletedAudio.schedule(id);
   }
 
   async updateTrack(id: UUID, dto: UpdateTrackDto): Promise<Track> {

@@ -130,7 +130,7 @@ export class CatalogAccessService {
        WHERE "release_id" = $1 AND "contributor_id" = ANY($2::uuid[])
        UNION
        SELECT tc."contributor_id" FROM "track_contributors" tc JOIN "tracks" t ON t."id" = tc."track_id"
-       WHERE t."release_id" = $1 AND tc."contributor_id" = ANY($2::uuid[])`,
+       WHERE t."release_id" = $1 AND t."deleted_at" IS NULL AND tc."contributor_id" = ANY($2::uuid[])`,
       [releaseId, ids],
     );
     return rows.map((row) => row.id);

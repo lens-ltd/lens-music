@@ -9,6 +9,7 @@ import { TrackQueryService } from './tracks-query.service';
 import { UploadsModule } from '../uploads/uploads.module';
 import { Release } from '../../entities/release.entity';
 import { ReleaseContributor } from '../../entities/release-contributor.entity';
+import { DeletedAudioService } from './deleted-audio.service';
 import { AudioProbeService } from './audio-probe.service';
 import { ReleaseTracksController } from './release-tracks.controller';
 
@@ -24,6 +25,6 @@ import { ReleaseTracksController } from './release-tracks.controller';
     UploadsModule,
   ],
   controllers: [TracksController, ReleaseTracksController],
-  providers: [TrackService, TrackQueryService, AudioProbeService],
+  providers: [TrackService, TrackQueryService, AudioProbeService, DeletedAudioService],
 })
 export class TracksModule {}

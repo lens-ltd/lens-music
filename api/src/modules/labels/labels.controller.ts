@@ -21,6 +21,7 @@ import { CurrentUser, AuthUser } from '../../common/decorators/current-user.deco
 import { CreateLabelDto } from './dto/create-label.dto';
 import { UpdateLabelDto } from './dto/update-label.dto';
 import { activeWorkspaceId } from '../../common/workspace-scope';
+import { UUID } from '../../types/common.types';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
 
 @Controller('labels')
@@ -45,7 +46,7 @@ export class LabelsController {
   @Patch(':id')
   @Permissions(PERMISSIONS.MANAGE_LABEL)
   async updateLabel(
-    @Param('id') id: string,
+    @Param('id') id: UUID,
     @Body() dto: UpdateLabelDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -61,12 +62,10 @@ export class LabelsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Permissions(PERMISSIONS.MANAGE_LABEL)
   async deleteLabel(
-    @Param('id') id: string,
+    @Param('id') id: UUID,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteLabel(id, user);
-    const labelExists = await this.labelService.getLabelById(id);
-    if (!labelExists) throw new NotFoundException('Label not found');
     await this.labelService.deleteLabel(id);
   }
 
@@ -89,7 +88,7 @@ export class LabelsController {
 
   @Get(':id')
   @Permissions(PERMISSIONS.READ_LABEL)
-  async getLabel(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+  async getLabel(@Param('id') id: UUID, @CurrentUser() user: AuthUser) {
     await this.catalogAccess.assertCanReadLabel(id, user);
     const label = await this.labelService.getLabelById(id);
     if (!label) throw new NotFoundException('Label not found');

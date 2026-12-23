@@ -1,10 +1,11 @@
 import {
   Column,
+  DeleteDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
-  Unique,
 } from "typeorm";
 import { AbstractEntity } from "./abstract.entity";
 import { UUID } from "../types/common.types";
@@ -25,7 +26,11 @@ export enum TrackStatus {
 }
 
 @Entity("tracks")
-@Unique(["releaseId", "discNumber", "trackNumber"])
+@Index("UQ_tracks_position", ["releaseId", "discNumber", "trackNumber"], {
+  unique: true,
+  where: '"deleted_at" IS NULL',
+})
+@Index("UQ_tracks_isrc", ["isrc"], { unique: true, where: '"deleted_at" IS NULL' })
 export class Track extends AbstractEntity {
   // RELEASE ID
   @Column({ name: "release_id", nullable: false, type: "uuid" })
@@ -40,7 +45,7 @@ export class Track extends AbstractEntity {
   titleVersion?: string;
 
   // ISRC
-  @Column({ name: "isrc", type: "char", length: 12, nullable: true, unique: true })
+  @Column({ name: "isrc", type: "char", length: 12, nullable: true })
   isrc?: string;
 
   // ISWC
@@ -140,6 +145,10 @@ export class Track extends AbstractEntity {
     default: TrackStatus.DRAFT,
   })
   status!: TrackStatus;
+
+  // DELETED AT: its audio is removed 30 days later
+  @DeleteDateColumn({ name: "deleted_at", type: "timestamp", nullable: true })
+  deletedAt?: Date;
 
   // RELEASE
   @ManyToOne(() => Release, (release) => release.tracks, {

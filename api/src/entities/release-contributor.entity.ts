@@ -39,7 +39,7 @@ export class ReleaseContributor extends AbstractEntity {
     release: Release;
 
     // CONTRIBUTOR
-    @ManyToOne(() => Contributor, { onDelete: 'CASCADE', onUpdate: 'CASCADE' })
+    @ManyToOne(() => Contributor, { onDelete: 'RESTRICT', onUpdate: 'CASCADE' })
     @JoinColumn({ name: 'contributor_id' })
     contributor: Contributor;
 

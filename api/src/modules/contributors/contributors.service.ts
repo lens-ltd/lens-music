@@ -24,6 +24,7 @@ import { ContributorMembership } from "../../entities/contributor-membership.ent
 import { isValidIsni, normalizeIsni } from "../../helpers/releases.helper";
 import { ContributorVerificationStatus } from "../../constants/contributor.constants";
 import { ContributorAccessService } from "./contributor-access.service";
+import { CatalogUsageService } from "../catalog-access/catalog-usage.service";
 import { AuthUser } from "../../common/decorators/current-user.decorator";
 
 export type ContributorDetailsResponse = Contributor & {
@@ -44,6 +45,7 @@ export class ContributorService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     private readonly contributorAccess: ContributorAccessService,
+    private readonly catalogUsage: CatalogUsageService,
   ) {}
 
   private getPrioritizedContributorName({
@@ -361,9 +363,6 @@ export class ContributorService {
   async remove(id: UUID, actor?: AuthUser): Promise<void> {
     await this.contributorAccess.assertCanManage(actor, id);
 
-    const result = await this.contributorRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException("Contributor not found");
-    }
+    await this.catalogUsage.deleteContributor(id);
   }
 }

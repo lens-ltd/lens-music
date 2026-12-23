@@ -1,6 +1,7 @@
 import { Workspace } from "./workspace.entity";
 import {
   Column,
+  DeleteDateColumn,
   Entity,
   Index,
   JoinColumn,
@@ -87,6 +88,10 @@ export class Contributor extends Person {
     default: UserStatus.ACTIVE,
   })
   status!: UserStatus;
+
+  // DELETED AT: a deleted record is kept, because old releases still name it
+  @DeleteDateColumn({ name: "deleted_at", type: "timestamp", nullable: true })
+  deletedAt?: Date;
 
   /**
    * RELATIONS
