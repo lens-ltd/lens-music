@@ -31,6 +31,10 @@ export class User extends Person {
   @Column({ name: 'must_change_password', type: 'boolean', nullable: false, default: false, select: false })
   mustChangePassword!: boolean;
 
+  /** Until when they may put off two-step sign-in. Set when their permissions first need it (SEC-12). */
+  @Column({ name: 'mfa_due_at', type: 'timestamptz', nullable: true, select: false })
+  mfaDueAt?: Date | null;
+
   // AVATAR URL
   /**
    * When the user proved the address is theirs (VER-6). Empty only for an

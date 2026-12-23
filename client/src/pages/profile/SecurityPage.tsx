@@ -7,8 +7,9 @@ import SectionCard from '@/components/layout/SectionCard';
 import UserLayout from '@/containers/UserLayout';
 import { useI18n } from '@/i18n/i18n';
 import SignedInDevices from './SignedInDevices';
+import TwoStepSection from './TwoStepSection';
 
-/** The signed-in user's password, and where they are signed in. */
+/** The signed-in user's password, two-step sign-in, and where they are signed in. */
 const SecurityPage = () => {
   const { t } = useI18n();
   const [changing, setChanging] = useState(false);
@@ -37,6 +38,7 @@ const SecurityPage = () => {
             />
           )}
         </SectionCard>
+        <TwoStepSection />
         <SignedInDevices key={passwordVersion} />
       </div>
       <PageFooter back={<BackButton route="/profile">{t('nav.profile')}</BackButton>} className="mt-4" />

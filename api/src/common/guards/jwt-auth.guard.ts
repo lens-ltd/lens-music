@@ -10,7 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UserStatus } from '../../constants/user.constants';
 import { WORKSPACE_HEADER } from '../../constants/workspace.constants';
 import { AccessTokenClaims } from '../../constants/token.constants';
-import { BEFORE_PASSWORD_CHANGE_KEY } from '../decorators/permissions.decorator';
+import { BEFORE_MFA_SETUP_KEY, BEFORE_PASSWORD_CHANGE_KEY } from '../decorators/permissions.decorator';
 import { PermissionResolver } from '../../modules/access/permission-resolver.service';
 
 /**
@@ -49,17 +49,11 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Unauthorized');
     }
 
-    if (
-      access.mustChangePassword &&
-      !this.reflector.getAllAndOverride<boolean>(BEFORE_PASSWORD_CHANGE_KEY, [
-        context.getHandler(),
-        context.getClass(),
-      ])
-    ) {
-      throw new ForbiddenException({
-        message: 'Choose a new password first',
-        code: 'password.change_required',
-      });
+    if (access.mustChangePassword && !this.isOpen(context, BEFORE_PASSWORD_CHANGE_KEY)) {
+      throw new ForbiddenException({ message: 'Choose a new password first', code: 'password.change_required' });
+    }
+    if (access.mustSetUpMfa && !this.isOpen(context, BEFORE_MFA_SETUP_KEY)) {
+      throw new ForbiddenException({ message: 'Set up two-step sign-in first', code: 'mfa.setup_required' });
     }
 
     const named = request.headers?.[WORKSPACE_HEADER] as string | undefined;
@@ -74,5 +68,9 @@ export class JwtAuthGuard implements CanActivate {
       workspaceId: named || access.workspaces.find((workspace) => workspace.isPersonal)?.id,
     };
     return true;
+  }
+
+  private isOpen(context: ExecutionContext, key: string): boolean {
+    return Boolean(this.reflector.getAllAndOverride<boolean>(key, [context.getHandler(), context.getClass()]));
   }
 }

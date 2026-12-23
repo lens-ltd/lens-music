@@ -1,4 +1,5 @@
 import * as Joi from 'joi';
+import { readEncryptionKey } from '../helpers/secret-box.helper';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -34,7 +35,7 @@ export const corsOriginsSchema = Joi.string()
   });
 
 /**
- * Both settings must be stated once the site is not local, whatever `NODE_ENV`
+ * These settings must be stated once the site is not local, whatever `NODE_ENV`
  * says: a wrong proxy count gives every visitor one address, and the first ten
  * sign-ins in a minute would lock out the rest.
  */
@@ -45,6 +46,9 @@ export const requireHttpSettings = (env: Record<string, unknown>, helpers: Joi.C
   }
   if (env.TRUST_PROXY_HOPS === undefined) {
     return helpers.message({ custom: '"TRUST_PROXY_HOPS" is required: how many proxies are in front of the API' });
+  }
+  if (!readEncryptionKey(env.MFA_ENCRYPTION_KEY as string)) {
+    return helpers.message({ custom: '"MFA_ENCRYPTION_KEY" is required: 32 random bytes in base64, from `openssl rand -base64 32`' });
   }
   return env;
 };

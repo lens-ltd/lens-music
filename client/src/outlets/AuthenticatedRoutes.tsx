@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useGetMeQuery } from '@/state/api/apiQuerySlice';
 import { clearSession, setAccess } from '@/state/features/authSlice';
 import { setWorkspaces } from '@/state/features/workspaceSlice';
 import { useOpenWorkspace } from '@/hooks/workspaces/useWorkspace';
+import RequiredTwoStepSetup from '@/pages/authentication/RequiredTwoStepSetup';
 import RequiredPasswordChange from '@/pages/authentication/RequiredPasswordChange';
 import Button from '@/components/inputs/Button';
 import Loader from '@/components/inputs/Loader';
@@ -52,6 +53,20 @@ const AuthenticatedRoutes = () => {
     }
   }, [error, dispatch]);
 
+  // The recovery codes stay on the screen until they are saved, though the
+  // next answer already says that everything is open again.
+  const [inSetup, setInSetup] = useState(false);
+  const mustSetUpMfa = Boolean(user?.mustSetUpMfa);
+  useEffect(() => {
+    if (mustSetUpMfa) setInSetup(true);
+  }, [mustSetUpMfa]);
+
+  const finishSetup = async () => {
+    const answer = await refetch();
+    if (answer.data) dispatch(setAccess(answer.data.data));
+    setInSetup(false);
+  };
+
   if (status === 'restoring') {
     return (
       <div className="flex min-h-dvh items-center justify-center" role="status" aria-label={t('common.loading')}>
@@ -78,6 +93,10 @@ const AuthenticatedRoutes = () => {
 
   if (user.mustChangePassword) {
     return <RequiredPasswordChange onChanged={() => void refetch()} />;
+  }
+
+  if (user.mustSetUpMfa || inSetup) {
+    return <RequiredTwoStepSetup onDone={() => void finishSetup()} />;
   }
 
   return <Outlet />;

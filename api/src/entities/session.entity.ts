@@ -10,6 +10,7 @@ export enum SessionEndReason {
   PASSWORD_RESET = 'PASSWORD_RESET',
   EMAIL_CHANGED = 'EMAIL_CHANGED',
   DEACTIVATED = 'DEACTIVATED',
+  MFA_RESET = 'MFA_RESET',
   /** A refresh token came back after it was replaced: someone else may hold it. */
   TOKEN_REUSED = 'TOKEN_REUSED',
 }

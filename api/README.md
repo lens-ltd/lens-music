@@ -26,6 +26,7 @@ Outgoing email is stubbed in e2e runs (`test/utils/create-test-app.ts`).
 - `TRUST_PROXY_HOPS` says how many proxies are in front of the API. To check it, sign in and compare the IP address in the audit log with your own.
 - Sessions use a cookie that browsers only send within one site, so the API must be on a subdomain of the site's own domain (for example `api.lens.rw` for `music.lens.rw`). On any other domain, people are signed out each time they reload.
 - `JWT_SECRET` needs at least 32 characters. Changing it signs everyone out.
+- `MFA_ENCRYPTION_KEY` locks the keys of authenticator apps in the database. Keep a copy somewhere safe: if it is lost or changed, nobody who uses two-step sign-in can sign in with a code until an administrator resets them.
 - A request is answered with 503 after 30 seconds, and a JSON body may be at most 1 MB. Mark an endpoint that receives a file with `@LongRunning()`.
 
 ## Phone numbers

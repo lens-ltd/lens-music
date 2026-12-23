@@ -32,7 +32,7 @@ import { Role } from '../../entities/role.entity';
 import { UserRole } from '../../entities/user-role.entity';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { DEFAULT_SIGNUP_ROLE } from '../../constants/system-roles.constants';
-import { PermissionResolver, ResolvedWorkspace } from '../access/permission-resolver.service';
+import { PermissionResolver, ResolvedAccess, ResolvedWorkspace } from '../access/permission-resolver.service';
 import { OpenSession, SessionClient, SessionsService } from '../access/sessions.service';
 import { SessionEndReason } from '../../entities/session.entity';
 import { AccessTokenClaims } from '../../constants/token.constants';
@@ -40,10 +40,15 @@ import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { WorkspaceMembershipService } from '../access/workspace-membership.service';
 import { RoleGrantService } from '../access/role-grant.service';
 import { JOB_QUEUE, JobQueue } from '../queue/job-queue';
+import { MfaService } from './mfa.service';
+import { MfaSignInDto } from './dto/mfa.dto';
 import { SignInAttemptsService } from './sign-in-attempts.service';
 import { passwordProblem } from '../../helpers/password-policy.helper';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+
+/** Who a challenge is for: only the code step takes it, and that step takes nothing else. */
+const CHALLENGE_AUDIENCE = 'lens-music-mfa';
 
 const CONFIRM_EMAIL_JOB = 'auth.confirm-email';
 const ACCOUNT_EXISTS_JOB = 'auth.account-exists';
@@ -53,6 +58,8 @@ const PASSWORD_RESET_JOB = 'auth.password-reset';
 export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
   workspaces: ResolvedWorkspace[];
   emailVerified: boolean;
+  mustSetUpMfa: boolean;
+  mfa: ResolvedAccess['mfa'];
   roles: Array<{ id: string; name: string }>;
   permissions: string[];
 };
@@ -88,6 +95,7 @@ export class AuthService implements OnModuleInit {
     private readonly roleGrants: RoleGrantService,
     private readonly workspaceMembership: WorkspaceMembershipService,
     private readonly sessions: SessionsService,
+    private readonly mfa: MfaService,
     private readonly attempts: SignInAttemptsService,
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
@@ -286,6 +294,8 @@ export class AuthService implements OnModuleInit {
       ...rest,
       emailVerified: Boolean(user.emailVerifiedAt),
       mustChangePassword: access?.mustChangePassword ?? false,
+      mustSetUpMfa: access?.mustSetUpMfa ?? false,
+      mfa: access?.mfa ?? { isOn: false, isRequired: false, dueAt: null },
       roles: access?.roles ?? [],
       permissions: access?.permissions ?? [],
       workspaces: access?.workspaces ?? [],
@@ -320,7 +330,7 @@ export class AuthService implements OnModuleInit {
   }: {
     email: string;
     password: string;
-  } & SessionClient): Promise<SignedIn> {
+  } & SessionClient): Promise<SignedIn | { challenge: string }> {
     const address = this.normalizeEmail(email);
     const attempt = await this.attempts.begin(address, client.ip);
     const user = await this.loadUserForAuth(address);
@@ -343,6 +353,39 @@ export class AuthService implements OnModuleInit {
         { password: await hashPassword(password) },
       );
     }
+    if (await this.mfa.isOn(user.id)) return { challenge: await this.challengeFor(user.id) };
+    return this.openSession(user, client);
+  }
+
+  /**
+   * Says that the password was right, for the five minutes the code may take.
+   * It is no session, and a new password makes it worthless.
+   */
+  private async challengeFor(userId: string): Promise<string> {
+    return this.jwtService.sign(
+      { sub: userId, pwd: await this.passwordMark(userId) },
+      { audience: CHALLENGE_AUDIENCE, expiresIn: '5m' },
+    );
+  }
+
+  private async passwordMark(userId: string): Promise<string | null> {
+    const user = await this.loadUserForAuthById(userId);
+    return user?.status === UserStatus.ACTIVE ? this.hashToken(`${user.password}`).slice(0, 16) : null;
+  }
+
+  /** The second step of signing in (SEC-12). */
+  async loginWithCode({ challenge, code, ...client }: MfaSignInDto & SessionClient): Promise<SignedIn> {
+    let claims: { sub?: string; pwd?: string } = {};
+    try {
+      claims = this.jwtService.verify(challenge, { audience: CHALLENGE_AUDIENCE });
+    } catch {
+      // Answered below, like one whose password has changed.
+    }
+    const user = claims.sub ? await this.loadUserForAuthById(claims.sub) : null;
+    if (!user || !claims.pwd || claims.pwd !== (await this.passwordMark(user.id))) {
+      throw new ValidationError('That took too long. Sign in again', 'AUTH SERVICE', 'mfa.challengeExpired');
+    }
+    await this.mfa.assertCode(user.id, code, client.ip);
     return this.openSession(user, client);
   }
 

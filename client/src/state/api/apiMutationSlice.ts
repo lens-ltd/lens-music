@@ -51,6 +51,36 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
+      loginWithCode: builder.mutation<
+        { data: { accessToken: string; user: User } },
+        { challenge: string; code: string }
+      >({
+        query: (body) => ({ url: "/auth/login/code", method: "POST", body }),
+      }),
+
+      startMfa: builder.mutation<
+        { data: { key: string; address: string } },
+        { currentPassword: string }
+      >({
+        query: (body) => ({ url: "/auth/mfa/setup", method: "POST", body }),
+      }),
+
+      confirmMfa: builder.mutation<{ data: { recoveryCodes: string[] } }, { code: string }>({
+        query: (body) => ({ url: "/auth/mfa/confirm", method: "POST", body }),
+      }),
+
+      stopMfa: builder.mutation<{ message: string }, { currentPassword: string; code: string }>({
+        query: (body) => ({ url: "/auth/mfa/disable", method: "POST", body }),
+      }),
+
+      renewRecoveryCodes: builder.mutation<{ data: { recoveryCodes: string[] } }, { code: string }>({
+        query: (body) => ({ url: "/auth/mfa/recovery-codes", method: "POST", body }),
+      }),
+
+      resetUserMfa: builder.mutation<{ message: string }, { id: string }>({
+        query: ({ id }) => ({ url: `/users/${id}/mfa`, method: "DELETE" }),
+      }),
+
       register: builder.mutation({
         query: ({ name, email, phoneNumber, password }) => ({
           url: "/auth/register",
@@ -1165,5 +1195,11 @@ export const {
   useSetRolePermissionsMutation,
   useSetUserRolesMutation,
   useSetUserStatusMutation,
+  useLoginWithCodeMutation,
+  useStartMfaMutation,
+  useConfirmMfaMutation,
+  useStopMfaMutation,
+  useRenewRecoveryCodesMutation,
+  useResetUserMfaMutation,
 } = apiMutationSlice;
 export default apiMutationSlice;

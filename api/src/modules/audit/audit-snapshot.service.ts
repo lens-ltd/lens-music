@@ -22,6 +22,7 @@ export class AuditSnapshotService {
       case 'user':
         return this.one(
           `SELECT u."status",
+             EXISTS (SELECT 1 FROM "user_mfa" m WHERE m."user_id" = u."id" AND m."confirmed_at" IS NOT NULL) AS "usesTwoSteps",
              COALESCE((SELECT array_agg(r."name" ORDER BY r."name") FROM "user_roles" ur
                        JOIN "roles" r ON r."id" = ur."role_id" WHERE ur."user_id" = u."id"), '{}') AS "roles"
            FROM "user" u WHERE u."id" = $1`,

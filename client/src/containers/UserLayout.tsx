@@ -5,6 +5,7 @@ import { useStartRelease } from '@/hooks/releases/useStartRelease';
 import type { QuickCreateEntry } from '@/constants/sidebar.constants';
 import { cn } from '@/lib/utils';
 import EmailConfirmationBanner from '@/components/feedbacks/EmailConfirmationBanner';
+import TwoStepBanner from '@/components/feedbacks/TwoStepBanner';
 import CommandPalette from './CommandPalette';
 import Navbar, { BreadcrumbItem } from './Navbar';
 import Sidebar from './Sidebar';
@@ -79,6 +80,7 @@ const UserLayout = ({
         )}
       >
         <EmailConfirmationBanner />
+        <TwoStepBanner />
         {variant === 'editor' ? (
           children
         ) : (

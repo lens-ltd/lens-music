@@ -9,16 +9,20 @@ import { EmailVerificationToken } from '../../entities/email-verification-token.
 import { PasswordResetToken } from '../../entities/password-reset-token.entity';
 import { AuthAttempt } from '../../entities/auth-attempt.entity';
 import { SignInAttemptsService } from './sign-in-attempts.service';
+import { MfaRecoveryCode } from '../../entities/mfa-recovery-code.entity';
+import { UserMfa } from '../../entities/user-mfa.entity';
+import { MfaController } from './mfa.controller';
+import { MfaService } from './mfa.service';
 import { EmailModule } from '../email/email.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, UserInvitation, PasswordResetToken, EmailVerificationToken, AuthAttempt]),
+    TypeOrmModule.forFeature([User, UserInvitation, PasswordResetToken, EmailVerificationToken, AuthAttempt, UserMfa, MfaRecoveryCode]),
     UsersModule,
     EmailModule,
   ],
-  controllers: [AuthController],
-  providers: [AuthService, SignInAttemptsService],
+  controllers: [AuthController, MfaController],
+  providers: [AuthService, MfaService, SignInAttemptsService],
   exports: [AuthService],
 })
 export class AuthModule {}
