@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react';
 import { LuPlus, LuX } from 'react-icons/lu';
 import { toast } from 'sonner';
 import { completeWebAddress, isHttpUrl } from '@/utils/webAddress.helper';
-import { cleanLinks } from './verification.helpers';
+import VerificationDocuments from './VerificationDocuments';
+import { cleanLinks, documentProblem } from './verification.helpers';
 
 const MAX_LINKS = 10;
 
@@ -38,6 +39,7 @@ const RequestVerification = ({
 }: RequestVerificationProps) => {
   const { t } = useI18n();
   const [links, setLinks] = useState<string[]>(['']);
+  const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const [requestVerification, { isLoading }] = useRequestContributorVerificationMutation();
@@ -45,6 +47,7 @@ const RequestVerification = ({
   useEffect(() => {
     if (!isOpen) return;
     setLinks(defaultLinks.length > 0 ? defaultLinks.slice(0, MAX_LINKS) : ['']);
+    setFiles([]);
     setNote('');
     setShowErrors(false);
     // Reset only when the modal opens, not while the user types.
@@ -53,16 +56,17 @@ const RequestVerification = ({
 
   const cleaned = cleanLinks(links);
   const invalid = cleaned.filter((link) => !isHttpUrl(link));
-  const hasEvidence = cleaned.length > 0 || note.trim().length > 0;
+  const hasEvidence = cleaned.length > 0 || files.length > 0 || note.trim().length > 0;
 
   const submit = async () => {
     setShowErrors(true);
-    if (!contributorId || !hasEvidence || invalid.length > 0) return;
+    if (!contributorId || !hasEvidence || invalid.length > 0 || files.some(documentProblem)) return;
     try {
       await requestVerification({
         id: contributorId,
         links: cleaned,
         note: note.trim() || undefined,
+        files,
       }).unwrap();
       toast.success(t('pages.contributors.toast.verificationRequested'));
       onRequested();
@@ -93,7 +97,7 @@ const RequestVerification = ({
             {reviewerNote}
           </p>
         )}
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-1 type-label text-(--ink)">
             {t('pages.verification.request.links')}
           </legend>
@@ -143,6 +147,7 @@ const RequestVerification = ({
             </Button>
           )}
         </fieldset>
+        <VerificationDocuments files={files} onChange={setFiles} />
         <TextArea
           label={t('pages.verification.request.note')}
           placeholder={t('pages.verification.request.notePlaceholder')}

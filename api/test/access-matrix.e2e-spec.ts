@@ -5,7 +5,9 @@ import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
 import { getMetadataStorage } from 'class-validator';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
+import { Readable } from 'stream';
 import request from 'supertest';
+import { PrivateFilesService } from '../src/modules/uploads/private-files.service';
 import { DataSource } from 'typeorm';
 import { PUBLIC_KEY } from '../src/common/decorators/permissions.decorator';
 import { AudioProbeService } from '../src/modules/tracks/audio-probe.service';
@@ -54,7 +56,7 @@ const RULES = {
 type World = Record<
   | 'workspace' | 'member' | 'workspaceInvitation' | 'user' | 'session' | 'invitation' | 'invitationRequest' | 'role'
   | 'release' | 'otherRelease' | 'track' | 'audio' | 'lyrics' | 'contributor' | 'otherContributor' | 'membership'
-  | 'manager' | 'managedContributor' | 'verification' | 'label' | 'deal' | 'territoryDetail' | 'relatedRelease'
+  | 'manager' | 'managedContributor' | 'verification' | 'verificationFile' | 'label' | 'deal' | 'territoryDetail' | 'relatedRelease'
   | 'releaseContributor' | 'trackContributor' | 'rightsController' | 'releaseStore' | 'releaseLabel' | 'flow'
   | 'delivery' | 'partner' | 'store' | 'genre' | 'step',
   string
@@ -183,6 +185,7 @@ const ROWS: Row[] = [
   row('DELETE contributors/:id/managers/:userId', ['managedContributor', 'manager'], 'STAFF', { spends: true }),
   row('DELETE contributor-memberships/:id', ['membership'], 'EDIT', { spends: true }),
   row('GET verification-requests/:id', ['verification'], 'STAFF'),
+  row('GET verification-requests/:id/files/:fileId', ['verification', 'verificationFile'], 'EDIT'),
   row('POST verification-requests/:id/claim', ['verification'], 'STAFF', { spends: true }),
   row('POST verification-requests/:id/release', ['verification'], 'STAFF'),
   row('POST verification-requests/:id/decision', ['verification'], 'STAFF', {
@@ -393,6 +396,7 @@ describe('Access matrix (e2e)', () => {
     const otherRelease = await make('POST releases', [], {});
     const track = await make('POST tracks', [], { title: `Song ${n}`, releaseId: release.id });
     const [store, spareStore] = await sql(`SELECT "id" FROM "stores" ORDER BY "sort_order" LIMIT 2`);
+    const verification = await one(`INSERT INTO "contributor_verification_requests" ("contributor_id", "requested_by_id") VALUES ($1, $2) RETURNING "id"`, [askingContributor.id, who.id]);
     const partner = await one(`SELECT "id" FROM "delivery_partners" LIMIT 1`);
     const step = await one(
       `INSERT INTO "static_release_navigation" ("step_name", "step_order", "tab_name", "tab_order") VALUES ($1, 1, $1, 1) RETURNING "id"`,
@@ -428,7 +432,12 @@ describe('Access matrix (e2e)', () => {
       lyrics: (await make('POST lyrics', [], { trackId: track.id, content: [{ time: 1, text: 'La' }] })).id,
       membership: (await make('POST contributor-memberships', [], { parentContributorId: contributor.id, memberContributorId: otherContributor.id })).id,
       manager: (await sql(`INSERT INTO "contributor_managers" ("contributor_id", "user_id") VALUES ($1, $2) RETURNING "user_id" AS "id"`, [managedContributor.id, member]))[0].id,
-      verification: await one(`INSERT INTO "contributor_verification_requests" ("contributor_id", "requested_by_id") VALUES ($1, $2) RETURNING "id"`, [askingContributor.id, who.id]),
+      verification,
+      verificationFile: await one(
+        `INSERT INTO "verification_files" ("request_id", "workspace_id", "name", "type", "size_bytes", "storage_key")
+         VALUES ($1, $2, 'id.pdf', 'application/pdf', 5, 'verification/x') RETURNING "id"`,
+        [verification, workspace],
+      ),
       deal: (await make('POST releases/:releaseId/deals', [release.id], { commercialModelType: 'SUBSCRIPTION', useType: 'ON_DEMAND_STREAM', territories: ['RW'], startDate: '2027-01-01' }, staff)).id,
       territoryDetail: (await make('POST releases/:releaseId/territory-details', [release.id], { territory: 'RW', title: 'R' })).id,
       relatedRelease: (await make('POST releases/:releaseId/related-releases', [release.id], { relatedReleaseId: otherRelease.id, relationType: 'IS_EQUIVALENT_TO' })).id,
@@ -451,6 +460,7 @@ describe('Access matrix (e2e)', () => {
     app = await createTestApp();
     dataSource = app.get(DataSource);
     jest.spyOn(CloudinaryAudioUploaderService.prototype, 'removeAudio').mockResolvedValue(undefined);
+    jest.spyOn(PrivateFilesService.prototype, 'open').mockImplementation(async () => ({ stream: Readable.from(['%PDF-']), sizeBytes: 5 }));
     jest.spyOn(AudioProbeService.prototype, 'probe').mockResolvedValue(undefined);
     for (const seed of [seedPermissions, seedUsers, seedRoles, seedStores, seedDeliveryRoutes]) await seed(dataSource);
     people = {

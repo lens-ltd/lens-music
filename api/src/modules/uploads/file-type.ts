@@ -16,6 +16,16 @@ export const imageTypeOf = (head: Buffer): 'jpeg' | 'png' | null => {
   return null;
 };
 
+/** Documents taken as evidence, and how they are named and served. */
+export const DOCUMENT_TYPES = {
+  pdf: { type: 'application/pdf', extension: 'pdf' },
+  jpeg: { type: 'image/jpeg', extension: 'jpg' },
+  png: { type: 'image/png', extension: 'png' },
+} as const;
+
+export const documentTypeOf = (head: Buffer): keyof typeof DOCUMENT_TYPES | null =>
+  ascii(head, 0, 5) === '%PDF-' ? 'pdf' : imageTypeOf(head);
+
 export const readHead = async (path: string, length = 16): Promise<Buffer> => {
   const file = await open(path, 'r');
   try {

@@ -81,6 +81,7 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 | `DELETE contributors/:id/managers/:userId` | – | – | – | – | yes |
 | `DELETE contributor-memberships/:id` | yes | yes | – | – | yes |
 | `GET verification-requests/:id` | – | – | – | – | yes |
+| `GET verification-requests/:id/files/:fileId` | yes | yes | – | – | yes |
 | `POST verification-requests/:id/claim` | – | – | – | – | yes |
 | `POST verification-requests/:id/release` | – | – | – | – | yes |
 | `POST verification-requests/:id/decision` | – | – | – | – | yes |

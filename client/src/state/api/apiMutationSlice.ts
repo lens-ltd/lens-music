@@ -173,11 +173,14 @@ export const apiMutationSlice = createApi({
       }),
 
       requestContributorVerification: builder.mutation({
-        query: ({ id, ...body }: { id: string; links: string[]; note?: string }) => ({
-          url: `/contributors/${id}/request-verification`,
-          method: "POST",
-          body,
-        }),
+        query: ({ id, links, note, files }: { id: string; links: string[]; note?: string; files: File[] }) => {
+          const body = new FormData();
+          // With brackets, one link still arrives as a list.
+          links.forEach((link) => body.append("links[]", link));
+          if (note) body.append("note", note);
+          files.forEach((file) => body.append("files", file));
+          return { url: `/contributors/${id}/request-verification`, method: "POST", body };
+        },
       }),
 
       claimVerificationRequest: builder.mutation({

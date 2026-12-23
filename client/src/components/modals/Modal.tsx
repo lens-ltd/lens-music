@@ -39,7 +39,7 @@ const JSX_MODAL: FC<ModalProps> = ({
           </DialogTitle>
           <DialogDescription></DialogDescription>
         </DialogHeader>
-        <section className="h-fit">{children}</section>
+        <section className="h-fit min-w-0">{children}</section>
       </DialogContent>
     </Dialog>
   );

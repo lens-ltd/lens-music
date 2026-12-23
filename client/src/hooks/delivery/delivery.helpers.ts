@@ -1,5 +1,4 @@
-import { API_URL } from '@/constants/environments.constants';
-import { authorizedFetch } from '@/state/api/authorizedFetch';
+import { downloadFile } from '@/utils/download.helper';
 
 type Translate = (key: string, variables?: Record<string, string | number>) => string;
 
@@ -22,22 +21,5 @@ export const formatBytes = (bytes: number | null | undefined): string => {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 };
 
-/**
- * Downloads a delivery's package. The endpoint needs the session token, so the
- * file is fetched and handed to the browser instead of opened as a link.
- */
-export const downloadDeliveryPackage = async (deliveryId: string, fileName: string) => {
-  const response = await authorizedFetch(`${API_URL}/deliveries/${deliveryId}/package`);
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw { data: { message: body?.message } };
-  }
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-};
+export const downloadDeliveryPackage = (deliveryId: string, fileName: string) =>
+  downloadFile(`/deliveries/${deliveryId}/package`, fileName);

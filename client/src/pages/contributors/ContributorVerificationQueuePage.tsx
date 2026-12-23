@@ -74,6 +74,7 @@ const ContributorVerificationQueuePage = () => {
         cell: ({ row }) =>
           t('pages.verification.evidence.count', {
             links: row.original.links.length,
+            files: row.original.files.length,
             note: t(row.original.note ? 'pages.verification.evidence.withNote' : 'pages.verification.evidence.noNote'),
           }),
       },

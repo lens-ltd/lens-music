@@ -12,6 +12,10 @@ import { ContributorAccessService } from './contributor-access.service';
 import { EmailModule } from '../email/email.module';
 
 import { ContributorVerificationRequest } from '../../entities/contributor-verification-request.entity';
+import { VerificationFile } from '../../entities/verification-file.entity';
+import { UploadsModule } from '../uploads/uploads.module';
+import { OldVerificationFilesService } from './old-verification-files.service';
+import { VerificationFilesService } from './verification-files.service';
 import { VerificationController } from './verification.controller';
 import { VerificationService } from './verification.service';
 
@@ -23,7 +27,9 @@ import { VerificationService } from './verification.service';
       ContributorManager,
       ContributorVerificationRequest,
       User,
+      VerificationFile,
     ]),
+    UploadsModule,
     EmailModule,
   ],
   controllers: [
@@ -37,6 +43,8 @@ import { VerificationService } from './verification.service';
     ContributorMembershipService,
     ContributorAccessService,
     VerificationService,
+    VerificationFilesService,
+    OldVerificationFilesService,
   ],
   exports: [ContributorAccessService, ContributorService, VerificationService],
 })
