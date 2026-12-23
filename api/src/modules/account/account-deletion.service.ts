@@ -206,6 +206,7 @@ export class AccountDeletionService implements OnModuleInit {
       'mfa_recovery_codes',
       'password_reset_tokens',
       'email_verification_tokens',
+      'notifications',
     ]) {
       await run(`DELETE FROM "${table}" WHERE "user_id" = $1`);
     }

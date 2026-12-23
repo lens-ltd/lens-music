@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-221 endpoints: 15 public, 130 signed in, 76 staff.
+223 endpoints: 15 public, 132 signed in, 76 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -88,8 +88,10 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `PATCH /api/lyrics/:id` | Signed in | `UPDATE_LYRICS` |
 | `GET /api/lyrics` | Signed in | `READ_LYRICS` |
 | `POST /api/lyrics` | Signed in | `CREATE_LYRICS` |
+| `PUT /api/notifications/read` | Signed in | any signed-in user marks their own notifications as read |
 | `GET /api/notifications/settings` | Signed in | any signed-in user chooses their own emails |
 | `PUT /api/notifications/settings` | Signed in | any signed-in user chooses their own emails |
+| `GET /api/notifications` | Signed in | any signed-in user reads what is under their own bell |
 | `POST /api/payouts/:id/approve` | Staff | `MANAGE_PAYOUTS` |
 | `POST /api/payouts/:id/decline` | Staff | `MANAGE_PAYOUTS` |
 | `POST /api/payouts/:id/fail` | Staff | `MANAGE_PAYOUTS` |

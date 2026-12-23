@@ -18,6 +18,7 @@ const LISTS: Record<string, string> = {
     FROM "sessions" WHERE "user_id" = $1 ORDER BY "created_at" DESC`,
   securityEvents: `SELECT "created_at" AS "at", "kind", "ip" FROM "security_events" WHERE "subject_id" = $1 OR "actor_id" = $1 ORDER BY "created_at" DESC`,
   activity: `SELECT "created_at" AS "at", "action", "entity_type" AS "on", "entity_id" AS "id", "ip" FROM "audit_logs" WHERE "actor_id" = $1 ORDER BY "created_at" DESC`,
+  notifications: `SELECT "created_at" AS "at", "kind", "subject" AS "about", "read_at" AS "readAt" FROM "notifications" WHERE "user_id" = $1 ORDER BY "created_at" DESC`,
   labels: `SELECT "id", "workspace_id" AS "workspaceId", "name", "email", "description", "country", "created_at" AS "createdAt"
     FROM "labels" WHERE "workspace_id" IN (${OWNED}) AND "deleted_at" IS NULL ORDER BY "created_at"`,
   contributors: `SELECT "id", "workspace_id" AS "workspaceId", "name", "display_name" AS "displayName", "type", "email", "phone_number" AS "phoneNumber",

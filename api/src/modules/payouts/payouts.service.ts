@@ -1,3 +1,5 @@
+import { NotificationKind } from '../../entities/notification.entity';
+import { tellPerson } from '../notifications/tell-person';
 import {
   BadRequestException,
   ConflictException,
@@ -213,6 +215,12 @@ export class PayoutsService {
       return manager.getRepository(Payout).save({ ...locked, ...change, closedAt: new Date() });
     });
     try {
+      const kind = {
+        [PayoutStatus.PAID]: NotificationKind.PAYOUT_PAID,
+        [PayoutStatus.DECLINED]: NotificationKind.PAYOUT_DECLINED,
+        [PayoutStatus.FAILED]: NotificationKind.PAYOUT_FAILED,
+      }[payout.status as string];
+      if (kind) await tellPerson(this.dataSource.manager, { userId: payout.requestedById }, { kind, path: '/earnings' });
       const person = await this.dataSource.getRepository(User).findOneBy({ id: payout.requestedById });
       if (person?.email) await this.email.sendPayoutEmail({ to: person.email, status: payout.status, reason: payout.reason });
     } catch (error) {

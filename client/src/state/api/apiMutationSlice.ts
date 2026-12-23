@@ -176,6 +176,11 @@ export const apiMutationSlice = createApi({
         query: () => ({ url: "/auth/sessions", method: "DELETE" }),
       }),
 
+      /** Takes the time of the newest one shown; what came in later stays new. */
+      markNotificationsRead: builder.mutation<void, string>({
+        query: (until) => ({ url: "/notifications/read", method: "PUT", body: { until } }),
+      }),
+
       setNotification: builder.mutation<{ data: NotificationSetting[] }, NotificationSetting>({
         query: (body) => ({ url: "/notifications/settings", method: "PUT", body }),
       }),
@@ -1185,6 +1190,7 @@ export const {
   useRevokeInvitationMutation,
   useValidateInvitationTokenQuery,
   useCompleteInvitationMutation,
+  useMarkNotificationsReadMutation,
   useSetNotificationMutation,
   useUpdateProfileMutation,
   useChangePasswordMutation,
