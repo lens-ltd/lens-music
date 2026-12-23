@@ -319,13 +319,13 @@ const Router = () => {
           element={withSeo(<RequestInvitation />, routeSeo.requestInvitation)}
         />
         <Route
-          path="/auth/invitation/:token"
+          path="/auth/invitation/:token?"
           element={<CompleteInvitation />}
         />
         <Route path="/auth/forgot-password" element={<ForgotPassword />} />
-        <Route path="/auth/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/auth/reset-password/:token?" element={<ResetPassword />} />
         <Route
-          path="/auth/verify-email/:token"
+          path="/auth/verify-email/:token?"
           element={withSeo(<VerifyEmailPage />, routeSeo.verifyEmail)}
         />
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AuthLayout from '@/components/layout/AuthLayout';
 import { Controller, useForm } from "react-hook-form";
-import { ErrorResponse, Link, useNavigate, useParams } from "react-router-dom";
+import { ErrorResponse, Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Input from "@/components/inputs/Input";
 import Button from "@/components/inputs/Button";
@@ -12,10 +12,11 @@ import {
 } from "@/state/api/apiMutationSlice";
 
 import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { useLinkToken } from '@/hooks/auth/useLinkToken';
 import { useI18n } from '@/i18n/i18n';
 
 const ResetPassword = () => {
-  const { token } = useParams();
+  const token = useLinkToken('/auth/reset-password');
   const { t } = useI18n();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);

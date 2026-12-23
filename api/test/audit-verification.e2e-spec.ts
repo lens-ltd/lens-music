@@ -8,7 +8,7 @@ import { seedPermissions } from '../src/seeds/permission.seeds';
 import { seedRoles } from '../src/seeds/role.seeds';
 import { seedUsers } from '../src/seeds/user.seeds';
 import { createTestApp } from './utils/create-test-app';
-import { bearer, registerUser } from './utils/users';
+import { bearer, registerUser, lastLinkTo } from './utils/users';
 
 /**
  * The audit log (RBAC-10), contributor verification requests (VER-1 to VER-4)
@@ -317,18 +317,15 @@ describe('Audit log and verification (e2e)', () => {
     });
 
     it('counts an invitation sign-up as confirmed', async () => {
-      const invited = await http()
+      await http()
         .post('/api/auth/invitations')
         .set(bearer(root.token))
         .send({ email: 'ver-invited@example.com' })
         .expect(201);
-      const [{ token }] = await dataSource.query(
-        `SELECT "token" FROM "user_invitations" WHERE "id" = $1`,
-        [invited.body.data.id],
-      );
+      const token = lastLinkTo('ver-invited@example.com');
       const completed = await http()
-        .post(`/api/auth/invitations/${token}/complete`)
-        .send({ name: 'Invited', password: 'Str0ng!Passw0rd' })
+        .post('/api/auth/invitations/complete')
+        .send({ token, name: 'Invited', password: 'Str0ng!Passw0rd' })
         .expect(200);
       expect(completed.body.data.user.emailVerified).toBe(true);
     });

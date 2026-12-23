@@ -78,8 +78,10 @@ describe('HTTP hardening (e2e)', () => {
       delete process.env.TRUST_PROXY_HOPS;
       await app?.close();
     });
+    // Another address each time: many tries for one are held back on their own (SEC-18).
+    let tries = 0;
     const signIn = (forwardedFor = '198.51.100.1') =>
-      http().post('/api/auth/login').set('X-Forwarded-For', forwardedFor).send({ email: 'nobody@example.com', password: 'wrong' });
+      http().post('/api/auth/login').set('X-Forwarded-For', forwardedFor).send({ email: `nobody-${(tries += 1)}@example.com`, password: 'wrong' });
 
     it('stops the eleventh sign-in in a minute, whatever address the caller claims', async () => {
       for (let i = 0; i < 10; i += 1) expect((await signIn(`198.51.100.${i}`)).status).not.toBe(429);

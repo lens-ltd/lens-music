@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
 import { Controller, useForm } from 'react-hook-form';
-import { ErrorResponse, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { ErrorResponse, Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import Input from '@/components/inputs/Input';
 import Button from '@/components/inputs/Button';
@@ -16,10 +16,11 @@ import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import PhoneField from "@/components/inputs/PhoneField";
 import { phoneRules } from "@/utils/phone.helper";
+import { useLinkToken } from '@/hooks/auth/useLinkToken';
 import { useI18n } from '@/i18n/i18n';
 
 const CompleteInvitation = () => {
-  const { token } = useParams();
+  const token = useLinkToken('/auth/invitation');
   const { t } = useI18n();
   const { token: authToken, user: authUser } = useAppSelector((state) => state.auth);
   const dispatch = useAppDispatch();

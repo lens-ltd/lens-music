@@ -1,11 +1,25 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
+import { EmailService } from '../../src/modules/email/email.service';
 import { PermissionResolver } from '../../src/modules/access/permission-resolver.service';
 
 export const TEST_PASSWORD = 'Str0ng!Passw0rd';
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+type Mail = { to: string; subject: string; html: string };
+
+/** The emails sent to an address, oldest first. */
+export const mailsTo = (email: string): Mail[] =>
+  jest
+    .mocked((EmailService.prototype as never as { sendEmail: (mail: Mail) => Promise<void> }).sendEmail)
+    .mock.calls.map(([mail]) => mail)
+    .filter((mail) => mail.to === email);
+
+/** The secret in the link of the newest email to an address. Only the email holds it. */
+export const lastLinkTo = (email: string): string =>
+  mailsTo(email).at(-1)?.html.match(/\/([a-f0-9]{64})/)?.[1] as string;
 
 /** Sets a user's roles straight in the database, by role name, and drops the cached access. */
 export const setRoles = async (app: INestApplication, email: string, roleNames: string[]) => {

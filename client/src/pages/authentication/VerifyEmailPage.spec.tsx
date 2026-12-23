@@ -35,7 +35,7 @@ const open = () => {
       <MemoryRouter initialEntries={['/auth/verify-email/abc']}>
         <I18nProvider messages={messages}>
           <Routes>
-            <Route path="/auth/verify-email/:token" element={<VerifyEmailPage />} />
+            <Route path="/auth/verify-email/:token?" element={<VerifyEmailPage />} />
           </Routes>
         </I18nProvider>
       </MemoryRouter>

@@ -4,7 +4,7 @@ import { AbstractEntity } from './abstract.entity';
 
 @Entity('user_invitations')
 @Index(['email'], { unique: true })
-@Index(['token'], { unique: true })
+@Index('UQ_user_invitations_token_hash', ['tokenHash'], { unique: true })
 export class UserInvitation extends AbstractEntity {
   @Column({ name: 'name', type: 'varchar', length: 255, nullable: true })
   name!: string | null;
@@ -15,8 +15,9 @@ export class UserInvitation extends AbstractEntity {
   @Column({ name: 'phone_number', type: 'varchar', length: 255, nullable: true })
   phoneNumber!: string | null;
 
-  @Column({ name: 'token', type: 'varchar', length: 255, nullable: true })
-  token!: string | null;
+  /** A hash of the link that was sent, so reading this table yields no working link. */
+  @Column({ name: 'token_hash', type: 'varchar', length: 64, nullable: true })
+  tokenHash!: string | null;
 
   @Column({ name: 'expires_at', type: 'timestamp', nullable: true })
   expiresAt!: Date | null;
