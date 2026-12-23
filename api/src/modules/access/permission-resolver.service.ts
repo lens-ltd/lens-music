@@ -61,9 +61,9 @@ export class PermissionResolver {
     await this.dataSource.transaction(async (manager) => {
       await manager.query(
         `INSERT INTO "workspaces" ("name", "type", "personal_user_id", "created_by_id")
-         SELECT u."name", 'ARTIST', u."id", u."id" FROM "user" u WHERE u."id" = $1
+         SELECT u."name", $2::"workspaces_type_enum", u."id", u."id" FROM "user" u WHERE u."id" = $1
          ON CONFLICT ("personal_user_id") DO NOTHING`,
-        [userId],
+        [userId, WorkspaceType.ARTIST],
       );
       await manager.query(
         `INSERT INTO "workspace_members" ("workspace_id", "user_id", "role")

@@ -11,8 +11,10 @@ import {
   LuMicVocal,
   LuScrollText,
   LuSend,
+  LuSettings,
   LuShieldCheck,
   LuStore,
+  LuTextQuote,
   LuUser,
   LuUsers,
 } from 'react-icons/lu';
@@ -27,6 +29,8 @@ export interface SidebarNavigation {
   requiredAnyPermissions?: string[];
   /** Addresses outside `path` that also belong to this item. */
   alsoMatches?: RegExp;
+  /** Shown in a label's workspace only. */
+  labelOnly?: boolean;
 }
 
 export interface SidebarGroup {
@@ -57,6 +61,13 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
     labelKey: 'nav.group.catalogue',
     items: [
       {
+        labelKey: 'nav.roster',
+        path: '/workspace/artists',
+        icon: LuMicVocal,
+        requiredAnyPermissions: [PERMISSIONS.READ_CONTRIBUTOR],
+        labelOnly: true,
+      },
+      {
         labelKey: 'nav.labels',
         path: '/labels',
         icon: LuBuilding2,
@@ -65,9 +76,10 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
       {
         labelKey: 'nav.lyrics',
         path: '/lyrics',
-        icon: LuMicVocal,
+        icon: LuTextQuote,
         requiredAnyPermissions: [PERMISSIONS.READ_LYRICS],
       },
+      { labelKey: 'nav.workspace', path: '/workspace', icon: LuSettings },
     ],
   },
   {
@@ -137,12 +149,15 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
 /** Groups and items the user may see; a group with nothing left is dropped. */
 export function getSidebarGroupsForUser(
   permissions: string[] | undefined,
+  { isLabel = false }: { isLabel?: boolean } = {},
 ): SidebarGroup[] {
   return sidebarGroupsDefinition
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) =>
-        hasAnyPermission(permissions, item.requiredAnyPermissions),
+      items: group.items.filter(
+        (item) =>
+          (isLabel || !item.labelOnly) &&
+          hasAnyPermission(permissions, item.requiredAnyPermissions),
       ),
     }))
     .filter((group) => group.items.length > 0);

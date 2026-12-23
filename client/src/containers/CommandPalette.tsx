@@ -16,7 +16,8 @@ import {
   QuickCreateEntry,
 } from '@/constants/sidebar.constants';
 import { useI18n } from '@/i18n/i18n';
-import { useAppSelector } from '@/state/hooks';
+import { usePermissions } from '@/hooks/auth/usePermissions';
+import { useWorkspace } from '@/hooks/workspaces/useWorkspace';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -28,10 +29,11 @@ interface CommandPaletteProps {
 const CommandPalette = ({ open, onOpenChange, onCreate }: CommandPaletteProps) => {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const permissions = useAppSelector((state) => state.auth.user?.permissions);
+  const permissions = usePermissions();
+  const { isLabel } = useWorkspace();
   const pages = useMemo(
-    () => getSidebarGroupsForUser(permissions).flatMap((group) => group.items),
-    [permissions],
+    () => getSidebarGroupsForUser(permissions, { isLabel }).flatMap((group) => group.items),
+    [permissions, isLabel],
   );
   const createEntries = useMemo(
     () => getQuickCreateForUser(permissions),

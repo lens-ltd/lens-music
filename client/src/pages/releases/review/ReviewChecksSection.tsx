@@ -1,10 +1,18 @@
 import SectionCard from '@/components/layout/SectionCard';
 import { useI18n } from '@/i18n/i18n';
 import { useGetReleaseReadinessQuery } from '@/state/api/apiQuerySlice';
+import type { ReviewPerson } from '@/types/models/releaseReview.types';
 import { ReadinessIssue } from '@/types/models/release.types';
 
 /** What the automatic checks say about the release as it is now. */
-const ReviewChecksSection = ({ releaseId }: { releaseId: string }) => {
+const ReviewChecksSection = ({
+  releaseId,
+  artistsFromElsewhere = [],
+}: {
+  releaseId: string;
+  /** Primary artists of another workspace than the release's. */
+  artistsFromElsewhere?: ReviewPerson[];
+}) => {
   const { t } = useI18n();
   const { data, isLoading, isError } = useGetReleaseReadinessQuery(
     { id: releaseId },
@@ -18,6 +26,13 @@ const ReviewChecksSection = ({ releaseId }: { releaseId: string }) => {
 
   return (
     <SectionCard title={t('pages.review.checks.title')} description={t('pages.review.checks.description')}>
+      {artistsFromElsewhere.length > 0 && (
+        <p className="mb-3 type-body text-(--ink)">
+          {t('pages.review.checks.elsewhere', {
+            names: artistsFromElsewhere.map((artist) => artist.name).join(', '),
+          })}
+        </p>
+      )}
       {isLoading ? (
         <p className="type-body text-(--muted)">{t('pages.review.delivery.loading')}</p>
       ) : isError ? (

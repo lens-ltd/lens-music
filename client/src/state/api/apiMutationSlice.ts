@@ -1,5 +1,5 @@
-import store from "store";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { prepareRequestHeaders } from "./requestHeaders";
 import { API_URL } from "@/constants/environments.constants";
 import type {
   CreateContributorPayload,
@@ -26,19 +26,19 @@ import type {
   RecordDeliveryStatusPayload,
   UpdatePartnerPayload,
 } from "@/types/models/delivery.types";
+import type {
+  AddMemberOutcome,
+  WorkspaceDetail,
+  WorkspaceRole,
+  WorkspaceType,
+} from "@/types/models/workspace.types";
 import type { SaveReleasePayload } from "@/types/models/release.types";
 
 export const apiMutationSlice = createApi({
   reducerPath: "apiMutation",
   baseQuery: fetchBaseQuery({
     baseUrl: API_URL,
-    prepareHeaders: (headers) => {
-      const token = store.get("token");
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
+    prepareHeaders: prepareRequestHeaders,
   }),
   endpoints: (builder) => {
     return {
@@ -290,8 +290,57 @@ export const apiMutationSlice = createApi({
       }),
 
       // Nothing is required: the draft is made first and filled in afterwards.
+      createWorkspace: builder.mutation<
+        { data: WorkspaceDetail },
+        { name: string; type: WorkspaceType }
+      >({
+        query: (body) => ({ url: "/workspaces", method: "POST", body }),
+      }),
+
+      updateWorkspace: builder.mutation<
+        { data: WorkspaceDetail },
+        {
+          id: string;
+          body: { name?: string; type?: WorkspaceType; defaultLabelId?: string | null };
+        }
+      >({
+        query: ({ id, body }) => ({ url: `/workspaces/${id}`, method: "PATCH", body }),
+      }),
+
+      addWorkspaceMember: builder.mutation<
+        { data: { outcome: AddMemberOutcome } },
+        { id: string; email: string; role: WorkspaceRole }
+      >({
+        query: ({ id, ...body }) => ({ url: `/workspaces/${id}/members`, method: "POST", body }),
+      }),
+
+      updateWorkspaceMember: builder.mutation<
+        void,
+        { id: string; userId: string; role: WorkspaceRole }
+      >({
+        query: ({ id, userId, role }) => ({
+          url: `/workspaces/${id}/members/${userId}`,
+          method: "PATCH",
+          body: { role },
+        }),
+      }),
+
+      removeWorkspaceMember: builder.mutation<void, { id: string; userId: string }>({
+        query: ({ id, userId }) => ({
+          url: `/workspaces/${id}/members/${userId}`,
+          method: "DELETE",
+        }),
+      }),
+
+      cancelWorkspaceInvitation: builder.mutation<void, { id: string; invitationId: string }>({
+        query: ({ id, invitationId }) => ({
+          url: `/workspaces/${id}/invitations/${invitationId}`,
+          method: "DELETE",
+        }),
+      }),
+
       createRelease: builder.mutation({
-        query: (body: { title?: string; type?: string } | void) => ({
+        query: (body: { title?: string; type?: string; mainArtistId?: string } | void) => ({
           url: "/releases",
           method: "POST",
           body: body ?? {},
@@ -1026,6 +1075,12 @@ export const {
   useUpdateLabelMutation,
   useCreateGenreMutation,
   useCreateReleaseMutation,
+  useCreateWorkspaceMutation,
+  useUpdateWorkspaceMutation,
+  useAddWorkspaceMemberMutation,
+  useUpdateWorkspaceMemberMutation,
+  useRemoveWorkspaceMemberMutation,
+  useCancelWorkspaceInvitationMutation,
   useSaveReleaseMutation,
   useCreateTracksBulkMutation,
   useDeleteReleaseMutation,

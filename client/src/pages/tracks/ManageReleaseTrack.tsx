@@ -153,6 +153,7 @@ const ManageReleaseTrack = () => {
             page: 0,
             size: 10,
             searchKey: trimmedSearchTerm,
+            includeShared: true,
           }).unwrap();
 
           if (latestSearchRequestRef.current !== requestId) {

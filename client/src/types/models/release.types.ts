@@ -142,6 +142,8 @@ export interface Release extends AbstractEntity {
   reviewedById?: string;
   reviewedBy?: User | null;
   createdById?: string;
+  /** The workspace that owns it. */
+  workspaceId?: string;
   createdBy?: User | null;
   territoryMode?: ReleaseTerritoryMode;
   /** True for "as soon as possible": the date is worked out at submission. */

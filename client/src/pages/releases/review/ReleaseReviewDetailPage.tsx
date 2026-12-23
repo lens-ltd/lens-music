@@ -258,7 +258,10 @@ const ReleaseReviewDetailPage = () => {
                 {canReview && (
                   <>
                     <DeliveryBlockersSection releaseId={release.id} />
-                    <ReviewChecksSection releaseId={release.id} />
+                    <ReviewChecksSection
+                      releaseId={release.id}
+                      artistsFromElsewhere={review?.artistsFromElsewhere}
+                    />
                   </>
                 )}
 

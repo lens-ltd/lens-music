@@ -6,6 +6,9 @@ import DetailsStep from './DetailsStep';
 
 const wizard = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const addCredit = vi.hoisted(() => ({ trigger: undefined as unknown as ReturnType<typeof vi.fn> }));
+vi.mock('@/hooks/workspaces/useWorkspace', () => ({
+  useWorkspace: () => ({ active: { id: 'workspace-1' } }),
+}));
 vi.mock('../wizard/wizard.context', () => ({ useWizard: () => wizard.current }));
 // As with the real hooks, each trigger keeps its identity between renders.
 vi.mock('@/state/api/apiMutationSlice', async () => {

@@ -11,6 +11,8 @@ export interface ReleaseReview {
   claimedBy: ReviewPerson | null;
   claimedAt: string | null;
   claimMinutes: number;
+  /** Primary artists that belong to another workspace than the release. */
+  artistsFromElsewhere: ReviewPerson[];
   /** What the reviewer has to confirm before approving. */
   checklist: string[];
   /** Why a release can be sent back. */

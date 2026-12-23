@@ -83,6 +83,8 @@ export interface Contributor extends Person {
   ipi?: string;
   isni?: string;
   managers?: ContributorManager[];
+  /** Belongs to another workspace: only its name and type are known here. */
+  isForeign?: boolean;
   currentUserIsManager?: boolean;
   currentUserCanManage?: boolean;
 }
