@@ -162,6 +162,21 @@ Default local endpoints in the repo are:
 
 The client defaults to the local API URL through its environment configuration.
 
+## Running The API In Docker
+
+This starts Postgres and the API, creates the tables and adds a first admin. Nothing else needs to be installed or configured, and `api/.env` is not read:
+
+```sh
+docker compose up --build
+```
+
+- API: `http://localhost:8080/api`. Sign in as `admin@example.com` with `violet kettle harbour`; it asks for a new password.
+- Postgres: `localhost:5433`, user `postgres`, password `local`.
+- If a port is taken: `API_PORT=8081 DB_PORT=5434 docker compose up --build`.
+- Uploads and emails need real keys: set the `CLOUDINARY_*` and `RESEND_*` variables when you start it.
+- To run the end-to-end tests on this database, from `api/`: `E2E_DB_HOST=localhost E2E_DB_PORT=5433 E2E_DB_PASSWORD=local npm run test:e2e`.
+- `docker compose down` stops it and keeps the data. Adding `-v` deletes the data too.
+
 ## Optional Seed Data
 
 If you want to bootstrap development data after configuring the database, run:

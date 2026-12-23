@@ -30,6 +30,10 @@ npm start
 
 A server has no `ts-node`, so run the scripts from the build: `migration:run:dist`, `migration:show:dist`, `seed:dist`, `audio:make-private:dist` and `phones:backfill:dist`.
 
+### As a container
+
+`api/Dockerfile` builds an image with the compiled code and no development packages. It runs as an ordinary user and listens on `PORT` (8080). Give it the settings in `.env.example` as environment variables. Mount a volume at `/data/packages` to keep built delivery packages, or set `DELIVERY_PACKAGE_STORAGE=cloudinary`. The same image runs the scripts, for example `docker run … node dist/seeds/index.js`.
+
 ### Health checks
 
 | Address | Answers 200 when | Use it for |

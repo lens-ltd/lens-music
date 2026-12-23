@@ -1,0 +1,57 @@
+# The API and its database, for this computer only: `docker compose up --build`.
+# Everything is written here and api/.env is not read, so it can never reach
+# another database. The secrets below protect nothing; never use them on a server.
+name: lens-music
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: local
+      POSTGRES_DB: lens_music
+    ports: ['127.0.0.1:${DB_PORT:-5433}:5432']
+    volumes: ['db:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'lens_music']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Creates the tables and the first admin, then stops. Safe to run again.
+  seed:
+    build: ./api
+    command: ['node', 'dist/seeds/index.js']
+    restart: 'no'
+    environment: &settings
+      # Not development: that needs the log formatter, which the image leaves out.
+      NODE_ENV: staging
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: local
+      DB_NAME: lens_music
+      DB_SSL: 'false'
+      JWT_SECRET: this-computer-only-this-computer-only
+      APP_URL: http://localhost:5173
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_INITIAL_PASSWORD: violet kettle harbour
+      # Uploads and emails need real keys: give them when you start it.
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: ./api
+    environment: *settings
+    ports: ['127.0.0.1:${API_PORT:-8080}:8080']
+    volumes: ['packages:/data/packages']
+    depends_on:
+      seed: { condition: service_completed_successfully }
+
+volumes:
+  db:
+  packages:
