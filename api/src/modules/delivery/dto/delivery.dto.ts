@@ -1,4 +1,19 @@
-import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { HttpUrl } from '../../../common/validation/fields';
 import {
@@ -71,6 +86,48 @@ const SECRET_REF_PATTERN = /^(PARTNER_[A-Z0-9]+(_[A-Z0-9]+)*)?$/;
 const SECRET_REF_MESSAGE =
   'secretRef must be the name of an environment variable that starts with PARTNER_';
 
+/** How a partner is reached. An empty string clears a setting. */
+export class PartnerConnectionDto {
+  @IsOptional()
+  @Matches(/^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)?$/i, {
+    message: 'host must be a host name, e.g. sftp.partner.example',
+  })
+  @MaxLength(253)
+  host?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  port?: number;
+
+  @IsOptional()
+  @Matches(/^[\w.@-]*$/, { message: 'username may hold letters, digits and . _ - @' })
+  @MaxLength(100)
+  username?: string;
+
+  /** The folder batches go in; the login folder when empty. */
+  @IsOptional()
+  @Matches(/^(?!.*(^|\/)\.\.(\/|$))[\w./ -]*$/, { message: 'basePath must be a folder path without ..' })
+  @MaxLength(500)
+  basePath?: string;
+
+  @IsOptional()
+  @Matches(/^(SHA256:[A-Za-z0-9+/]{43})?$/, {
+    message: 'hostKey must be a key fingerprint that starts with SHA256:',
+  })
+  @MaxLength(50)
+  hostKey?: string;
+
+  /** The address of the partner's API. */
+  @IsOptional()
+  @Matches(/^(https:\/\/[a-z0-9.-]+(:\d{1,5})?(\/[\w./-]*)?)?$/i, {
+    message: 'baseUrl must be an https address',
+  })
+  @MaxLength(500)
+  baseUrl?: string;
+}
+
 export class UpdatePartnerDto {
   @IsOptional()
   @IsString()
@@ -91,6 +148,11 @@ export class UpdatePartnerDto {
   @Matches(SECRET_REF_PATTERN, { message: SECRET_REF_MESSAGE })
   @MaxLength(100)
   secretRef?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PartnerConnectionDto)
+  connection?: PartnerConnectionDto;
 
   @IsOptional()
   @IsBoolean()

@@ -25,6 +25,7 @@ import { OldPackagesService } from './packaging/old-packages.service';
 import { LocalDiskPackageStorage, PACKAGE_STORAGE } from './packaging/package-storage';
 import { PartnersService } from './partners.service';
 import { PartnerWebhookEvent } from '../../entities/partner-webhook-event.entity';
+import { DdexSftpAdapter } from './adapters/sftp/ddex-sftp.adapter';
 import { PartnerSecrets } from './adapters/partner-secrets';
 import { REST_ADAPTERS } from './adapters/rest/rest-adapter.base';
 import { PartnerWebhookService } from './webhooks/partner-webhook.service';
@@ -59,6 +60,7 @@ import { PartnerWebhookService } from './webhooks/partner-webhook.service';
     PartnersService,
     DdexPackageBuilder,
     ManualAdapter,
+    DdexSftpAdapter,
     AdapterRegistry,
     PartnerSecrets,
     PartnerWebhookService,

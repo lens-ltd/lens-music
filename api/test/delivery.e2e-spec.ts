@@ -277,6 +277,32 @@ describe('Delivery (e2e)', () => {
     );
 
     const url = `/api/delivery-partners/${created.body.data.id}`;
+    const connect = (connection: object, status: number) =>
+      http().patch(url).set(as(adminToken)).send({ connection }).expect(status);
+    const hostKey = `SHA256:${'a'.repeat(43)}`;
+    await connect({ host: 'sftp.north.example', port: 2222, username: 'lens', hostKey }, 200);
+    // One field at a time leaves the others; an empty one is cleared.
+    await connect({ basePath: 'in/lens', username: '' }, 200);
+    expect((await find()).connection).toEqual({
+      host: 'sftp.north.example',
+      port: 2222,
+      username: null,
+      basePath: 'in/lens',
+      hostKey,
+      baseUrl: null,
+    });
+    for (const wrong of [
+      { host: '10.0.0.1:22' },
+      { host: 'localhost' },
+      { port: 0 },
+      { basePath: '../etc' },
+      { hostKey: 'MD5:aa' },
+      { baseUrl: 'http://api.north.example' },
+      { baseUrl: 'https://user:pass@api.north.example' },
+    ]) {
+      await connect(wrong, 400);
+    }
+
     await http().patch(url).set(as(adminToken)).send({ secretRef: 'DB_PASSWORD' }).expect(400);
     await http().patch(url).set(as(adminToken)).send({ secretRef: '' }).expect(200);
     expect((await find()).secretRef).toBeNull();

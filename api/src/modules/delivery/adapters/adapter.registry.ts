@@ -3,6 +3,7 @@ import { DeliveryPartnerKind } from '../../../constants/delivery.constants';
 import { DeliveryPartner } from '../../../entities/delivery-partner.entity';
 import { DeliveryAdapter, DeliveryBlockedError } from './delivery-adapter.interface';
 import { ManualAdapter } from './manual.adapter';
+import { DdexSftpAdapter } from './sftp/ddex-sftp.adapter';
 import { REST_ADAPTERS, RestAdapterBase } from './rest/rest-adapter.base';
 
 /** Resolves the adapter for a partner from its kind, and for REST partners its slug. */
@@ -10,15 +11,16 @@ import { REST_ADAPTERS, RestAdapterBase } from './rest/rest-adapter.base';
 export class AdapterRegistry {
   constructor(
     private readonly manual: ManualAdapter,
+    private readonly sftp: DdexSftpAdapter,
     @Inject(REST_ADAPTERS) private readonly rest: readonly RestAdapterBase[],
   ) {}
 
   private find(partner: DeliveryPartner): DeliveryAdapter | undefined {
     if (partner.kind === DeliveryPartnerKind.MANUAL) return this.manual;
+    if (partner.kind === DeliveryPartnerKind.DDEX_SFTP) return this.sftp;
     if (partner.kind === DeliveryPartnerKind.REST) {
       return this.rest.find((adapter) => adapter.slug === partner.slug);
     }
-    return undefined;
   }
 
   resolve(partner: DeliveryPartner): DeliveryAdapter {

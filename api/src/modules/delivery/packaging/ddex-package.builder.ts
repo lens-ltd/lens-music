@@ -12,6 +12,7 @@ import {
   AUDIO_FILE_TYPE_TO_DDEX_CODEC,
   AUDIO_FILE_TYPE_TO_DDEX_CONTAINER,
 } from '../../../constants/ddex.constants';
+import { errorText } from '../../../common/safe-log';
 import { DeliveryType } from '../../../constants/delivery.constants';
 import { AudioFile } from '../../../entities/audio-file.entity';
 import {
@@ -40,8 +41,9 @@ const AUDIO_EXTENSION: Record<string, string> = {
 export interface BuiltPackage {
   messageId: string;
   batchId: string;
-  packageKey: string;
-  packageSizeBytes: number;
+  /** Absent when a batch was sent and its copy could not be kept. */
+  packageKey?: string;
+  packageSizeBytes?: number;
   /** Paths inside the zip, in the order they were written. */
   entries: string[];
 }
@@ -110,7 +112,16 @@ export class DdexPackageBuilder {
     @Inject(PACKAGE_STORAGE) private readonly storage: PackageStorage,
   ) {}
 
-  async build(ctx: DeliveryContext, data: ErnReleaseData, now = new Date()): Promise<BuiltPackage> {
+  /**
+   * `send` gets the folder and the files in it, in order, once the batch is
+   * complete. When it fails nothing is kept.
+   */
+  async build(
+    ctx: DeliveryContext,
+    data: ErnReleaseData,
+    now = new Date(),
+    send?: (folder: string, entries: string[]) => Promise<void>,
+  ): Promise<BuiltPackage> {
     const { delivery, partner } = ctx;
     const upc = data.release.upc as string;
     const batchId = batchIdFor(now);
@@ -223,18 +234,21 @@ export class DdexPackageBuilder {
 
       const zipPath = join(workspace, `${batchId}.zip`);
       await this.zip(workspace, entries, zipPath);
-      const saved = await this.storage.save(
-        `deliveries/${delivery.id}/${delivery.attempt}/${batchId}.zip`,
-        zipPath,
-      );
-      this.logger.log(
-        `Built package ${saved.key} (${saved.sizeBytes} bytes, ${entries.length} files)`,
-      );
+      if (send) await send(workspace, entries);
+      const saved = await this.storage
+        .save(`deliveries/${delivery.id}/${delivery.attempt}/${batchId}.zip`, zipPath)
+        .catch((error) => {
+          if (!send) throw error;
+          // The partner has it. Failing now would only send it again.
+          this.logger.error(`Could not keep the package of a sent batch: ${errorText(error)}`);
+          return undefined;
+        });
+      this.logger.log(`Built batch ${batchId} (${entries.length} files)`);
       return {
         messageId,
         batchId,
-        packageKey: saved.key,
-        packageSizeBytes: saved.sizeBytes,
+        packageKey: saved?.key,
+        packageSizeBytes: saved?.sizeBytes,
         entries,
       };
     } finally {

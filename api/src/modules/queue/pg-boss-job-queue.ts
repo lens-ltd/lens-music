@@ -161,6 +161,8 @@ export class PgBossJobQueue
     const boss = await this.getBoss();
     return boss.send(name, envelope, {
       retryLimit: 0,
+      // Sending an album takes longer than the 15 minutes pg-boss allows by default.
+      expireInSeconds: 3 * 3600,
       ...(options?.delaySeconds ? { startAfter: options.delaySeconds } : {}),
       ...(options?.dedupeKey ? { singletonKey: options.dedupeKey } : {}),
     });

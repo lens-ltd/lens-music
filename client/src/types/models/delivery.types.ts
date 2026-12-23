@@ -166,6 +166,16 @@ export interface DeliveryIssue {
   message: string;
 }
 
+/** How a partner is reached. Never a credential. */
+export interface PartnerConnection {
+  host: string;
+  port: number;
+  username: string;
+  basePath: string;
+  hostKey: string;
+  baseUrl: string;
+}
+
 export interface DeliveryPartner {
   id: string;
   slug: string;
@@ -175,6 +185,7 @@ export interface DeliveryPartner {
   recipientDpid: string | null;
   /** The name of the environment variable that holds the credential. */
   secretRef: string | null;
+  connection: { [Key in keyof PartnerConnection]: PartnerConnection[Key] | null };
   isSandbox: boolean;
   isActive: boolean;
   /** Whether Lens can deliver to this kind of partner today. */
@@ -210,6 +221,7 @@ export interface UpdatePartnerPayload {
   name?: string;
   recipientDpid?: string;
   secretRef?: string;
+  connection?: Partial<PartnerConnection>;
   isSandbox?: boolean;
   isActive?: boolean;
 }

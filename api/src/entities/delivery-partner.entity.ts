@@ -9,6 +9,8 @@ export interface DeliveryPartnerConfig {
   port?: number;
   username?: string;
   basePath?: string;
+  /** The SFTP server's key, `SHA256:…`. Another key is refused. */
+  hostKey?: string;
   baseUrl?: string;
   /** Layout and naming of a DDEX batch; the default tree when absent. */
   batchProfile?: {

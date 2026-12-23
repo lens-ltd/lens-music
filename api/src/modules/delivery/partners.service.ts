@@ -11,6 +11,8 @@ import { UUID } from '../../types/common.types';
 import { AdapterRegistry } from './adapters/adapter.registry';
 import { CreatePartnerDto, SetStoreRouteDto, UpdatePartnerDto } from './dto/delivery.dto';
 
+const CONNECTION_FIELDS = ['host', 'port', 'username', 'basePath', 'hostKey', 'baseUrl'] as const;
+
 /** Partners and the routes that say which partner carries each store. */
 @Injectable()
 export class PartnersService {
@@ -52,6 +54,14 @@ export class PartnersService {
       recipientDpid: partner.recipientDpid ?? null,
       // The name of a variable, never its value.
       secretRef: partner.secretRef ?? null,
+      connection: {
+        host: partner.config?.host ?? null,
+        port: partner.config?.port ?? null,
+        username: partner.config?.username ?? null,
+        basePath: partner.config?.basePath ?? null,
+        hostKey: partner.config?.hostKey ?? null,
+        baseUrl: partner.config?.baseUrl ?? null,
+      },
       isSandbox: partner.isSandbox,
       isActive: partner.isActive,
       // Whether Lens can deliver to this kind of partner today.
@@ -124,6 +134,14 @@ export class PartnersService {
       partner.recipientDpid = dto.recipientDpid || (null as never);
     }
     if (dto.secretRef !== undefined) partner.secretRef = dto.secretRef || (null as never);
+    if (dto.connection) {
+      const config = { ...partner.config };
+      for (const key of CONNECTION_FIELDS) {
+        const value = dto.connection[key];
+        if (value !== undefined) Object.assign(config, { [key]: value || undefined });
+      }
+      partner.config = config;
+    }
     if (dto.isSandbox !== undefined) {
       if (!dto.isSandbox && !partner.recipientDpid) {
         throw new ConflictException(
