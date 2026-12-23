@@ -58,7 +58,7 @@ type World = Record<
   | 'release' | 'otherRelease' | 'track' | 'audio' | 'lyrics' | 'contributor' | 'otherContributor' | 'membership'
   | 'manager' | 'managedContributor' | 'verification' | 'verificationFile' | 'label' | 'deal' | 'territoryDetail' | 'relatedRelease'
   | 'releaseContributor' | 'trackContributor' | 'rightsController' | 'releaseStore' | 'releaseLabel' | 'flow'
-  | 'delivery' | 'partner' | 'report' | 'posting' | 'splitShare' | 'store' | 'genre' | 'step',
+  | 'delivery' | 'partner' | 'report' | 'posting' | 'splitShare' | 'payout' | 'store' | 'genre' | 'step',
   string
 >;
 type Key = keyof World;
@@ -228,6 +228,19 @@ const ROWS: Row[] = [
   }),
   row('DELETE tracks/:trackId/splits/waiting', ['track'], 'WORKSPACE_OWNER', { spends: true }),
   row('POST splits/:shareId/answer', ['splitShare'], 'SELF', { spends: true, body: () => ({ accept: true }) }),
+  row('GET workspaces/:id/payouts', ['workspace'], 'WORKSPACE_OWNER'),
+  row('POST workspaces/:id/payouts', ['workspace'], 'WORKSPACE_OWNER', {
+    body: () => ({ currency: 'USD', amountMinor: '1', code: '000000' }), butAnswers: [409, 'payouts are off in this test', /not open yet/],
+  }),
+  row('POST workspaces/:id/payouts/:payoutId/cancel', ['workspace', 'payout'], 'WORKSPACE_OWNER', { spends: true }),
+  row('POST payouts/:id/approve', ['payout'], 'STAFF', { body: () => ({ code: '000000' }), butAnswers: [409, 'payouts are off in this test', /not open yet/] }),
+  row('POST payouts/:id/decline', ['payout'], 'STAFF', { spends: true, body: () => ({ reason: 'No' }) }),
+  row('POST payouts/:id/paid', ['payout'], 'STAFF', {
+    spends: true, body: () => ({ reference: 'B-1' }), given: ({ payout }) => `UPDATE "payouts" SET "status" = 'APPROVED' WHERE "id" = '${payout}'`,
+  }),
+  row('POST payouts/:id/fail', ['payout'], 'STAFF', {
+    spends: true, body: () => ({ reason: 'No' }), given: ({ payout }) => `UPDATE "payouts" SET "status" = 'APPROVED' WHERE "id" = '${payout}'`,
+  }),
   row('GET workspaces/:id/earnings', ['workspace'], 'WORKSPACE_OWNER'),
   row('GET workspaces/:id/earnings/history', ['workspace'], 'WORKSPACE_OWNER'),
   row('GET reports/:id', ['report'], 'STAFF'),
@@ -427,8 +440,15 @@ describe('Access matrix (e2e)', () => {
 
     const sheet = await one(`INSERT INTO "split_sheets" ("track_id", "effective_from") VALUES ($1, '2027-01-01') RETURNING "id"`, [track.id]);
 
+    await sql(`DELETE FROM "payouts" WHERE "workspace_id" = $1`, [workspace]);
+
     return {
       report,
+      payout: await one(
+        `INSERT INTO "payouts" ("workspace_id", "currency", "amount_minor", "paid_currency", "provider", "requested_by_id")
+         VALUES ($1, 'USD', 1, 'USD', 'manual', $2) RETURNING "id"`,
+        [workspace, who.id],
+      ),
       splitShare: await one(
         `INSERT INTO "split_shares" ("sheet_id", "email", "basis_points") SELECT $1, "email", 10000 FROM "user" WHERE "id" = $2 RETURNING "id"`,
         [sheet, who.id],

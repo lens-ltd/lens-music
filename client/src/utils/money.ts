@@ -12,3 +12,23 @@ export const formatMinor = (minor: string, currency: string, locale?: string): s
   // `format` takes an exact decimal as text; the types here are older than that.
   return format.format(amount as unknown as number);
 };
+
+const digitsOf = (currency: string): number =>
+  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+
+/** What someone typed, such as `1250.5`, as whole minor units. Null when it is not an amount of that currency. */
+export const parseAmount = (text: string, currency: string): string | null => {
+  const digits = digitsOf(currency);
+  const match = /^(\d{1,12})(?:[.,](\d{1,3}))?$/.exec(text.trim());
+  if (!match || (match[2] ?? '').length > digits) return null;
+  const minor = `${match[1]}${(match[2] ?? '').padEnd(digits, '0')}`.replace(/^0+/, '');
+  return minor || null;
+};
+
+/** The other way round, for a field someone can edit. */
+export const toAmountText = (minor: string, currency: string): string => {
+  const digits = digitsOf(currency);
+  if (!digits) return minor;
+  const text = minor.padStart(digits + 1, '0');
+  return `${text.slice(0, -digits)}.${text.slice(-digits)}`;
+};

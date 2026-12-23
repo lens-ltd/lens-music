@@ -48,6 +48,13 @@ export class AuditSnapshotService {
         );
       case 'delivery':
         return this.one(`SELECT "status", "attempt" FROM "deliveries" WHERE "id" = $1`, id);
+      case 'payout':
+        return this.one(
+          `SELECT "status", "currency", "amount_minor" AS "amountMinor", "paid_currency" AS "paidCurrency", "paid_minor" AS "paidMinor",
+             "rate", "reference", "requested_by_id" AS "requestedById", "approved_by_id" AS "approvedById"
+           FROM "payouts" WHERE "id" = $1`,
+          id,
+        );
       case 'report':
         return this.one(
           `SELECT "name", "status", "matched_count" AS "matchedCount",

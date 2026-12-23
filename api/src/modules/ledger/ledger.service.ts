@@ -15,7 +15,7 @@ export interface NewEntry {
 type Holder =
   | { kind: LedgerAccountKind.WORKSPACE; id: UUID }
   | { kind: LedgerAccountKind.PARTNER; id: UUID }
-  | { kind: LedgerAccountKind.LENS_REVENUE | LedgerAccountKind.EXCHANGE };
+  | { kind: LedgerAccountKind.LENS_REVENUE | LedgerAccountKind.EXCHANGE | LedgerAccountKind.PAID_OUT };
 
 /** The only code that writes to the ledger. Balances are added up when asked for, never stored. */
 @Injectable()
@@ -87,7 +87,7 @@ export class LedgerService {
       rate: bigint;
       actorId: UUID;
     },
-  ): Promise<bigint> {
+  ): Promise<{ transactionId: UUID; amount: bigint }> {
     if (from === to || amount <= 0n || rate <= 0n) throw new Error('Nothing to convert');
     const converted = convertMinor(amount, from, to, rate);
     const exchange = await this.accountOf(manager, { kind: LedgerAccountKind.EXCHANGE });
@@ -102,7 +102,7 @@ export class LedgerService {
       { accountId: exchange, currency: to, amount: -converted },
       { accountId, currency: to, amount: converted },
     ]);
-    return converted;
+    return { transactionId: id, amount: converted };
   }
 
   /** Adds the opposite of a transaction. Nothing is taken away. */

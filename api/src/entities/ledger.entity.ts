@@ -32,6 +32,8 @@ export enum LedgerAccountKind {
   LENS_REVENUE = 'LENS_REVENUE',
   /** The other side of a change of currency: what Lens took in and gave out. */
   EXCHANGE = 'EXCHANGE',
+  /** What Lens has sent to owners. */
+  PAID_OUT = 'PAID_OUT',
 }
 
 export enum LedgerTransactionKind {
@@ -39,6 +41,7 @@ export enum LedgerTransactionKind {
   REVERSAL = 'REVERSAL',
   /** From one currency into another, at a rate that is kept with it (MONEY-4). */
   CONVERSION = 'CONVERSION',
+  PAYOUT = 'PAYOUT',
 }
 
 @Entity('ledger_accounts')

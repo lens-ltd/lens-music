@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMinor } from './money';
+import { formatMinor, parseAmount, toAmountText } from './money';
 
 describe('formatMinor', () => {
   const plain = (...args: Parameters<typeof formatMinor>) => formatMinor(...args).replace(/\s/g, ' ');
@@ -14,5 +14,12 @@ describe('formatMinor', () => {
 
   it('keeps every digit of a very large amount', () => {
     expect(plain('900719925474099312345', 'USD', 'en')).toBe('$9,007,199,254,740,993,123.45');
+  });
+
+  it('reads an amount without rounding it', () => {
+    expect(['10', '10.5', '0,07', '007.10'].map((text) => parseAmount(text, 'USD'))).toEqual(['1000', '1050', '7', '710']);
+    expect(['', '0', '0.00', '1.234', '-1', '1e3', '1 000'].map((text) => parseAmount(text, 'USD'))).toEqual(Array(7).fill(null));
+    expect([parseAmount('1500', 'RWF'), parseAmount('1500.5', 'RWF')]).toEqual(['1500', null]);
+    expect([toAmountText('7', 'USD'), toAmountText('43554', 'USD'), toAmountText('1500', 'RWF')]).toEqual(['0.07', '435.54', '1500']);
   });
 });

@@ -7,6 +7,7 @@ import { renderSecurityNoticeEmail, SecurityEvent, securityNoticeSubject } from 
 import { renderSecurityAlertEmail, SecurityAlertRule, securityAlertSubject } from './templates/security-alert-email.template';
 import { renderWelcomeEmail } from './templates/welcome-email.template';
 import { renderPasswordResetEmail } from './templates/password-reset-email.template';
+import { payoutSubject, renderPayoutEmail } from './templates/payout-email.template';
 import { renderSplitAnswerEmail, renderSplitRequestEmail } from './templates/split-email.template';
 import {
   renderReleaseReviewEmail,
@@ -177,6 +178,14 @@ export class EmailService {
         logoUrl: this.logoUrl,
         appUrl: this.appUrl,
       }),
+    });
+  }
+
+  async sendPayoutEmail({ to, ...payout }: { to: string; status: string; reason: string | null }) {
+    return this.sendEmail({
+      to,
+      subject: payoutSubject(payout.status),
+      html: renderPayoutEmail({ ...payout, earningsUrl: `${this.appUrl}/earnings`, logoUrl: this.logoUrl, appUrl: this.appUrl }),
     });
   }
 

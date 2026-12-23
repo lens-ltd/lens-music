@@ -1,3 +1,4 @@
+import { PayoutDecision } from '@/types/models/payout.types';
 import { MySplit, SplitProposal, SplitSheet } from '@/types/models/split.types';
 import { ReportResponse } from '@/types/models/report.types';
 import type { NotificationSetting } from '@/types/models/notification.types';
@@ -1062,6 +1063,24 @@ export const apiMutationSlice = createApi({
         query: (id) => ({ url: `/reports/${id}/run`, method: 'POST' }),
       }),
 
+      requestPayout: builder.mutation<
+        unknown,
+        { workspaceId: string; body: { currency: string; amountMinor: string; code: string } }
+      >({
+        query: ({ workspaceId, body }) => ({ url: `/workspaces/${workspaceId}/payouts`, method: 'POST', body }),
+      }),
+
+      cancelPayout: builder.mutation<unknown, { workspaceId: string; payoutId: string }>({
+        query: ({ workspaceId, payoutId }) => ({
+          url: `/workspaces/${workspaceId}/payouts/${payoutId}/cancel`,
+          method: 'POST',
+        }),
+      }),
+
+      decidePayout: builder.mutation<unknown, { id: string } & PayoutDecision>({
+        query: ({ id, action, body }) => ({ url: `/payouts/${id}/${action}`, method: 'POST', body }),
+      }),
+
       proposeSplit: builder.mutation<{ data: SplitSheet[] }, { trackId: string; body: SplitProposal }>({
         query: ({ trackId, body }) => ({ url: `/tracks/${trackId}/splits`, method: 'POST', body }),
       }),
@@ -1238,6 +1257,9 @@ export const {
   useUpdateDeliveryPartnerMutation,
   useUploadReportMutation,
   useRunReportMutation,
+  useRequestPayoutMutation,
+  useCancelPayoutMutation,
+  useDecidePayoutMutation,
   useProposeSplitMutation,
   useWithdrawSplitMutation,
   useAnswerSplitMutation,
