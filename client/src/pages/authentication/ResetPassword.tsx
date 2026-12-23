@@ -13,6 +13,7 @@ import {
 
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import { useLinkToken } from '@/hooks/auth/useLinkToken';
+import { newPasswordRule, passwordRefusal } from '@/utils/password.helper';
 import { useI18n } from '@/i18n/i18n';
 
 const ResetPassword = () => {
@@ -25,6 +26,7 @@ const ResetPassword = () => {
     handleSubmit,
     control,
     watch,
+    setError,
     formState: { errors },
   } = useForm({ defaultValues: { password: "", confirmPassword: "" } });
 
@@ -54,6 +56,11 @@ const ResetPassword = () => {
     }
 
     if (confirmationState.isError) {
+      const refusal = passwordRefusal(confirmationState.error, t);
+      if (refusal) {
+        setError("password", { message: refusal }, { shouldFocus: true });
+        return;
+      }
       toast.error(
         (confirmationState.error as ErrorResponse)?.data?.message ||
           t('auth.reset.failure'),
@@ -64,6 +71,7 @@ const ResetPassword = () => {
     confirmationState.isError,
     confirmationState.isSuccess,
     navigate,
+    setError,
     t,
   ]);
 
@@ -100,10 +108,7 @@ const ResetPassword = () => {
                 name="password"
                 rules={{
                   required: t('auth.passwordRequired'),
-                  minLength: {
-                    value: 8,
-                    message: t('auth.passwordMin'),
-                  },
+                  validate: newPasswordRule(t),
                 }}
                 render={({ field }) => (
                   <Input
@@ -111,6 +116,7 @@ const ResetPassword = () => {
                     required
                     placeholder={t('auth.reset.newPlaceholder')}
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     suffixIcon={showPassword ? LuEyeOff : LuEye}
                     suffixIconHandler={(event) => {
                       event.preventDefault();
@@ -127,10 +133,6 @@ const ResetPassword = () => {
                 name="confirmPassword"
                 rules={{
                   required: t('auth.passwordConfirmRequired'),
-                  minLength: {
-                    value: 8,
-                    message: t('auth.passwordMin'),
-                  },
                   validate: (value) =>
                     value === watch("password") || t('auth.passwordMismatch'),
                 }}
@@ -140,6 +142,7 @@ const ResetPassword = () => {
                     required
                     placeholder={t('auth.reset.confirmPlaceholder')}
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     suffixIcon={showPassword ? LuEyeOff : LuEye}
                     suffixIconHandler={(event) => {
                       event.preventDefault();

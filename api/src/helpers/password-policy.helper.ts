@@ -17,19 +17,25 @@ const isCommon = (password: string): boolean => {
   );
 };
 
+export interface PasswordProblem {
+  /** The site has its own words for each, in the reader's language. */
+  code: 'short' | 'long' | 'email' | 'common';
+  message: string;
+}
+
 /**
  * What is wrong with a new password, or null when it may be used. Length and
  * not being easy to guess are all that is asked: no required symbols and no
- * expiry. `client/src/utils/password.helper.ts` mirrors the first two rules.
+ * expiry. `client/src/utils/password.helper.ts` mirrors all of it but the list.
  */
-export const passwordProblem = (password: string, email?: string | null): string | null => {
+export const passwordProblem = (password: string, email?: string | null): PasswordProblem | null => {
   const bytes = Buffer.byteLength(password ?? '', 'utf8');
-  if (bytes < PASSWORD_MIN_BYTES) return `Password must be at least ${PASSWORD_MIN_BYTES} characters`;
-  if (bytes > PASSWORD_MAX_BYTES) return `Password must be at most ${PASSWORD_MAX_BYTES} characters`;
+  if (bytes < PASSWORD_MIN_BYTES) return { code: 'short', message: `Password must be at least ${PASSWORD_MIN_BYTES} characters` };
+  if (bytes > PASSWORD_MAX_BYTES) return { code: 'long', message: `Password must be at most ${PASSWORD_MAX_BYTES} characters` };
   const emailName = email?.split('@')[0]?.trim().toLowerCase();
   if (emailName && emailName.length >= 4 && password.toLowerCase().includes(emailName)) {
-    return 'Password must not contain your email name';
+    return { code: 'email', message: 'Password must not contain your email name' };
   }
-  if (isCommon(password)) return 'This password is too common. Choose another one';
+  if (isCommon(password)) return { code: 'common', message: 'This password is too common. Choose another one' };
   return null;
 };

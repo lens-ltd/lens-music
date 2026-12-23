@@ -29,7 +29,7 @@ export const seedUsers = async (dataSource: DataSource) => {
     throw new Error('Set ADMIN_INITIAL_PASSWORD to create the first admin');
   }
   const problem = passwordProblem(initialPassword, email);
-  if (problem) throw new Error(`ADMIN_INITIAL_PASSWORD cannot be used: ${problem}`);
+  if (problem) throw new Error(`ADMIN_INITIAL_PASSWORD cannot be used: ${problem.message}`);
 
   const hashedPassword = await hashPassword(initialPassword);
   const adminUser = repo.create({

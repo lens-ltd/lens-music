@@ -12,7 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
 import { createHash, randomBytes } from 'crypto';
 import { User } from '../../entities/user.entity';
-import { comparePasswords, hashPassword } from '../../helpers/encryptions.helper';
+import { comparePasswords, comparePasswordsEvenly, hashPassword, isWeakHash } from '../../helpers/encryptions.helper';
 import {
   ConflictError,
   NotFoundError,
@@ -132,10 +132,10 @@ export class AuthService implements OnModuleInit {
     }
   }
 
-  private validatePassword(password: string): void {
-    if (!password || password.length < 8) {
-      throw new ValidationError('Password must be at least 8 characters', 'AUTH SERVICE');
-    }
+  /** The one rule for every password a person chooses. */
+  private assertGoodPassword(password: string, email?: string | null): void {
+    const problem = passwordProblem(password, email);
+    if (problem) throw new ValidationError(problem.message, 'AUTH SERVICE', `password.${problem.code}`);
   }
 
   private getErrorMessage(error: unknown): string {
@@ -302,7 +302,7 @@ export class AuthService implements OnModuleInit {
     const user = await this.loadUserForAuth(address);
 
     // Always one comparison, so an address without an account takes as long.
-    const matches = await comparePasswords(password, user?.password || (await this.unusedHash));
+    const matches = await comparePasswordsEvenly(password, user?.password || (await this.unusedHash));
     if (attempt.refused || !user?.password || !matches) throw this.signInFailed();
     // To say "confirm your address first" would tell a stranger who signed up
     // with it that it had no account. The sign-in page says it to everyone.
@@ -311,6 +311,13 @@ export class AuthService implements OnModuleInit {
     await this.attempts.succeeded(attempt.id);
     if (user.status !== UserStatus.ACTIVE) {
       throw new ValidationError('Your account is not active yet', 'AUTH SERVICE');
+    }
+    // The only moment the password itself is at hand.
+    if (isWeakHash(user.password)) {
+      await this.userRepository.update(
+        { id: user.id, password: user.password },
+        { password: await hashPassword(password) },
+      );
     }
     return this.buildAuthResponse(user);
   }
@@ -336,9 +343,8 @@ export class AuthService implements OnModuleInit {
     phoneNumber?: string | null;
     password: string;
   }): Promise<void> {
-    this.validatePassword(password);
-
     const address = this.normalizeEmail(email);
+    this.assertGoodPassword(password, address);
     const hashedPassword = await hashPassword(password);
 
     const { userId, hasAccount } = await this.dataSource.transaction(async (manager) => {
@@ -643,8 +649,7 @@ export class AuthService implements OnModuleInit {
     phoneNumber?: string | null;
     password: string;
   }): Promise<{ user: AuthResponseUser; accessToken: string }> {
-    this.validatePassword(password);
-
+    this.assertGoodPassword(password, (await this.getInvitationByToken(token)).email);
     const hashedPassword = await hashPassword(password);
     const user = await this.dataSource.transaction(async (manager) => {
       const invitationRepository = manager.getRepository(UserInvitation);
@@ -701,8 +706,7 @@ export class AuthService implements OnModuleInit {
     if (currentPassword === newPassword) {
       throw new ValidationError('Choose a password you are not using now', 'AUTH SERVICE');
     }
-    const problem = passwordProblem(newPassword, user.email);
-    if (problem) throw new ValidationError(problem, 'AUTH SERVICE');
+    this.assertGoodPassword(newPassword, user.email);
 
     await this.userService.updatePassword(user.id, await hashPassword(newPassword));
     this.resolver.invalidateUser(user.id);
@@ -916,8 +920,8 @@ export class AuthService implements OnModuleInit {
     token: string;
     password: string;
   }): Promise<void> {
-    this.validatePassword(password);
-
+    const { userId: ownerId } = await this.getPasswordResetByToken(token);
+    this.assertGoodPassword(password, (await this.userRepository.findOne({ where: { id: ownerId } }))?.email);
     const hashedPassword = await hashPassword(password);
     const userId = await this.dataSource.transaction(async (manager) => {
       // Locked, so of two requests with one link the second finds it gone.

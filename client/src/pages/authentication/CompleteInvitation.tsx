@@ -17,6 +17,7 @@ import { LuEye, LuEyeOff } from 'react-icons/lu';
 import PhoneField from "@/components/inputs/PhoneField";
 import { phoneRules } from "@/utils/phone.helper";
 import { useLinkToken } from '@/hooks/auth/useLinkToken';
+import { newPasswordRule, passwordRefusal } from '@/utils/password.helper';
 import { useI18n } from '@/i18n/i18n';
 
 const CompleteInvitation = () => {
@@ -31,6 +32,7 @@ const CompleteInvitation = () => {
     handleSubmit,
     control,
     watch,
+    setError,
     formState: { errors },
   } = useForm({
     defaultValues: {
@@ -71,6 +73,11 @@ const CompleteInvitation = () => {
       toast.success(t('auth.invitation.completeSuccess'));
       navigate('/dashboard', { replace: true });
     } catch (error) {
+      const refusal = passwordRefusal(error, t);
+      if (refusal) {
+        setError('password', { message: refusal }, { shouldFocus: true });
+        return;
+      }
       toast.error(
         (error as ErrorResponse)?.data?.message ||
           t('auth.invitation.completeFailure'),
@@ -124,7 +131,7 @@ const CompleteInvitation = () => {
                   name="password"
                   rules={{
                     required: t('auth.passwordRequired'),
-                    minLength: { value: 8, message: t('auth.passwordMin') },
+                    validate: newPasswordRule(t, validationState.data?.data?.email),
                   }}
                   render={({ field }) => (
                     <Input
@@ -132,6 +139,7 @@ const CompleteInvitation = () => {
                       required
                       placeholder={t('auth.passwordCreate')}
                       type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                       suffixIcon={showPassword ? LuEyeOff : LuEye}
                       suffixIconHandler={(event) => {
                         event.preventDefault();
@@ -148,7 +156,6 @@ const CompleteInvitation = () => {
                   name="confirmPassword"
                   rules={{
                     required: t('auth.passwordConfirmRequired'),
-                    minLength: { value: 8, message: t('auth.passwordMin') },
                     validate: (value) => value === watch('password') || t('auth.passwordMismatch'),
                   }}
                   render={({ field }) => (
@@ -157,6 +164,7 @@ const CompleteInvitation = () => {
                       required
                       placeholder={t('auth.passwordConfirmPlaceholder')}
                       type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                       suffixIcon={showPassword ? LuEyeOff : LuEye}
                       suffixIconHandler={(event) => {
                         event.preventDefault();
