@@ -44,7 +44,9 @@ export const migratesOnBoot = (env: NodeJS.ProcessEnv = process.env): boolean =>
 /** Stops an API whose tables are older than its code: the deploy step was missed. */
 export const requireMigrated = async (dataSource: DataSource): Promise<void> => {
   if (migratesOnBoot()) return;
-  if (await dataSource.showMigrations()) {
+  // Looked up first: `showMigrations` would try to create the table.
+  const [{ exists }] = await dataSource.query(`SELECT to_regclass('public.migrations') IS NOT NULL AS "exists"`);
+  if (!exists || (await dataSource.showMigrations())) {
     throw new Error('The database is missing migrations. Run `npm run migration:run` before starting the API.');
   }
 };

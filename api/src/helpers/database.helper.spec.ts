@@ -47,7 +47,7 @@ describe('resolveDbSsl', () => {
 });
 
 describe('migrations at boot', () => {
-  const database = (pending: boolean) => ({ showMigrations: async () => pending }) as unknown as DataSource;
+  const database = (pending: boolean) => ({ query: async () => [{ exists: true }], showMigrations: async () => pending }) as unknown as DataSource;
   afterEach(() => {
     delete process.env.DB_MIGRATE_ON_BOOT;
   });
