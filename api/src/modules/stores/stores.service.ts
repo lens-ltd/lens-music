@@ -121,7 +121,7 @@ export class StoresService {
 
     return this.releaseStoreRepository.find({
       where: { releaseId },
-      relations: ['store', 'createdBy'],
+      relations: ['store'],
       order: {
         store: {
           sortOrder: 'ASC',

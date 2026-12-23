@@ -55,7 +55,11 @@ const ACCOUNT_EXISTS_JOB = 'auth.account-exists';
 const PASSWORD_RESET_JOB = 'auth.password-reset';
 
 /** User fields returned to the client, with the roles held and what they allow. */
-export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
+export type AuthResponseUser = Pick<
+  User,
+  'id' | 'name' | 'email' | 'phoneNumber' | 'country' | 'gender' | 'dateOfBirth' | 'status' | 'avatarUrl' | 'createdAt'
+> & {
+  mustChangePassword: boolean;
   workspaces: ResolvedWorkspace[];
   emailVerified: boolean;
   mustSetUpMfa: boolean;
@@ -289,9 +293,18 @@ export class AuthService implements OnModuleInit {
 
   private async toPublicAuthUser(user: User): Promise<AuthResponseUser> {
     const access = await this.resolver.resolve(user.id);
-    const { password: _password, userRoles: _userRoles, ...rest } = user;
+    // Named one by one, so a new column is not sent by accident.
     return {
-      ...rest,
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      country: user.country,
+      gender: user.gender,
+      dateOfBirth: user.dateOfBirth,
+      status: user.status,
+      avatarUrl: user.avatarUrl,
+      createdAt: user.createdAt,
       emailVerified: Boolean(user.emailVerifiedAt),
       mustChangePassword: access?.mustChangePassword ?? false,
       mustSetUpMfa: access?.mustSetUpMfa ?? false,

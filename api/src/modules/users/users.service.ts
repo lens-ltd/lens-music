@@ -8,7 +8,7 @@ import { Role } from '../../entities/role.entity';
 import { UserRole } from '../../entities/user-role.entity';
 import { UserStatus } from '../../constants/user.constants';
 import { UUID } from '../../types/common.types';
-import { escapeLike, getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
+import { MAX_PAGE_SIZE, escapeLike, getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
 import { SessionEndReason } from '../../entities/session.entity';
 import { MfaRecoveryCode } from '../../entities/mfa-recovery-code.entity';
 import { UserMfa } from '../../entities/user-mfa.entity';
@@ -100,6 +100,7 @@ export class UserService {
         where: { createdById: id },
         select: ['id', 'name', 'email', 'description', 'country', 'createdAt', 'updatedAt'],
         order: { createdAt: 'DESC' },
+        take: MAX_PAGE_SIZE,
       }),
       this.releaseRepository.find({
         where: { createdById: id },
@@ -114,6 +115,7 @@ export class UserService {
           'updatedAt',
         ],
         order: { createdAt: 'DESC' },
+        take: MAX_PAGE_SIZE,
       }),
       this.rolesOfUsers([id]),
       this.dataSource.manager.query(
