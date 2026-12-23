@@ -1,3 +1,4 @@
+import SearchField from '@/components/table/SearchField';
 import { PERMISSIONS } from '@/constants/permission.constants';
 import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
@@ -8,7 +9,7 @@ import { useUserColumns } from "@/hooks/users/columns.users";
 import { useFetchUsers } from "@/hooks/users/users.hooks";
 import UserRolesModal from "@/pages/users/UserRolesModal";
 import { useAppSelector } from "@/state/hooks";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from 'react';
 
 import { LuMail } from 'react-icons/lu';
 import { useI18n } from '@/i18n/i18n';
@@ -32,11 +33,20 @@ const UsersPage = () => {
     setSize,
   } = useFetchUsers();
 
+  const [searchKey, setSearchKey] = useState('');
+  const search = useCallback(
+    (value: string) => {
+      setSearchKey(value);
+      setPage(0);
+    },
+    [setPage],
+  );
+
   useEffect(() => {
     if (!assignUserRoleModal) {
-      fetchUsers({ page, size });
+      fetchUsers({ page, size, searchKey: searchKey || undefined });
     }
-  }, [fetchUsers, page, size, assignUserRoleModal]);
+  }, [fetchUsers, page, size, searchKey, assignUserRoleModal]);
 
   // COLUMNS
   const { userColumns } = useUserColumns();
@@ -55,7 +65,7 @@ const UsersPage = () => {
         }
       />
       <div className="flex w-full flex-col gap-4">
-
+        <SearchField value={searchKey} onChange={search} label={t('pages.users.search')} />
         <Table
           data={usersList}
           columns={userColumns}
@@ -66,7 +76,7 @@ const UsersPage = () => {
           totalPages={totalPages}
           setPage={setPage}
           setSize={setSize}
-          noDataMessage={t('pages.users.empty')}
+          noDataMessage={t(searchKey ? 'table.noMatch' : 'pages.users.empty')}
         />
       </div>
       <UserRolesModal />

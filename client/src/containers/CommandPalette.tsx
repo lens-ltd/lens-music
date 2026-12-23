@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CommandDialog,
@@ -17,6 +17,7 @@ import {
 } from '@/constants/sidebar.constants';
 import { useI18n } from '@/i18n/i18n';
 import { usePermissions } from '@/hooks/auth/usePermissions';
+import PaletteRecords from './PaletteRecords';
 import { useWorkspace } from '@/hooks/workspaces/useWorkspace';
 
 interface CommandPaletteProps {
@@ -40,13 +41,28 @@ const CommandPalette = ({ open, onOpenChange, onCreate }: CommandPaletteProps) =
     [permissions],
   );
 
+  const [typed, setTyped] = useState('');
+  const [search, setSearch] = useState('');
+  // The API is asked once typing stops; pages and actions filter at once.
+  useEffect(() => {
+    const timeout = setTimeout(() => setSearch(typed.trim()), 250);
+    return () => clearTimeout(timeout);
+  }, [typed]);
+  useEffect(() => {
+    if (!open) setTyped('');
+  }, [open]);
+
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <DialogTitle className="sr-only">{t('nav.search')}</DialogTitle>
       <DialogDescription className="sr-only">
         {t('palette.description')}
       </DialogDescription>
-      <CommandInput placeholder={t('palette.placeholder')} />
+      <CommandInput
+        placeholder={t('palette.placeholder')}
+        value={typed}
+        onValueChange={setTyped}
+      />
       <CommandList>
         <CommandEmpty>{t('palette.empty')}</CommandEmpty>
         <CommandGroup heading={t('palette.goTo')}>
@@ -64,6 +80,15 @@ const CommandPalette = ({ open, onOpenChange, onCreate }: CommandPaletteProps) =
             </CommandItem>
           ))}
         </CommandGroup>
+        {open && search.length >= 2 && (
+          <PaletteRecords
+            search={search}
+            onSelect={(to) => {
+              onOpenChange(false);
+              navigate(to);
+            }}
+          />
+        )}
         {createEntries.length > 0 && (
           <CommandGroup heading={t('palette.create')}>
             {createEntries.map((entry) => (

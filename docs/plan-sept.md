@@ -903,6 +903,8 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | LIFE-8 | Every recorded step of a release moves its songs, with a migration for older ones | 1 | done |
 | ID-3 | A pattern and a next number per label, given at submission | 1 | done |
 | UI-6 | A bell with news about releases, artists, splits and payouts, kept for 90 days | 1 | done |
+| CAT-3 | A page with every track across releases, searchable by title, release or ISRC | 1 | done |
+| CAT-4 | Search boxes on releases, contributors, users and labels, and records in the ⌘K palette | 1 | done |
 
 ---
 
