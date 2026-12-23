@@ -22,6 +22,11 @@ export class InlineJobQueue implements JobQueue {
     this.handlers.set(name, handler as JobHandler<unknown>);
   }
 
+  /** Never runs on its own here; a test calls the job itself. */
+  registerRecurring(name: string, _cron: string, handler: JobHandler<unknown>): void {
+    this.handlers.set(name, handler);
+  }
+
   async enqueue<TPayload extends object>(
     name: string,
     payload: TPayload,

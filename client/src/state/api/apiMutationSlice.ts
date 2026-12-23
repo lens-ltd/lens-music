@@ -551,15 +551,6 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
-      uploadTrackAudio: builder.mutation({
-        query: ({ id, formData }: { id: string; formData: FormData }) => ({
-          url: `/tracks/${id}/audio`,
-          method: "POST",
-          body: formData,
-          formData: true,
-        }),
-      }),
-
       deleteTrackAudio: builder.mutation({
         query: ({ id, audioFileId }: { id: string; audioFileId: string }) => ({
           url: `/tracks/${id}/audio/${audioFileId}`,
@@ -1107,7 +1098,6 @@ export const {
   useCreateTrackMutation,
   useUpdateTrackMutation,
   useReorderTracksMutation,
-  useUploadTrackAudioMutation,
   useDeleteTrackAudioMutation,
   useDeleteTrackMutation,
   useValidateTrackMutation,

@@ -4,8 +4,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
-
-const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+import { imageTypeOf } from './file-type';
 
 export interface UploadImageInput {
   file: Express.Multer.File | undefined;
@@ -73,12 +72,8 @@ export class CloudinaryImageUploaderService {
       throw new BadRequestException('Image file is required');
     }
 
-    if (!file.mimetype?.startsWith('image/')) {
-      throw new BadRequestException('Only image files are allowed');
-    }
-
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      throw new BadRequestException('Image file size must be 10MB or less');
+    if (!imageTypeOf(file.buffer)) {
+      throw new BadRequestException('The cover must be a JPEG or PNG image');
     }
   }
 

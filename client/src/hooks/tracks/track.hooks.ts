@@ -10,7 +10,6 @@ import {
   useCreateTrackMutation,
   useUpdateTrackMutation,
   useReorderTracksMutation,
-  useUploadTrackAudioMutation,
   useDeleteTrackAudioMutation,
   useDeleteTrackMutation,
   useValidateTrackMutation,
@@ -94,14 +93,6 @@ export const useReorderTracks = () => {
     useReorderTracksMutation();
 
   return { reorderTracks, isLoading, reset, data, isSuccess, isError, error };
-};
-
-// UPLOAD TRACK AUDIO
-export const useUploadTrackAudio = () => {
-  const [uploadTrackAudio, { isLoading, reset, data, isSuccess, isError, error }] =
-    useUploadTrackAudioMutation();
-
-  return { uploadTrackAudio, isLoading, reset, data, isSuccess, isError, error };
 };
 
 // DELETE TRACK AUDIO

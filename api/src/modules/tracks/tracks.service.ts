@@ -26,7 +26,10 @@ import {
   isValidIswc,
   sortContributorsForDisplay,
 } from "../../helpers/releases.helper";
-import { BinaryLike, createHash } from "crypto";
+import { createHash } from "crypto";
+import { createReadStream } from "fs";
+import { pipeline } from "stream/promises";
+import { PendingUploadsService } from "../uploads/pending-uploads.service";
 import { Release } from "../../entities/release.entity";
 import { ReleaseContributor } from "../../entities/release-contributor.entity";
 import { ReleaseStatus } from "../../constants/release.constants";
@@ -50,6 +53,7 @@ export class TrackService {
     private readonly cloudinaryAudioUploaderService: CloudinaryAudioUploaderService,
     private readonly audioProbe: AudioProbeService,
     private readonly deletedAudio: DeletedAudioService,
+    private readonly pendingUploads: PendingUploadsService,
   ) {}
 
   /** Refuses a file that is not in this release's own upload folder. */
@@ -64,8 +68,8 @@ export class TrackService {
   }
 
   /** A signature that lets the browser upload audio for this release. */
-  getReleaseUploadSignature(releaseId: UUID): UploadSignatureResult {
-    return this.cloudinaryAudioUploaderService.generateUploadSignature(
+  getReleaseUploadSignature(releaseId: UUID): Promise<UploadSignatureResult> {
+    return this.pendingUploads.sign(
       `releases/${releaseId}/audio`,
     );
   }
@@ -155,6 +159,7 @@ export class TrackService {
       return result;
     });
 
+    await this.pendingUploads.registered(dto.files.map((file) => file.publicId));
     for (const { audioFile } of created) {
       await this.audioProbe.enqueue(audioFile.id);
     }
@@ -186,9 +191,8 @@ export class TrackService {
   } | null> {
     try {
       const musicMetadata = require("music-metadata") as {
-        parseBuffer: (
-          buffer: Buffer,
-          mimeType?: string,
+        parseFile: (
+          path: string,
           options?: { duration?: boolean },
         ) => Promise<{
           format: {
@@ -200,9 +204,7 @@ export class TrackService {
         }>;
       };
 
-      return musicMetadata.parseBuffer(file.buffer, file.mimetype, {
-        duration: true,
-      });
+      return await musicMetadata.parseFile(file.path, { duration: true });
     } catch (error) {
       this.logger.warn(
         `music-metadata parser unavailable for ${file.originalname}: ${error instanceof Error ? error.message : String(error)}`,
@@ -583,6 +585,9 @@ export class TrackService {
       folder: `tracks/${trackId}/audio`,
     });
     const extractedMetadata = await this.extractAudioMetadata(file);
+    const hash = createHash("sha256");
+    await pipeline(createReadStream(file.path), hash);
+    const checksumSha256 = hash.digest("hex");
 
     for (const prev of previousAudioFiles) {
       if (prev.cloudinaryPublicId) {
@@ -600,9 +605,7 @@ export class TrackService {
       storagePath: uploadResult.secureUrl,
       cloudinaryPublicId: uploadResult.publicId,
       fileSizeBytes: uploadResult.bytes,
-      checksumSha256: createHash("sha256")
-        .update(file.buffer as BinaryLike)
-        .digest("hex"),
+      checksumSha256,
       durationMs: extractedMetadata.durationMs ?? uploadResult.durationMs,
       sampleRate: extractedMetadata.sampleRate,
       bitDepth: extractedMetadata.bitDepth,
@@ -637,7 +640,7 @@ export class TrackService {
       throw new NotFoundException("Track not found");
     }
 
-    return this.cloudinaryAudioUploaderService.generateUploadSignature(
+    return this.pendingUploads.sign(
       `tracks/${trackId}/audio`,
     );
   }
@@ -705,6 +708,7 @@ export class TrackService {
     await this.trackRepository.update(trackId, nextTrackUpdate);
 
     const saved = await this.audioFileRepository.save(audioFile);
+    await this.pendingUploads.registered([dto.publicId]);
     await this.audioProbe.enqueue(saved.id);
     return saved;
   }

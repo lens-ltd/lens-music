@@ -33,6 +33,7 @@ interface Boss {
     data: object,
     options?: Record<string, unknown>,
   ): Promise<string | null>;
+  schedule(name: string, cron: string, data: object): Promise<void>;
   work(
     name: string,
     handler: (jobs: Array<{ id: string; data: Envelope }>) => Promise<void>,
@@ -53,6 +54,7 @@ export class PgBossJobQueue
 {
   private readonly logger = new Logger(PgBossJobQueue.name);
   private readonly handlers = new Map<string, JobHandler<unknown>>();
+  private readonly recurring = new Map<string, string>();
   private boss?: Boss;
   private starting?: Promise<Boss>;
 
@@ -62,11 +64,19 @@ export class PgBossJobQueue
     this.handlers.set(name, handler as JobHandler<unknown>);
   }
 
+  registerRecurring(name: string, cron: string, handler: JobHandler<unknown>): void {
+    this.handlers.set(name, handler);
+    this.recurring.set(name, cron);
+  }
+
   async onApplicationBootstrap(): Promise<void> {
     try {
       const boss = await this.getBoss();
       for (const name of this.handlers.keys()) {
         await boss.work(name, (jobs) => this.run(name, jobs));
+      }
+      for (const [name, cron] of this.recurring) {
+        await boss.schedule(name, cron, { payload: {}, attempt: 1 });
       }
       this.logger.log(
         `Job queue started with ${this.handlers.size} handler(s)`,

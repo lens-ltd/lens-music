@@ -42,7 +42,7 @@ export class ReleaseTracksController {
     await this.catalogAccess.assertCanWriteRelease(releaseId as UUID, user);
     return {
       message: 'Upload signature generated',
-      data: this.trackService.getReleaseUploadSignature(releaseId as UUID),
+      data: await this.trackService.getReleaseUploadSignature(releaseId as UUID),
     };
   }
 
