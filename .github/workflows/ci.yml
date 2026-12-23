@@ -81,11 +81,11 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: docker compose up --build --wait api
-      - name: The API answers, is not root and carries no build tools
+      - name: The API answers, is not root and carries no test tools or settings
         run: |
           curl -fsS http://127.0.0.1:8080/api/health/ready
           test "$(docker compose exec -T api id -u)" != 0
-          docker compose exec -T api sh -c 'touch /data/packages/x && test ! -e node_modules/typescript && test ! -e .env'
+          docker compose exec -T api sh -c 'touch /data/packages/x && test ! -e node_modules/jest && test ! -e node_modules/nodemon && test ! -e .env'
       - run: npm --prefix api ci
       - run: npm --prefix api run test:e2e
       - name: It stops when asked
