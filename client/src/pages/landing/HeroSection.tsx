@@ -116,22 +116,30 @@ export default function HeroSection() {
   return (
     <section
       id="hero"
-      className="pt-32 pb-12 md:pt-40 md:pb-16"
+      // On a desktop the whole hero, under the fixed header, fits one screen with a
+      // little room left, so the card's measures follow the screen's height.
+      className={[
+        'pt-28 pb-12 [--gap:1.25rem] [--pad:1.5rem] [--row:3.25rem] [--sleeve:11rem]',
+        'sm:[--pad:2rem] sm:[--sleeve:15rem]',
+        'lg:flex lg:h-svh lg:max-h-[60rem] lg:min-h-[35rem] lg:flex-col lg:pt-16 lg:pb-6',
+        'lg:[--gap:clamp(0.625rem,2svh,1.5rem)] lg:[--pad:clamp(1rem,2.8svh,2rem)]',
+        'lg:[--row:clamp(2rem,5svh,3.25rem)] lg:[--sleeve:clamp(7.5rem,23svh,15rem)]',
+      ].join(' ')}
       aria-labelledby="hero-heading"
     >
-      <div className="app-container grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-20">
+      <div className="app-container grid items-center gap-14 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-16 lg:pt-(--gap)">
         <header>
           <h1
             id="hero-heading"
-            className="type-hero max-w-[14ch] text-balance text-(--ink)"
+            className="type-hero max-w-[15ch] text-balance text-(--ink)"
           >
             {t('landing.hero.title')}
           </h1>
-          <p className="mt-6 max-w-[46ch] type-lead text-(--muted)">
+          <p className="mt-(--gap) max-w-[46ch] type-lead text-(--muted)">
             {t('landing.hero.description')}
           </p>
 
-          <div className="mt-10">
+          <div className="mt-8 lg:mt-[calc(var(--gap)*1.5)]">
             <Button route="/auth/signup" primary size="lg">
               {t('nav.createAccount')}
             </Button>
@@ -139,17 +147,17 @@ export default function HeroSection() {
         </header>
 
         <figure
-          className="rounded-md bg-(--surface) p-5 sm:p-6"
+          className="rounded-md bg-(--surface) p-(--pad)"
           aria-label={t('landing.hero.deliveryLabel', {
             title: featuredRelease.title,
             artist: featuredRelease.artist,
           })}
         >
-          <div className="relative h-[152px] w-[224px]">
+          <div className="relative h-(--sleeve) w-[calc(var(--sleeve)*1.5)]">
             <motion.div
-              className="absolute top-1 left-1 size-[144px]"
+              className="absolute top-[calc(var(--sleeve)*0.025)] left-[calc(var(--sleeve)*0.025)] size-[calc(var(--sleeve)*0.95)]"
               initial={false}
-              animate={{ x: started ? 76 : 0 }}
+              animate={{ x: started ? '50%' : 0 }}
               transition={{ duration: reduced ? 0 : 1.1, ease: glide }}
             >
               <Record rotate={rotate} />
@@ -157,35 +165,35 @@ export default function HeroSection() {
             <img
               src={featuredRelease.coverUrl}
               alt={t('landing.hero.coverAlt', { title: featuredRelease.title })}
-              width={152}
-              height={152}
-              className="relative size-[152px] rounded-md object-cover"
+              width={240}
+              height={240}
+              className="relative size-(--sleeve) rounded-md object-cover"
             />
           </div>
 
-          <div className="mt-5 flex items-end justify-between gap-4">
-            <div className="min-w-0">
-              <p className="type-h3 truncate">{featuredRelease.title}</p>
-              <p className="type-body text-(--ink)">{featuredRelease.artist}</p>
-              <p className="mt-1 type-meta">{t('landing.hero.albumDetails')}</p>
-            </div>
+          <div className="mt-(--gap) min-w-0">
+            <p className="type-h2 truncate">{featuredRelease.title}</p>
+            <p className="flex flex-wrap items-baseline gap-x-3">
+              <span className="type-body-lg text-(--ink)">{featuredRelease.artist}</span>
+              <span className="type-meta">{t('landing.hero.albumDetails')}</span>
+            </p>
           </div>
 
-          <ul className="mt-5 flex list-none flex-col divide-y divide-(--line) p-0" role="list">
+          <ul className="mt-(--gap) flex list-none flex-col divide-y divide-(--line) p-0" role="list">
             {deliveryStores.map(({ name, icon: StoreMark }, index) => {
               const state = stateFor(index);
               return (
                 <li
                   key={name}
-                  className="relative flex h-11 items-center gap-3 overflow-hidden"
+                  className="relative flex h-(--row) items-center gap-3 overflow-hidden"
                 >
-                  <StoreMark className="size-4.5 shrink-0 text-(--ink)" aria-hidden="true" />
-                  <span className="flex-1 type-body text-(--ink)">{name}</span>
+                  <StoreMark className="size-5 shrink-0 text-(--ink)" aria-hidden="true" />
+                  <span className="flex-1 type-body-lg text-(--ink)">{name}</span>
                   <span
                     className={
                       state === 'live'
-                        ? 'inline-flex items-center gap-1.5 type-body text-(--signal)'
-                        : 'type-body text-(--muted)'
+                        ? 'inline-flex items-center gap-1.5 type-body-lg text-(--signal)'
+                        : 'type-body-lg text-(--muted)'
                     }
                   >
                     {state === 'live' && (
@@ -213,7 +221,7 @@ export default function HeroSection() {
             })}
           </ul>
 
-          <figcaption className="mt-4 flex items-start justify-between gap-4">
+          <figcaption className="mt-(--gap) flex items-start justify-between gap-4">
             <span className="type-meta">
               {t('landing.hero.caption')}
             </span>
@@ -234,9 +242,9 @@ export default function HeroSection() {
         </figure>
       </div>
 
-      <div className="app-container mt-16 md:mt-24">
+      <div className="app-container mt-14 lg:mt-(--gap)">
         <h2 className="sr-only">{t('landing.hero.storesHeading')}</h2>
-        <ul className="flex list-none flex-wrap items-center gap-x-10 gap-y-6 p-0" role="list">
+        <ul className="flex list-none flex-wrap items-center gap-x-10 gap-y-4 p-0" role="list">
           {stores.map(({ name, icon: StoreMark }) => (
             <li key={name} className="flex items-center gap-2 text-(--ink)">
               <StoreMark className="size-5" aria-hidden="true" />

@@ -8,16 +8,6 @@ import {
   SiYoutubemusic,
 } from 'react-icons/si';
 
-export const sampleChartData = [
-  { month: 'Aug', value: 780 },
-  { month: 'Sep', value: 940 },
-  { month: 'Oct', value: 1210 },
-  { month: 'Nov', value: 1335 },
-  { month: 'Dec', value: 1580 },
-  { month: 'Jan', value: 1840 },
-  { month: 'Feb', value: 2055 },
-];
-
 export interface Store {
   name: string;
   icon: IconType;

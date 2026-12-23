@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n/i18n';
 
 export default function FAQSection() {
   const { t } = useI18n();
-  const faqs = ['cost', 'stores', 'earnings', 'label', 'codes'].map((key) => [
+  const faqs = ['cost', 'stores', 'review', 'team', 'label', 'codes', 'earnings'].map((key) => [
     t(`landing.faq.${key}.q`),
     t(`landing.faq.${key}.a`),
   ]);

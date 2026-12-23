@@ -7,7 +7,7 @@ import FAQSection from './FAQSection';
 import HeroSection from './HeroSection';
 import HowItWorksSection from './HowItWorksSection';
 import PricingSection from './PricingSection';
-import WhatYouGetSection from './WhatYouGetSection';
+import ForArtistsAndLabelsSection from './ForArtistsAndLabelsSection';
 import { useAppSelector } from '@/state/hooks';
 
 export default function LandingPage() {
@@ -47,7 +47,7 @@ export default function LandingPage() {
       <PublicNavbar variant="landing" />
       <HeroSection />
       <HowItWorksSection />
-      <WhatYouGetSection />
+      <ForArtistsAndLabelsSection />
       <PricingSection />
       <FAQSection />
       <CTASection />
