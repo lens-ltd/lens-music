@@ -27,6 +27,8 @@ export class LabelService {
     workspaceId,
     country,
     ddexPartyId,
+    catalogPattern,
+    catalogNextNumber,
   }: {
     name: string;
     email?: string;
@@ -35,6 +37,8 @@ export class LabelService {
     workspaceId: UUID;
     country?: string;
     ddexPartyId?: string;
+    catalogPattern?: string;
+    catalogNextNumber?: number;
   }): Promise<Label> {
     const userExists = await this.userService.findUserById(createdById);
     if (!userExists) throw new NotFoundError('User not found');
@@ -47,6 +51,8 @@ export class LabelService {
       workspaceId,
       country: country?.toUpperCase(),
       ddexPartyId: ddexPartyId?.trim() || undefined,
+      catalogPattern: catalogPattern || null,
+      catalogNextNumber: catalogNextNumber ?? 1,
     });
 
     return this.labelRepository.save(newLabel);
@@ -94,6 +100,8 @@ export class LabelService {
     description,
     country,
     ddexPartyId,
+    catalogPattern,
+    catalogNextNumber,
   }: {
     id: UUID;
     name?: string;
@@ -101,6 +109,8 @@ export class LabelService {
     description?: string;
     country?: string;
     ddexPartyId?: string;
+    catalogPattern?: string;
+    catalogNextNumber?: number;
   }): Promise<Label | null> {
     const labelExists = await this.labelRepository.findOne({ where: { id } });
     if (!labelExists) return null;
@@ -110,6 +120,9 @@ export class LabelService {
     labelExists.description = description || labelExists.description;
     labelExists.country = country?.toUpperCase() || labelExists.country;
     labelExists.ddexPartyId = ddexPartyId?.trim() || labelExists.ddexPartyId;
+    // An empty pattern goes back to Lens numbers.
+    if (catalogPattern !== undefined) labelExists.catalogPattern = catalogPattern || null;
+    labelExists.catalogNextNumber = catalogNextNumber ?? labelExists.catalogNextNumber;
 
     return this.labelRepository.save(labelExists);
   }

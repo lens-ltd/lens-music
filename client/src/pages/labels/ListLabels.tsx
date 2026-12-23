@@ -38,6 +38,8 @@ type LabelFormState = {
   description: string;
   country: string;
   ddexPartyId: string;
+  catalogPattern: string;
+  catalogNextNumber: string;
 };
 
 const EMPTY_FORM: LabelFormState = {
@@ -46,6 +48,17 @@ const EMPTY_FORM: LabelFormState = {
   description: '',
   country: '',
   ddexPartyId: '',
+  catalogPattern: '',
+  catalogNextNumber: '1',
+};
+
+/** The number the next release gets, or none while the pattern cannot be used. */
+const nextCatalogNumber = ({ catalogPattern, catalogNextNumber }: LabelFormState) => {
+  const pattern = catalogPattern.trim().toUpperCase();
+  if (!/^[A-Z0-9./ -]*#{2,6}[A-Z0-9./ -]*$/.test(pattern) || !(Number(catalogNextNumber) >= 1)) return undefined;
+  return pattern
+    .replace(/#+/, (places) => catalogNextNumber.padStart(places.length, '0'))
+    .replace('YYYY', String(new Date().getFullYear()));
 };
 
 const ListLabels = () => {
@@ -119,6 +132,8 @@ const ListLabels = () => {
       description: label.description || '',
       country: label.country || '',
       ddexPartyId: label.ddexPartyId || '',
+      catalogPattern: label.catalogPattern || '',
+      catalogNextNumber: String(label.catalogNextNumber ?? 1),
     });
     setIsLabelModalOpen(true);
   }, []);
@@ -138,6 +153,10 @@ const ListLabels = () => {
       toast.error(t('pages.labels.nameRequired'));
       return;
     }
+    if (formState.catalogPattern.trim() && !nextCatalogNumber(formState)) {
+      toast.error(t('pages.labels.catalogInvalid'));
+      return;
+    }
 
     const body = {
       name: formState.name.trim(),
@@ -145,6 +164,8 @@ const ListLabels = () => {
       description: formState.description.trim() || undefined,
       country: formState.country || undefined,
       ddexPartyId: formState.ddexPartyId.trim() || undefined,
+      catalogPattern: formState.catalogPattern.trim(),
+      catalogNextNumber: Number(formState.catalogNextNumber) || undefined,
     };
 
     try {
@@ -170,6 +191,8 @@ const ListLabels = () => {
   };
 
   const { labelColumns } = useLabelColumns({ onEdit: openEditModal });
+
+  const nextNumber = nextCatalogNumber(formState);
 
   const setField =
     (field: keyof LabelFormState) =>
@@ -252,6 +275,31 @@ const ListLabels = () => {
             onChange={setField('description')}
             placeholder={t('pages.labels.descriptionPlaceholder')}
           />
+          <div>
+            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+              <Input
+                label={t('pages.labels.catalogPattern')}
+                value={formState.catalogPattern}
+                onChange={setField('catalogPattern')}
+                placeholder="KGL-YYYY-###"
+              />
+              <Input
+                label={t('pages.labels.catalogNext')}
+                required
+                value={formState.catalogNextNumber}
+                onChange={(event) =>
+                  setField('catalogNextNumber')({
+                    target: { value: event.target.value.replace(/\D/g, '').slice(0, 6) },
+                  })
+                }
+              />
+            </div>
+            <p className="mt-2 type-meta" aria-live="polite">
+              {nextNumber
+                ? t('pages.labels.catalogPreview', { number: nextNumber })
+                : t('pages.labels.catalogHint')}
+            </p>
+          </div>
           {canEditDeliveryId ? (
             <Input
               label={t('pages.labels.partyId')}

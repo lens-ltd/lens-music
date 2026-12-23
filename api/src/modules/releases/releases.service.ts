@@ -349,6 +349,7 @@ export class ReleaseService {
       });
       const tracks = release.tracks ?? [];
       await this.identifiers.assignUpc(release, manager);
+      await this.identifiers.assignCatalogNumber(release, manager);
       await this.identifiers.assignIsrcs(
         tracks,
         new Date(release.originalReleaseDate ?? release.digitalReleaseDate ?? Date.now()),
