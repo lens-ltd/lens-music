@@ -1,5 +1,7 @@
 import { INestApplication, RequestMethod } from '@nestjs/common';
-import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
+import { getMetadataStorage } from 'class-validator';
 import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
 import {
   ANY_PERMISSION_KEY,
@@ -17,7 +19,18 @@ interface Route {
   permissions: string[];
   publicReason?: string;
   guards: unknown[];
+  /** The class each `@Body()` parameter is declared with, as it stands at run time. */
+  bodies: Array<{ field?: string; type?: new () => object }>;
 }
+
+const bodiesOf = (metatype: object, prototype: object, methodName: string): Route['bodies'] => {
+  const args: Record<string, { index: number; data?: string }> =
+    Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) ?? {};
+  const types = Reflect.getMetadata('design:paramtypes', prototype, methodName) ?? [];
+  return Object.entries(args)
+    .filter(([key]) => Number(key.split(':')[0]) === RouteParamtypes.BODY)
+    .map(([, { index, data }]) => ({ field: data, type: types[index] }));
+};
 
 /**
  * Walks every route the application registers (RBAC-5). An endpoint must name
@@ -52,6 +65,7 @@ describe('Route guards (e2e)', () => {
               ...(reflector.getAllAndOverride<string[]>(ANY_PERMISSION_KEY, targets) ?? []),
             ],
             publicReason: reflector.getAllAndOverride<string>(PUBLIC_KEY, targets),
+            bodies: bodiesOf(metatype, prototype, methodName),
             guards: [...classGuards, ...(Reflect.getMetadata(GUARDS_METADATA, handler) ?? [])],
           },
         ];
@@ -90,6 +104,23 @@ describe('Route guards (e2e)', () => {
       .filter((route) => route.permissions.length > 0 && route.publicReason)
       .map((route) => route.name);
     expect(both).toEqual([]);
+  });
+
+  it('checks every request body against a class with validation rules', () => {
+    // An entity, Partial<T>, Record or inline type is `Object` at run time, and
+    // the validation pipe lets everything through it.
+    const storage = getMetadataStorage();
+    const unchecked = routes
+      .filter(({ bodies }) =>
+        bodies.some(
+          ({ field, type }) =>
+            field !== undefined ||
+            !type ||
+            storage.getTargetValidationMetadatas(type, '', false, false).length === 0,
+        ),
+      )
+      .map((route) => route.name);
+    expect(unchecked).toEqual([]);
   });
 
   it('puts every permission in exactly one area of the role editor', () => {

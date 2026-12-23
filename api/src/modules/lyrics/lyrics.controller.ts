@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -15,7 +14,7 @@ import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "../../common/guards/permissions.guard";
 import { Permissions } from "../../common/decorators/permissions.decorator";
 import { PERMISSIONS } from "../../constants/permission.constants";
-import { Lyrics } from "../../entities/lyrics.entity";
+import { CreateLyricsDto, UpdateLyricsDto } from "./dto/lyrics.dto";
 import {
   AuthUser,
   CurrentUser,
@@ -32,17 +31,11 @@ export class LyricsController {
   @Post()
   @Permissions(PERMISSIONS.CREATE_LYRICS)
   async createLyrics(
-    @Body() body: Partial<Lyrics>,
+    @Body() dto: CreateLyricsDto,
     @CurrentUser() user: AuthUser,
   ) {
-    if (!body.trackId) {
-      throw new BadRequestException('trackId is required');
-    }
-    await this.catalogAccess.assertCanWriteTrack(body.trackId, user);
-    const lyrics = await this.lyricsService.createLyrics({
-      ...body,
-      createdById: user?.id,
-    });
+    await this.catalogAccess.assertCanWriteTrack(dto.trackId, user);
+    const lyrics = await this.lyricsService.createLyrics(dto, user.id);
     return { message: "Lyrics created successfully", data: lyrics };
   }
   @Get()
@@ -83,11 +76,11 @@ export class LyricsController {
   @Permissions(PERMISSIONS.UPDATE_LYRICS)
   async updateLyrics(
     @Param("id") id: UUID,
-    @Body() body: Partial<Lyrics>,
+    @Body() dto: UpdateLyricsDto,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteLyrics(id, user);
-    const lyrics = await this.lyricsService.updateLyrics(id, body);
+    const lyrics = await this.lyricsService.updateLyrics(id, dto, user.id);
     return { message: "Lyrics updated successfully", data: lyrics };
   }
   @Delete(":id")

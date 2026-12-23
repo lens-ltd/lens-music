@@ -53,7 +53,7 @@ export class LabelsController {
     const labelExists = await this.labelService.getLabelById(id);
     if (!labelExists) throw new NotFoundException('Label not found');
 
-    const updatedLabel = await this.labelService.updateLabel({ id, ...dto } as any);
+    const updatedLabel = await this.labelService.updateLabel({ ...dto, id });
     return { message: 'Label updated successfully', data: updatedLabel };
   }
 
