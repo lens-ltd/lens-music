@@ -52,21 +52,22 @@ export class ReleaseReviewService {
   async annotateQueue<T extends { id: UUID }>(releases: T[]) {
     const ids = releases.map((release) => release.id);
     if (ids.length === 0) return [];
-    const [claims, unverified] = await Promise.all([
+    const [claims, artists] = await Promise.all([
       this.claims(ids),
       this.dataSource.query(
-        `SELECT DISTINCT rc."release_id" AS "id" FROM "release_contributors" rc
+        `SELECT rc."release_id" AS "id", bool_and(c."verification_status" = 'VERIFIED') AS "verified" FROM "release_contributors" rc
          JOIN "contributors" c ON c."id" = rc."contributor_id"
          WHERE rc."release_id" = ANY($1) AND rc."role" = 'PRIMARY_ARTIST'
-           AND c."verification_status" <> 'VERIFIED'`,
+         GROUP BY rc."release_id"`,
         [ids],
-      ) as Promise<Array<{ id: string }>>,
+      ) as Promise<Array<{ id: string; verified: boolean }>>,
     ]);
-    const waiting = new Set(unverified.map((row) => row.id));
+    const verified = new Map(artists.map((row) => [row.id, row.verified]));
     return releases.map((release) => ({
       ...release,
       reviewClaimedBy: claims.get(release.id)?.claimedBy ?? null,
-      artistsVerified: !waiting.has(release.id),
+      // Null when no primary artist is named yet.
+      artistsVerified: verified.get(release.id) ?? null,
     }));
   }
 

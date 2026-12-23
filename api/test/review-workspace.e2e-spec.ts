@@ -59,7 +59,7 @@ describe('Review workspace (e2e)', () => {
 
     const queue = await http().get('/api/releases/review/queue').set(bearer(second.token)).expect(200);
     const row = queue.body.data.rows.find((entry: { id: string }) => entry.id === releaseId);
-    expect(row).toMatchObject({ reviewClaimedBy: { id: first.id }, artistsVerified: true });
+    expect(row).toMatchObject({ reviewClaimedBy: { id: first.id }, artistsVerified: null });
 
     await post('approve', second.token, { checklist: [...REVIEW_CHECKLIST] }).expect(409);
     await post('reject', second.token, { reasonCode: 'OTHER', reviewNotes: 'No' }).expect(409);
