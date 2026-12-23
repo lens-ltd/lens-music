@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { MIN_COVER_PIXELS } from '../uploads/cover-image';
 import { EntityManager } from 'typeorm';
 import { ContributorRole } from '../../constants/contributor.constants';
 import { RightType } from '../../constants/ddex.constants';
@@ -47,7 +48,6 @@ export interface ReleaseReadiness {
   progress: { done: number; total: number };
 }
 
-const MIN_COVER_ART_DIMENSION = 3000;
 const MIN_SAMPLE_RATE = 44_100;
 const MIN_BIT_DEPTH = 16;
 const WRITING_ROLES = [
@@ -129,8 +129,8 @@ export function evaluateArtistRules(
       add('music', 'coverArt', 'cover.unreadable', 'The cover could not be read. Upload it again.');
     } else {
       if (
-        release.coverArtWidth < MIN_COVER_ART_DIMENSION ||
-        release.coverArtHeight < MIN_COVER_ART_DIMENSION
+        release.coverArtWidth < MIN_COVER_PIXELS ||
+        release.coverArtHeight < MIN_COVER_PIXELS
       ) {
         add('music', 'coverArt', 'cover.size', 'The cover must be at least 3000 by 3000 pixels.');
       }

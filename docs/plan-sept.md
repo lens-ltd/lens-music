@@ -858,6 +858,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-17 | A verification ends when the contributor's name, type or identifiers change | 1 | done |
 | SEC-1 | Security headers, allowed origins, body limit, request timeout, rate limits; content policy in report-only mode | 1 | done; enforce the policy after a week without reports |
 | SEC-5 | Upload size limits, file types judged by content, one signed place per upload, unused uploads removed after a day | 2 | done |
+| MEDIA-1 | Covers are read and measured on the server before they are stored | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---

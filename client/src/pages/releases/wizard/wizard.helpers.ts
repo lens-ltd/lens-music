@@ -122,6 +122,8 @@ export const toIsoDate = (date: Date): string =>
 export const AUDIO_ACCEPT = '.wav,.wave,.flac,audio/wav,audio/x-wav,audio/flac';
 export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 export const MIN_COVER_PIXELS = 3000;
+export const MAX_COVER_PIXELS = 6000;
+export const MAX_COVER_BYTES = 20 * 1024 * 1024;
 export const COVER_ACCEPT = 'image/jpeg,image/png';
 
 export const isLosslessFile = (file: Pick<File, 'name' | 'type'>): boolean =>
@@ -133,9 +135,20 @@ export const coverProblem = (image: {
   type: string;
   width: number;
   height: number;
-}): 'format' | 'size' | 'square' | null => {
+  bytes?: number;
+}): 'format' | 'size' | 'square' | 'tooBig' | 'tooHeavy' | null => {
   if (!['image/jpeg', 'image/png'].includes(image.type)) return 'format';
   if (image.width !== image.height) return 'square';
   if (image.width < MIN_COVER_PIXELS) return 'size';
+  if (image.width > MAX_COVER_PIXELS) return 'tooBig';
+  if ((image.bytes ?? 0) > MAX_COVER_BYTES) return 'tooHeavy';
   return null;
+};
+
+/** The message key for a cover the server refused, or null for any other failure. */
+export const coverRefusal = (error: unknown): string | null => {
+  const { status, data } = (error ?? {}) as { status?: unknown; data?: { code?: unknown } };
+  if (status === 413) return 'tooHeavy';
+  const reason = typeof data?.code === 'string' ? data.code.replace(/^cover\./, '') : '';
+  return ['format', 'unreadable', 'square', 'size', 'tooBig', 'color'].includes(reason) ? reason : null;
 };
