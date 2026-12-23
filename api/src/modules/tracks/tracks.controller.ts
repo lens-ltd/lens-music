@@ -58,7 +58,7 @@ export class TracksController {
     @Body() dto: CreateTrackDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user);
+    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user, { touchesRecordings: true });
     const track = await this.trackService.createTrack(dto, user.id);
     return { message: "Track created successfully", data: track };
   }
@@ -69,7 +69,7 @@ export class TracksController {
     @Body() dto: ReorderTracksDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user);
+    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user, { touchesRecordings: true });
     const tracks = await this.trackService.reorderTracks(dto);
     return { message: "Tracks reordered successfully", data: tracks };
   }
@@ -102,7 +102,7 @@ export class TracksController {
     @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(id, user);
+    await this.catalogAccess.assertCanWriteTrack(id, user, { touchesRecordings: true });
     const signature = await this.trackService.getUploadSignature(id as UUID);
     return { message: "Upload signature generated", data: signature };
   }
@@ -148,7 +148,7 @@ export class TracksController {
     @Body() dto: RegisterAudioDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(id, user);
+    await this.catalogAccess.assertCanWriteTrack(id, user, { touchesRecordings: true });
     const audioFile = await this.trackService.registerUploadedAudio(
       id as UUID,
       dto,
@@ -168,7 +168,7 @@ export class TracksController {
     @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(id, user);
+    await this.catalogAccess.assertCanWriteTrack(id, user, { touchesRecordings: true });
     if (!file) throw new BadRequestException("Audio file is required");
     const audioFile = await this.trackService.uploadAudio(
       id as UUID,
@@ -185,7 +185,7 @@ export class TracksController {
     @Param("audioFileId", ParseUUIDPipe) audioFileId: string,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(id, user);
+    await this.catalogAccess.assertCanWriteTrack(id, user, { touchesRecordings: true });
     await this.trackService.deleteAudio(id as UUID, audioFileId as UUID);
     return { message: "Audio file deleted successfully" };
   }
@@ -196,7 +196,7 @@ export class TracksController {
     @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(id, user);
+    await this.catalogAccess.assertCanWriteTrack(id, user, { touchesRecordings: true });
     await this.trackService.deleteTrack(id as UUID);
     return { message: "Track deleted successfully" };
   }

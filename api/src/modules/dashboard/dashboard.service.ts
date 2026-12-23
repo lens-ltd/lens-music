@@ -243,11 +243,13 @@ export class DashboardService {
 
   private ownerScope({ workspaceId, artistId }: DashboardScope) {
     const clauses = [
+      // A change to a live release is not a release of its own.
+      'release.revisionOfId IS NULL',
       ...(workspaceId ? ['release.workspaceId = :workspaceId'] : []),
       ...(artistId ? [HAS_PRIMARY_ARTIST] : []),
     ];
     return {
-      ownerClause: clauses.join(' AND ') || 'TRUE',
+      ownerClause: clauses.join(' AND '),
       ownerParams: { workspaceId, artistId },
     };
   }

@@ -144,6 +144,7 @@ const setup = (release: Release) => {
     identifiers as never,
     delivery as never,
     review as never,
+    {} as never,
   );
 
   return { service, releaseRepository, defaults, readiness, identifiers, saver, delivery, query, review };

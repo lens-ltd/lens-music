@@ -1029,6 +1029,10 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
+      startReleaseChange: builder.mutation<{ data: { id: string } }, string>({
+        query: (releaseId) => ({ url: `/releases/${releaseId}/revision`, method: 'POST' }),
+      }),
+
       requestTakedown: builder.mutation({
         query: ({ releaseId, reason }: { releaseId: string; reason: string }) => ({
           url: `/releases/${releaseId}/takedown-request`,
@@ -1263,6 +1267,7 @@ export const {
   useMarkDeliverySentMutation,
   useRecordDeliveryStatusMutation,
   useDeliverReleaseMutation,
+  useStartReleaseChangeMutation,
   useRequestTakedownMutation,
   useApproveTakedownMutation,
   useDeclineTakedownMutation,

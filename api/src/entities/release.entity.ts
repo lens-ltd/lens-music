@@ -28,6 +28,10 @@ import {
 } from "../constants/release.constants";
 
 @Entity("releases")
+@Index("UQ_releases_open_revision", ["revisionOfId"], { unique: true, where: '"deleted_at" IS NULL' })
+// A revision carries the codes of its release.
+@Index("UQ_releases_upc", ["upc"], { unique: true, where: '"revision_of_id" IS NULL' })
+@Index("UQ_releases_grid", ["grid"], { unique: true, where: '"revision_of_id" IS NULL' })
 export class Release extends AbstractEntity {
   // WORKSPACE: who owns this record (RBAC-9). `createdById` only says who typed it in.
   @Index()
@@ -38,7 +42,14 @@ export class Release extends AbstractEntity {
   @JoinColumn({ name: "workspace_id" })
   workspace?: Workspace;
 
-  // TITLE
+  // REVISION OF: set on a draft of changes to a release that stores have (LIFE-5)
+  @Column({ name: "revision_of_id", type: "uuid", nullable: true })
+  revisionOfId?: UUID | null;
+
+  @ManyToOne(() => Release, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "revision_of_id", foreignKeyConstraintName: "FK_releases_revision_of" })
+  revisionOf?: Release | null;
+
   // TITLE (empty until the artist names a new draft)
   @Column({ name: "title", type: "varchar", length: 500, nullable: false, default: "" })
   title!: string;
@@ -49,7 +60,6 @@ export class Release extends AbstractEntity {
     type: "varchar",
     length: 14,
     nullable: true,
-    unique: true,
   })
   upc?: string;
 
@@ -238,7 +248,7 @@ export class Release extends AbstractEntity {
   outgoingRelatedReleases!: RelatedRelease[];
 
   // GRid (Global Release Identifier)
-  @Column({ name: "grid", type: "varchar", length: 18, nullable: true, unique: true })
+  @Column({ name: "grid", type: "varchar", length: 18, nullable: true })
   grid?: string;
 
   // COVER ART CHECKSUM (SHA-256)

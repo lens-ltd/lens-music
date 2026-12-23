@@ -73,7 +73,7 @@ export class TrackQueryService {
     // An ISRC is often written with hyphens; it is stored without.
     const isrc = text ? `${text.replace(/[^a-z0-9]/gi, '').toUpperCase()}%` : null;
     const from = `FROM "tracks" t
-      JOIN "releases" r ON r."id" = t."release_id" AND r."deleted_at" IS NULL
+      JOIN "releases" r ON r."id" = t."release_id" AND r."deleted_at" IS NULL AND r."revision_of_id" IS NULL
       LEFT JOIN LATERAL (
         SELECT l."id", CASE WHEN EXISTS (
             SELECT 1 FROM jsonb_array_elements(l."content") line

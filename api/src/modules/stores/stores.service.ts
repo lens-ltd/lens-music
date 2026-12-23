@@ -1,5 +1,6 @@
 import {
   Injectable,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -98,6 +99,7 @@ export class StoresService {
     const toDeleteIds = existingReleaseStores
       .filter((item) => !selectedStoreIds.has(item.storeId))
       .map((item) => item.id);
+    if (toDeleteIds.length > 0) await this.assertStoresMayLeave(release, toDeleteIds);
 
     if (toCreate.length > 0) {
       await this.releaseStoreRepository.save(toCreate);
@@ -140,8 +142,22 @@ export class StoresService {
       throw new NotFoundException('Release store assignment not found');
     }
 
+    const release = await this.releaseRepository.findOneOrFail({ where: { id: releaseId } });
+    await this.assertStoresMayLeave(release, [releaseStoreId]);
     await this.releaseStoreRepository.delete(releaseStoreId);
     await this.resetValidatedReleaseToDraft(releaseId);
+  }
+
+  /** A change to a live release can add stores; leaving one takes a takedown (LIFE-5). */
+  private async assertStoresMayLeave(release: Release, releaseStoreIds: UUID[]): Promise<void> {
+    if (!release.revisionOfId) return;
+    const leaving = await this.releaseStoreRepository.find({ where: { id: In(releaseStoreIds) } });
+    const isOnStores = await this.releaseStoreRepository.exist({
+      where: { releaseId: release.revisionOfId, storeId: In(leaving.map(({ storeId }) => storeId)) },
+    });
+    if (isOnStores) {
+      throw new ConflictException('This release is already on that store. Ask for a takedown to remove it from stores');
+    }
   }
 
   private async resetValidatedReleaseToDraft(releaseId: UUID): Promise<void> {

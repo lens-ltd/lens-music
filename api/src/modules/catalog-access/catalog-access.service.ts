@@ -19,12 +19,17 @@ import { ReleaseStatus } from '../../constants/release.constants';
 import { UUID } from '../../types/common.types';
 import { describeReleaseStatus, isReleaseEditable } from '../releases/release-transitions';
 
+export const FIXED_ON_STORES =
+  'Stores already have these recordings, so the songs, their order, audio and codes stay as they are. For a new recording, make a new release';
+
 export interface WriteReleaseOptions {
   /**
    * Skip the edit lock. Only for actions that carry their own status rule
    * (validate, submit, delete) or that are not edits to the release.
    */
   allowLocked?: boolean;
+  /** The action changes the songs, their order, audio or codes, which a change to a live release may not. */
+  touchesRecordings?: boolean;
 }
 
 @Injectable()
@@ -195,6 +200,7 @@ export class CatalogAccessService {
     if (!options.allowLocked) {
       this.assertReleaseUnlocked(release, managesAll);
     }
+    if (options.touchesRecordings && release.revisionOfId) throw new ConflictException(FIXED_ON_STORES);
     return release;
   }
 
@@ -212,9 +218,9 @@ export class CatalogAccessService {
     return track;
   }
 
-  async assertCanWriteTrack(trackId: UUID, user: AuthUser): Promise<Track> {
+  async assertCanWriteTrack(trackId: UUID, user: AuthUser, options: WriteReleaseOptions = {}): Promise<Track> {
     const track = await this.getTrack(trackId);
-    await this.assertCanWriteRelease(track.releaseId, user);
+    await this.assertCanWriteRelease(track.releaseId, user, options);
     return track;
   }
 

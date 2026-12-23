@@ -23,6 +23,7 @@ import { isEmailUnverifiedError } from '@/utils/emailConfirmation.helper';
 import { getApiErrorMessage } from '@/utils/errors.helper';
 import { releaseTypeForTrackCount } from '@/utils/releases.helper';
 import { capitalizeString, formatDate } from '@/utils/strings.helper';
+import ReleaseChangesSection from '../ReleaseChangesSection';
 import { MissingList } from '../wizard/ReleaseOverviewRail';
 import { useWizard } from '../wizard/wizard.context';
 import { blockersIn, formatDuration, primaryAudioOf } from '../wizard/wizard.helpers';
@@ -133,6 +134,8 @@ const ReviewStep = () => {
           )}
         </section>
       )}
+
+      {release.revisionOfId && <ReleaseChangesSection changeId={release.id} />}
 
       <SectionCard
         title={t('wizard.details.release')}

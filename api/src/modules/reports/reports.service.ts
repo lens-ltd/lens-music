@@ -216,7 +216,7 @@ export class ReportsService implements OnModuleInit {
              FROM (SELECT DISTINCT isrc FROM sales_lines
                     WHERE report_file_id = $1 AND release_id IS NULL AND isrc IS NOT NULL) wanted
              JOIN tracks track ON track.isrc = wanted.isrc
-             JOIN releases release ON release.id = track.release_id AND release.status::text <> ALL($2)
+             JOIN releases release ON release.id = track.release_id AND release.revision_of_id IS NULL AND release.status::text <> ALL($2)
             ORDER BY wanted.isrc, (track.deleted_at IS NULL) DESC, track.created_at DESC
          ) found
         WHERE line.report_file_id = $1 AND line.release_id IS NULL AND line.isrc = found.isrc`,
@@ -230,7 +230,7 @@ export class ReportsService implements OnModuleInit {
              FROM (SELECT DISTINCT upc FROM sales_lines
                     WHERE report_file_id = $1 AND release_id IS NULL AND isrc IS NULL AND upc IS NOT NULL) wanted
              JOIN releases release ON ltrim(release.upc, '0') = ltrim(wanted.upc, '0')
-              AND release.status::text <> ALL($2)
+              AND release.revision_of_id IS NULL AND release.status::text <> ALL($2)
             ORDER BY wanted.upc, (release.deleted_at IS NULL) DESC, release.created_at DESC
          ) found
         WHERE line.report_file_id = $1 AND line.release_id IS NULL AND line.isrc IS NULL AND line.upc = found.upc`,

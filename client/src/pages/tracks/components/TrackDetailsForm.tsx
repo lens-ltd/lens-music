@@ -16,12 +16,15 @@ import TrackSaveState from "./TrackSaveState";
 type TrackDetailsFormProps = {
   control: Control<FormValues>;
   saveState: SaveState | null;
+  /** Stores have the recording, so its code stays. */
+  isFixed?: boolean;
   onPersistField: (field: FormField, value?: string | boolean) => Promise<void>;
 };
 
 const TrackDetailsForm = ({
   control,
   saveState,
+  isFixed,
   onPersistField,
 }: TrackDetailsFormProps) => {
   const { t } = useI18n();
@@ -69,6 +72,7 @@ const TrackDetailsForm = ({
             <Input
               {...field}
               label={t("pages.tracks.field.isrc")}
+              readOnly={isFixed}
               required
               placeholder="USRC17607839"
               onBlur={() => void onPersistField("isrc")}
@@ -93,6 +97,7 @@ const TrackDetailsForm = ({
           render={({ field }) => (
             <Input
               {...field}
+              readOnly={isFixed}
               label={t("pages.tracks.field.discNumber")}
               required
               type="number"
@@ -107,6 +112,7 @@ const TrackDetailsForm = ({
           render={({ field }) => (
             <Input
               {...field}
+              readOnly={isFixed}
               label={t("pages.tracks.field.trackNumber")}
               required
               type="number"

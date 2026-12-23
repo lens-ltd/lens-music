@@ -22,6 +22,8 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 | `POST releases/:id/validate` | yes | yes | – | – | yes |
 | `POST releases/:id/submit` | yes | yes | – | – | yes |
 | `GET releases/:id/history` | yes | yes | yes | – | yes |
+| `POST releases/:id/revision` | yes | yes | – | – | yes |
+| `GET releases/:id/revision` | yes | yes | yes | – | yes |
 | `DELETE releases/:id` | yes | yes | – | – | yes |
 | `POST releases/:id/workspace` | – | – | – | – | yes |
 | `GET releases/:id/stores` | yes | yes | yes | – | yes |

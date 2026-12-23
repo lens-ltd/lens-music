@@ -118,7 +118,7 @@ export class ReleaseDefaultsService {
       .getRepository(Release)
       .createQueryBuilder('release')
       .where('release.workspaceId = :workspaceId', { workspaceId: release.workspaceId })
-      .andWhere('release.id <> :id', { id: release.id })
+      .andWhere('release.id <> :id AND release.revisionOfId IS NULL', { id: release.id })
       .orderBy('release.createdAt', 'DESC')
       .limit(1);
     if (mainArtistId) last.andWhere(HAS_PRIMARY_ARTIST, { artistId: mainArtistId });

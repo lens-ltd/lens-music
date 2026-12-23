@@ -1,3 +1,4 @@
+import { ReleaseChange } from '@/types/models/release.types';
 import type { AccountDeletion } from '@/types/models/account.types';
 import { MySplit, SplitSheet } from '@/types/models/split.types';
 import { Payout, StaffPayout } from '@/types/models/payout.types';
@@ -300,6 +301,13 @@ export const apiQuerySlice = createApi({
       /** Who holds a review, its checklist and the reasons to send it back. */
       getReleaseReview: builder.query<{ data: ReleaseReview }, string>({
         query: (id) => ({ url: `/releases/${id}/review`, method: "GET" }),
+      }),
+
+      getReleaseChanges: builder.query<
+        { data: { release: { id: string; title: string }; changes: ReleaseChange[] } },
+        string
+      >({
+        query: (id) => ({ url: `/releases/${id}/revision`, method: "GET" }),
       }),
 
       getReleaseHistory: builder.query<{ data: ReleaseHistoryStep[] }, string>({
@@ -679,6 +687,7 @@ export const {
   useFetchAccountDeletionQuery,
   useFetchMfaQuery,
   useGetReleaseReviewQuery,
+  useGetReleaseChangesQuery,
   useGetReleaseHistoryQuery,
   useGetReleaseReadinessQuery,
   useFetchVerificationQueueQuery,

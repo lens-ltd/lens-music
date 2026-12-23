@@ -39,7 +39,8 @@ const ReleaseSubmittedPage = () => {
   }
 
   const artist = release?.mainArtists?.map((item) => item.name).join(', ');
-  const steps = ['review', 'delivery', 'live'] as const;
+  const isChange = Boolean(release?.revisionOfId);
+  const steps = (['review', 'delivery', 'live'] as const).filter((step) => !isChange || step !== 'live');
 
   return (
     <UserLayout
@@ -94,14 +95,20 @@ const ReleaseSubmittedPage = () => {
                         <p className="type-body text-(--ink)">
                           {t(`wizard.submitted.${step}.title`)}
                         </p>
-                        <p className="type-meta">{t(`wizard.submitted.${step}.body`)}</p>
+                        <p className="type-meta">
+                          {t(
+                            isChange && step === 'delivery'
+                              ? 'releaseChange.submitted.delivery'
+                              : `wizard.submitted.${step}.body`,
+                          )}
+                        </p>
                       </div>
                     </li>
                   ))}
                 </ol>
               </SectionCard>
 
-              <PreviewStoresSection releaseId={release.id} showDeliveryStatus />
+              {!isChange && <PreviewStoresSection releaseId={release.id} showDeliveryStatus />}
 
               <ActionRow>
                 <button

@@ -65,6 +65,8 @@ export interface TrackContributor extends AbstractEntity {
 
 export interface Track extends AbstractEntity {
   releaseId: string;
+  /** Set on a song in a draft of changes to a release that stores have. */
+  revisionOfId?: string | null;
   title: string;
   titleVersion?: string;
   isrc?: string;

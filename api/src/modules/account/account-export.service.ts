@@ -29,7 +29,7 @@ const LISTS: Record<string, string> = {
       r."digital_release_date"::text AS "digitalReleaseDate", r."description", r."cover_art_url" AS "coverArtUrl", r."created_at" AS "createdAt",
       COALESCE((SELECT json_agg(json_build_object('contributorId', c."contributor_id", 'role', c."role") ORDER BY c."sequence_number")
         FROM "release_contributors" c WHERE c."release_id" = r."id"), '[]') AS "credits"
-    FROM "releases" r WHERE r."workspace_id" IN (${OWNED}) AND r."deleted_at" IS NULL ORDER BY r."created_at"`,
+    FROM "releases" r WHERE r."workspace_id" IN (${OWNED}) AND r."deleted_at" IS NULL AND r."revision_of_id" IS NULL ORDER BY r."created_at"`,
   tracks: `SELECT t."id", t."release_id" AS "releaseId", t."title", t."title_version" AS "titleVersion", t."isrc", t."iswc", t."disc_number" AS "discNumber",
       t."track_number" AS "trackNumber", t."duration_ms" AS "durationMs", t."primary_language" AS "primaryLanguage", t."created_at" AS "createdAt",
       COALESCE((SELECT json_agg(json_build_object('contributorId', c."contributor_id", 'role', c."role") ORDER BY c."sequence_number")
@@ -37,7 +37,7 @@ const LISTS: Record<string, string> = {
       COALESCE((SELECT json_agg(json_build_object('language', l."language", 'lines', l."content"))
         FROM "lyrics" l WHERE l."track_id" = t."id"), '[]') AS "lyrics"
     FROM "tracks" t JOIN "releases" r ON r."id" = t."release_id"
-    WHERE r."workspace_id" IN (${OWNED}) AND r."deleted_at" IS NULL AND t."deleted_at" IS NULL
+    WHERE r."workspace_id" IN (${OWNED}) AND r."deleted_at" IS NULL AND r."revision_of_id" IS NULL AND t."deleted_at" IS NULL
     ORDER BY t."release_id", t."disc_number", t."track_number"`,
   balances: `SELECT a."workspace_id" AS "workspaceId", e."currency", sum(e."amount_minor")::text AS "amountMinor"
     FROM "ledger_entries" e JOIN "ledger_accounts" a ON a."id" = e."account_id" WHERE a."workspace_id" IN (${OWNED})

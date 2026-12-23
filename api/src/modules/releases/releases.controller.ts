@@ -1,3 +1,4 @@
+import { ReleaseRevisionService } from './release-revision.service';
 import { ApproveReleaseDto } from './dto/approve-release.dto';
 import { ReleaseReviewService } from './release-review.service';
 import {
@@ -53,6 +54,7 @@ export class ReleasesController {
     private readonly releaseQueryService: ReleaseQueryService,
     private readonly catalogAccess: CatalogAccessService,
     private readonly releaseReviewService: ReleaseReviewService,
+    private readonly revisions: ReleaseRevisionService,
   ) {}
   @Post()
   @Permissions(PERMISSIONS.CREATE_RELEASE)
@@ -178,6 +180,29 @@ export class ReleasesController {
       page: query.page,
     });
     return { message: "Review queue fetched successfully", data: releases };
+  }
+  /** Opens a draft of changes to a release that stores have, or returns the open one (LIFE-5). */
+  @Post(":id/revision")
+  @HttpCode(HttpStatus.OK)
+  @Permissions(PERMISSIONS.UPDATE_RELEASE)
+  @Audited('release')
+  async startRevision(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.catalogAccess.assertCanWriteRelease(id, user, { allowLocked: true });
+    const { id: revisionId, status } = await this.revisions.start(id, user);
+    return { message: "You can change this release now", data: { id: revisionId, status } };
+  }
+  /** What a change would do to the release it is about. */
+  @Get(":id/revision")
+  @Permissions(PERMISSIONS.READ_RELEASE)
+  async getRevision(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.catalogAccess.assertCanReadRelease(id, user);
+    return { message: "Changes fetched successfully", data: await this.revisions.changes(id) };
   }
   /** Who holds the review, the checklist and the reasons to send a release back. */
   @Get(":id/review")

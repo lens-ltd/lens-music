@@ -35,6 +35,7 @@ import ReviewAudioSection from "./ReviewAudioSection";
 import ReviewChecklistSection from "./ReviewChecklistSection";
 import ReviewChecksSection from "./ReviewChecksSection";
 import ReviewCover from "./ReviewCover";
+import ReleaseChangesSection from "../ReleaseChangesSection";
 import ReleaseHistorySection from "../ReleaseHistorySection";
 import { useGetReleaseReviewQuery } from "@/state/api/apiQuerySlice";
 import {
@@ -193,7 +194,7 @@ const ReleaseReviewDetailPage = () => {
                       {release.title}
                     </h1>
                     <p className="mt-0.5 type-body text-(--muted)">
-                      {t('pages.review.detailIntro')}
+                      {t(release.revisionOfId ? 'releaseChange.queue' : 'pages.review.detailIntro')}
                     </p>
                   </div>
                 </header>
@@ -254,6 +255,8 @@ const ReleaseReviewDetailPage = () => {
                     </p>
                   </aside>
                 )}
+
+                {release.revisionOfId && <ReleaseChangesSection changeId={release.id} />}
 
                 {canReview && (
                   <>

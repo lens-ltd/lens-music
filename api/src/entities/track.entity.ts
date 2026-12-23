@@ -30,11 +30,20 @@ export enum TrackStatus {
   unique: true,
   where: '"deleted_at" IS NULL',
 })
-@Index("UQ_tracks_isrc", ["isrc"], { unique: true, where: '"deleted_at" IS NULL' })
+@Index("UQ_tracks_isrc", ["isrc"], { unique: true, where: '"deleted_at" IS NULL AND "revision_of_id" IS NULL' })
 export class Track extends AbstractEntity {
   // RELEASE ID
   @Column({ name: "release_id", nullable: false, type: "uuid" })
   releaseId!: UUID;
+
+  // REVISION OF: the song that this copy, in a draft of changes, is about (LIFE-5)
+  @Index("IDX_tracks_revision_of")
+  @Column({ name: "revision_of_id", type: "uuid", nullable: true })
+  revisionOfId?: UUID | null;
+
+  @ManyToOne(() => Track, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "revision_of_id", foreignKeyConstraintName: "FK_tracks_revision_of" })
+  revisionOf?: Track | null;
 
   // TITLE
   @Column({ name: "title", type: "varchar", length: 500, nullable: false })
