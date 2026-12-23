@@ -50,6 +50,8 @@ export class PartnersService {
       kind: partner.kind,
       ernVersion: partner.ernVersion ?? null,
       recipientDpid: partner.recipientDpid ?? null,
+      // The name of a variable, never its value.
+      secretRef: partner.secretRef ?? null,
       isSandbox: partner.isSandbox,
       isActive: partner.isActive,
       // Whether Lens can deliver to this kind of partner today.
@@ -104,6 +106,7 @@ export class PartnersService {
         kind: dto.kind,
         ernVersion: '4.3',
         recipientDpid: dto.recipientDpid || undefined,
+        secretRef: dto.secretRef || undefined,
         config: {},
         // A new partner is a sandbox until someone says it is live.
         isSandbox: true,
@@ -120,6 +123,7 @@ export class PartnersService {
     if (dto.recipientDpid !== undefined) {
       partner.recipientDpid = dto.recipientDpid || (null as never);
     }
+    if (dto.secretRef !== undefined) partner.secretRef = dto.secretRef || (null as never);
     if (dto.isSandbox !== undefined) {
       if (!dto.isSandbox && !partner.recipientDpid) {
         throw new ConflictException(

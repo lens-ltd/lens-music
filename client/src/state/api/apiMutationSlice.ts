@@ -25,6 +25,7 @@ import type { ReleaseTerritoryDetailPayload } from "@/types/models/releaseTerrit
 import type { UpdateStorePayload } from "@/types/models/store.types";
 import type {
   RecordDeliveryStatusPayload,
+  CreatePartnerPayload,
   UpdatePartnerPayload,
 } from "@/types/models/delivery.types";
 import type {
@@ -1034,6 +1035,10 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
+      createDeliveryPartner: builder.mutation({
+        query: (body: CreatePartnerPayload) => ({ url: '/delivery-partners', method: 'POST', body }),
+      }),
+
       updateDeliveryPartner: builder.mutation({
         query: ({ id, body }: { id: string; body: UpdatePartnerPayload }) => ({
           url: `/delivery-partners/${id}`,
@@ -1191,6 +1196,7 @@ export const {
   useRequestTakedownMutation,
   useApproveTakedownMutation,
   useDeclineTakedownMutation,
+  useCreateDeliveryPartnerMutation,
   useUpdateDeliveryPartnerMutation,
   useSetStoreRouteMutation,
   useDeleteReleaseStoreMutation,

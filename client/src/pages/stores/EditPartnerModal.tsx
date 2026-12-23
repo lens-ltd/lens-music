@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/i18n';
 import { useUpdateDeliveryPartnerMutation } from '@/state/api/apiMutationSlice';
 import { DeliveryPartner } from '@/types/models/delivery.types';
 import { apiErrorMessage } from '@/utils/api-error';
+import SecretRefField from './SecretRefField';
 
 interface EditPartnerModalProps {
   partner: DeliveryPartner | null;
@@ -22,6 +23,7 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
   const [updatePartner, { isLoading }] = useUpdateDeliveryPartnerMutation();
   const [name, setName] = useState('');
   const [recipientDpid, setRecipientDpid] = useState('');
+  const [secretRef, setSecretRef] = useState('');
   const [isSandbox, setIsSandbox] = useState(true);
   const [isActive, setIsActive] = useState(true);
 
@@ -29,6 +31,7 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
     if (partner) {
       setName(partner.name);
       setRecipientDpid(partner.recipientDpid ?? '');
+      setSecretRef(partner.secretRef ?? '');
       setIsSandbox(partner.isSandbox);
       setIsActive(partner.isActive);
     }
@@ -39,7 +42,13 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
     try {
       await updatePartner({
         id: partner.id,
-        body: { name: name.trim(), recipientDpid: recipientDpid.trim(), isSandbox, isActive },
+        body: {
+          name: name.trim(),
+          recipientDpid: recipientDpid.trim(),
+          secretRef: secretRef.trim(),
+          isSandbox,
+          isActive,
+        },
       }).unwrap();
       toast.success(t('partners.edit.done'));
       onDone();
@@ -74,6 +83,7 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
           placeholder="PADPIDA…"
           onChange={(event) => setRecipientDpid(event.target.value)}
         />
+        {partner?.kind !== 'MANUAL' && <SecretRefField value={secretRef} onChange={setSecretRef} />}
         <label className="flex items-start justify-between gap-4">
           <span className="min-w-0">
             <span className="block type-body text-(--ink)">{t('partners.edit.sandbox')}</span>

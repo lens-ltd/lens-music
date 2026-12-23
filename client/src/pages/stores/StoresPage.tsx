@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import Button from '@/components/inputs/Button';
 import PageHeader from '@/components/layout/PageHeader';
 import SectionCard from '@/components/layout/SectionCard';
 import Table from '@/components/table/Table';
@@ -13,6 +14,7 @@ import {
   useFetchStoreRoutesQuery,
 } from '@/state/api/apiQuerySlice';
 import { DeliveryPartner } from '@/types/models/delivery.types';
+import CreatePartnerModal from './CreatePartnerModal';
 import EditPartnerModal from './EditPartnerModal';
 
 /**
@@ -25,6 +27,8 @@ const StoresPage = () => {
   const canRead = can(PERMISSIONS.READ_DELIVERY);
   const canManage = can(PERMISSIONS.MANAGE_PARTNERS);
   const [editing, setEditing] = useState<DeliveryPartner | null>(null);
+
+  const [isCreating, setIsCreating] = useState(false);
 
   const options = { skip: !canRead, refetchOnMountOrArgChange: true } as const;
   const routes = useFetchStoreRoutesQuery(undefined, options);
@@ -64,6 +68,11 @@ const StoresPage = () => {
           variant="open"
           title={t('pages.stores.partners')}
           description={t('pages.stores.partners.description')}
+          action={
+            canManage ? (
+              <Button onClick={() => setIsCreating(true)}>{t('partners.create')}</Button>
+            ) : undefined
+          }
         >
           <Table
             data={partnerRows}
@@ -78,6 +87,11 @@ const StoresPage = () => {
           />
         </SectionCard>
       </div>
+      <CreatePartnerModal
+        isOpen={isCreating}
+        onClose={() => setIsCreating(false)}
+        onDone={() => void partners.refetch()}
+      />
       <EditPartnerModal
         partner={editing}
         onClose={() => setEditing(null)}

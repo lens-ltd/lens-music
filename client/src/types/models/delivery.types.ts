@@ -173,6 +173,8 @@ export interface DeliveryPartner {
   kind: DeliveryPartnerKind;
   ernVersion: string | null;
   recipientDpid: string | null;
+  /** The name of the environment variable that holds the credential. */
+  secretRef: string | null;
   isSandbox: boolean;
   isActive: boolean;
   /** Whether Lens can deliver to this kind of partner today. */
@@ -196,9 +198,18 @@ export interface StoreRouteLine {
   } | null;
 }
 
+export interface CreatePartnerPayload {
+  slug: string;
+  name: string;
+  kind: DeliveryPartnerKind;
+  recipientDpid?: string;
+  secretRef?: string;
+}
+
 export interface UpdatePartnerPayload {
   name?: string;
   recipientDpid?: string;
+  secretRef?: string;
   isSandbox?: boolean;
   isActive?: boolean;
 }

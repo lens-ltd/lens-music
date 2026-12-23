@@ -888,6 +888,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | ACCT-2 | Settings page: profile, security, email choices (UI-19); profile picture upload left out | 1 | done |
 | CAT-1 | Lyrics list with state, search and next step | 1 | done |
 | CAT-1 | x | 1 | done |
+| DLV-11b | Add a delivery partner from the interface; credentials by setting name only | 1 | done |
 
 ---
 

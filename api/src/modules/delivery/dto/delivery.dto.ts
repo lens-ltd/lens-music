@@ -63,6 +63,14 @@ export class RequestTakedownDto {
   reason!: string;
 }
 
+/**
+ * Only names that start with PARTNER_, so a partner can never be pointed at
+ * another secret of the API. The value itself is never sent, stored or shown.
+ */
+const SECRET_REF_PATTERN = /^(PARTNER_[A-Z0-9]+(_[A-Z0-9]+)*)?$/;
+const SECRET_REF_MESSAGE =
+  'secretRef must be the name of an environment variable that starts with PARTNER_';
+
 export class UpdatePartnerDto {
   @IsOptional()
   @IsString()
@@ -77,6 +85,12 @@ export class UpdatePartnerDto {
   })
   @MaxLength(50)
   recipientDpid?: string;
+
+  /** The NAME of the environment variable that holds the credential; empty clears it. */
+  @IsOptional()
+  @Matches(SECRET_REF_PATTERN, { message: SECRET_REF_MESSAGE })
+  @MaxLength(100)
+  secretRef?: string;
 
   @IsOptional()
   @IsBoolean()
@@ -108,6 +122,12 @@ export class CreatePartnerDto {
   })
   @MaxLength(50)
   recipientDpid?: string;
+
+  /** The NAME of the environment variable that holds the credential; empty clears it. */
+  @IsOptional()
+  @Matches(SECRET_REF_PATTERN, { message: SECRET_REF_MESSAGE })
+  @MaxLength(100)
+  secretRef?: string;
 }
 
 /** Which partner carries a store. */
