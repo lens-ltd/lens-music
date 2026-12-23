@@ -49,9 +49,9 @@ const RoleForm = ({
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex w-full max-w-[720px] flex-col gap-8">
+    <form onSubmit={onSubmit} className="flex w-full flex-col gap-8">
       <SectionCard variant="open" title={t('pages.roles.section.details')}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-4">
           <Input
             label={t('pages.roles.field.name')}
             placeholder={t('pages.roles.field.namePlaceholder')}
@@ -60,7 +60,7 @@ const RoleForm = ({
             readOnly={isSystem}
             required
           />
-          <div className="sm:col-span-2">
+          <div>
             <TextArea
               label={t('pages.roles.field.description')}
               rows={4}

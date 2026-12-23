@@ -170,7 +170,7 @@ const CreateLyrics = () => {
       />
 
       <form
-        className="flex w-full max-w-[720px] flex-col gap-8"
+        className="flex w-full flex-col gap-8"
         onSubmit={handleSubmit(onSubmit)}
       >
         <SectionCard variant="open" title={t("pages.lyrics.create.details")}>

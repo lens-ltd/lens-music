@@ -848,6 +848,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | RBAC-9 | Workspaces, teams and the label roster (ACCT-1, ACCT-5) | 7 | done (#25) |
 | VER-1 to VER-4, VER-6 | Verification requests with evidence, approval gate, email verification (SEC-11, email part) | 7 | done (#23); evidence is links and a note, no documents yet. VER-5 was done in phase 2 (#20) |
 | VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | done (#24) |
+| UI-24 | Forms and editor columns fill the page (decision of 2026-12-23, replaces the 720px cap) | 1 | done |
 
 ---
 

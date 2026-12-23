@@ -445,7 +445,7 @@ const ManageReleaseTrack = () => {
         meta={track?.status ? <StatusBadge status={track.status} /> : undefined}
       />
 
-      <div className="flex w-full max-w-[720px] flex-col gap-8">
+      <div className="flex w-full flex-col gap-8">
         <TrackDetailsForm
           control={control}
           saveState={detailState}

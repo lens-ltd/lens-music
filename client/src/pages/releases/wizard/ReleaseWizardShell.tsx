@@ -85,7 +85,7 @@ const ReleaseWizardShell = ({
       <ReleaseOverviewLine />
       <div className="flex min-h-[calc(100vh-var(--topbar))]">
         <div className="min-w-0 flex-1 bg-(--surface-sunken) px-4 py-6 sm:px-6">
-          <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6">
             <h1 className="sr-only">{t(`wizard.steps.${step}`)}</h1>
             {step === 'music' && <MusicStep />}
             {step === 'details' && <DetailsStep />}

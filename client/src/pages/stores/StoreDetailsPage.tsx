@@ -94,7 +94,7 @@ const StoreDetailsPage = () => {
         meta={<StatusBadge status={store.isActive ? 'ACTIVE' : 'INACTIVE'} />}
       />
 
-      <div className="flex w-full max-w-[720px] flex-col gap-8">
+      <div className="flex w-full flex-col gap-8">
         <SectionCard variant="open" title={t('pages.stores.details.overview')}>
           <KeyValueList>
             <KeyValuePair keyText="name" label={t('table.name')} valueText={store.name} />
@@ -128,7 +128,7 @@ const StoreDetailsPage = () => {
               void save();
             }}
           >
-            <div className="max-w-sm">
+            <div className="w-full">
               <Combobox
                 label={t('delivery.partner')}
                 required
@@ -141,7 +141,7 @@ const StoreDetailsPage = () => {
               />
             </div>
             {canManage && (
-              <div className="flex justify-start pt-2">
+              <div className="flex justify-end pt-2">
                 <Button
                   submit
                   primary

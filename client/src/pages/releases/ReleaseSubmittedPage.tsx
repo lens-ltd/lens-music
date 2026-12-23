@@ -50,7 +50,7 @@ const ReleaseSubmittedPage = () => {
       ]}
     >
       <div className="min-h-[calc(100vh-var(--topbar))] bg-(--surface-sunken) px-4 py-8 sm:px-6">
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4">
           {!release ? (
             <div className="h-48 animate-pulse rounded-md bg-(--surface)" aria-busy="true" />
           ) : (

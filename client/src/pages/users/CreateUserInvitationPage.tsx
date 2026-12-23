@@ -32,7 +32,7 @@ const CreateUserInvitationPage = () => {
         title={t('pages.invitations.new.title')}
         description={t('pages.invitations.new.description')}
       />
-      <div className="flex w-full max-w-[720px] flex-col gap-8">
+      <div className="flex w-full flex-col gap-8">
         <SectionCard variant="open" title={t('pages.invitations.new.single')}>
           <form
             noValidate
@@ -42,16 +42,14 @@ const CreateUserInvitationPage = () => {
               void submitSingleInvite();
             }}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label={t('pages.invitations.new.email')}
-                type="email"
-                required
-                placeholder={t('pages.invitations.new.emailPlaceholder')}
-                value={singleEmail}
-                onChange={(e) => setSingleEmail(e.target.value)}
-              />
-            </div>
+            <Input
+              label={t('pages.invitations.new.email')}
+              type="email"
+              required
+              placeholder={t('pages.invitations.new.emailPlaceholder')}
+              value={singleEmail}
+              onChange={(e) => setSingleEmail(e.target.value)}
+            />
             <div className="flex justify-end gap-2">
               <Button route="/users/invitations">
                 {t('pages.invitations.cancel')}

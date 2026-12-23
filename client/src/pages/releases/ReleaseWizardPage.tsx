@@ -61,7 +61,7 @@ const ReleaseWizardPage = () => {
         ]}
       >
         <div className="min-h-[calc(100vh-var(--topbar))] bg-(--surface-sunken) px-4 py-6 sm:px-6">
-          <div className="mx-auto w-full max-w-[720px]">
+          <div className="mx-auto w-full max-w-[1280px]">
             {isError && !isFetching ? (
               <WizardQueryError
                 title={t('wizard.loadFailed')}
