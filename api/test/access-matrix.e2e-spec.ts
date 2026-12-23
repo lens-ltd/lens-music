@@ -58,7 +58,7 @@ type World = Record<
   | 'release' | 'otherRelease' | 'track' | 'audio' | 'lyrics' | 'contributor' | 'otherContributor' | 'membership'
   | 'manager' | 'managedContributor' | 'verification' | 'verificationFile' | 'label' | 'deal' | 'territoryDetail' | 'relatedRelease'
   | 'releaseContributor' | 'trackContributor' | 'rightsController' | 'releaseStore' | 'releaseLabel' | 'flow'
-  | 'delivery' | 'partner' | 'report' | 'posting' | 'store' | 'genre' | 'step',
+  | 'delivery' | 'partner' | 'report' | 'posting' | 'splitShare' | 'store' | 'genre' | 'step',
   string
 >;
 type Key = keyof World;
@@ -221,6 +221,13 @@ const ROWS: Row[] = [
   row('POST releases/:releaseId/takedown-request/approve', ['release'], 'STAFF', { spends: true, butAnswers: [409, 'no takedown was asked for'] }),
   row('POST releases/:releaseId/takedown-request/decline', ['release'], 'STAFF', { spends: true, butAnswers: [409, 'no takedown was asked for'] }),
   row('PATCH delivery-partners/:id', ['partner'], 'STAFF', { body: () => ({ name: 'Manual' }) }),
+  row('GET tracks/:trackId/splits', ['track'], 'WORKSPACE_OWNER'),
+  row('POST tracks/:trackId/splits', ['track'], 'WORKSPACE_OWNER', {
+    spends: true,
+    body: () => ({ effectiveFrom: '2027-01-01', ownerBasisPoints: 5000, shares: [{ email: 'matrix-payee@example.com', basisPoints: 5000 }] }),
+  }),
+  row('DELETE tracks/:trackId/splits/waiting', ['track'], 'WORKSPACE_OWNER', { spends: true }),
+  row('POST splits/:shareId/answer', ['splitShare'], 'SELF', { spends: true, body: () => ({ accept: true }) }),
   row('GET workspaces/:id/earnings', ['workspace'], 'WORKSPACE_OWNER'),
   row('GET workspaces/:id/earnings/history', ['workspace'], 'WORKSPACE_OWNER'),
   row('GET reports/:id', ['report'], 'STAFF'),
@@ -418,8 +425,14 @@ describe('Access matrix (e2e)', () => {
       [partner, String(n).padStart(64, '0')],
     );
 
+    const sheet = await one(`INSERT INTO "split_sheets" ("track_id", "effective_from") VALUES ($1, '2027-01-01') RETURNING "id"`, [track.id]);
+
     return {
       report,
+      splitShare: await one(
+        `INSERT INTO "split_shares" ("sheet_id", "email", "basis_points") SELECT $1, "email", 10000 FROM "user" WHERE "id" = $2 RETURNING "id"`,
+        [sheet, who.id],
+      ),
       posting: await one(`INSERT INTO "ledger_transactions" ("kind", "report_file_id") VALUES ('SALES', $1) RETURNING "id"`, [report]),
       workspace, member, user: who.id, store: spareStore.id, partner, step,
       release: release.id, otherRelease: otherRelease.id, track: track.id,
@@ -535,6 +548,7 @@ describe('Access matrix (e2e)', () => {
   afterAll(async () => {
     // Other files share this database, and some of them count what is in it.
     if (workspaces) {
+      await sql(`DELETE FROM "split_sheets"`);
       await sql(`DELETE FROM "releases" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
       await sql(`DELETE FROM "contributors" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
       await sql(`DELETE FROM "user_invitations" WHERE "email" LIKE 'matrix-%'`);

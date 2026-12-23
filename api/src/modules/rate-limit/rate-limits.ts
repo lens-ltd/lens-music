@@ -18,6 +18,8 @@ export const RATE_LIMITS = {
   emailLink: { limit: 5, windowMs: HOUR, by: 'ip' },
   emailLinkPerAddress: { limit: 3, windowMs: HOUR, by: 'email' },
   tokenCheck: { limit: 20, windowMs: MINUTE, by: 'ip' },
+  /** Each one sends emails to addresses the caller typed. */
+  splitRequest: { limit: 20, windowMs: HOUR, by: 'user' },
   upload: { limit: 60, windowMs: HOUR, by: 'user' },
 } as const satisfies Record<string, { limit: number; windowMs: number; by: 'ip' | 'user' | 'email' }>;
 

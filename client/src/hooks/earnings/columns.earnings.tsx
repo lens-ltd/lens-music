@@ -42,7 +42,9 @@ export const useEarningsColumns = () => {
         header: t('earnings.release'),
         accessorKey: 'releaseTitle',
         cell: ({ row: { original: entry } }) =>
-          entry.releaseId ? (
+          entry.releaseId && !entry.isOwn ? (
+            <span className="block max-w-72 truncate">{entry.releaseTitle || t('earnings.untitled')}</span>
+          ) : entry.releaseId ? (
             <Link
               to={`/releases/${entry.releaseId}`}
               className="block max-w-72 truncate text-(--ink) underline-offset-4 hover:underline"

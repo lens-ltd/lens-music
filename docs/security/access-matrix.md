@@ -109,6 +109,10 @@ Written by `api/test/access-matrix.e2e-spec.ts`, which tries every cell. Do not 
 | `POST releases/:releaseId/takedown-request/approve` | – | – | – | – | yes |
 | `POST releases/:releaseId/takedown-request/decline` | – | – | – | – | yes |
 | `PATCH delivery-partners/:id` | – | – | – | – | yes |
+| `GET tracks/:trackId/splits` | yes | – | – | – | – |
+| `POST tracks/:trackId/splits` | yes | – | – | – | – |
+| `DELETE tracks/:trackId/splits/waiting` | yes | – | – | – | – |
+| `POST splits/:shareId/answer` | yes | – | – | – | – |
 | `GET workspaces/:id/earnings` | yes | – | – | – | – |
 | `GET workspaces/:id/earnings/history` | yes | – | – | – | – |
 | `GET reports/:id` | – | – | – | – | yes |

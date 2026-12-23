@@ -4,6 +4,7 @@ import { hasAnyPermission } from '@/hooks/auth/useCan';
 import {
   LuBriefcase,
   LuBuilding2,
+  LuChartPie,
   LuClipboardCheck,
   LuDisc3,
   LuHouse,
@@ -90,6 +91,7 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
         requiredAnyPermissions: [PERMISSIONS.READ_EARNINGS],
         ownerOnly: true,
       },
+      { labelKey: 'nav.splits', path: '/splits', icon: LuChartPie },
       { labelKey: 'nav.workspace', path: '/workspace', icon: LuSettings },
     ],
   },
