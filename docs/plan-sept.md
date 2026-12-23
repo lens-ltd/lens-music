@@ -875,6 +875,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | VER-1 | Documents with a verification request: private, checked by content, every opening recorded, deleted after 90 days | 1 | done |
 | OPS-9 | Build tools are development packages; scripts can run from the build | 1 | done |
 | SEC-23a | NestJS 11 and Express 5 | 1 | done |
+| SEC-23b | bcrypt 6 | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
