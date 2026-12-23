@@ -28,6 +28,7 @@ import { AssignContributorManagerDto } from "./dto/assign-contributor-manager.dt
 import { Audited } from "../audit/audited.decorator";
 import { UUID } from "../../types/common.types";
 import { ContributorVerificationStatus } from "../../constants/contributor.constants";
+import { ListContributorsQueryDto } from "./dto/list-contributors-query.dto";
 
 @Controller("contributors")
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -49,15 +50,9 @@ export class ContributorsController {
   @Permissions(PERMISSIONS.READ_CONTRIBUTOR)
   async findAll(
     @CurrentUser() user: AuthUser,
-    @Query("size") size = "10",
-    @Query("page") page = "0",
-    @Query("type") type?: string,
-    @Query("searchKey") searchKey?: string,
-    @Query("searchName") searchName?: string,
-    @Query("verificationStatus") verificationStatus?: string,
-    @Query("includeShared") includeShared?: string,
+    @Query() query: ListContributorsQueryDto,
   ) {
-    const verificationStatuses = (verificationStatus ?? "")
+    const verificationStatuses = (query.verificationStatus ?? "")
       .split(",")
       .map((value) => value.trim())
       .filter((value): value is ContributorVerificationStatus =>
@@ -66,12 +61,12 @@ export class ContributorsController {
         ),
       );
     const data = await this.contributorService.findAll({
-      size: Number(size),
-      page: Number(page),
-      type,
+      size: query.size,
+      page: query.page,
+      type: query.type,
       verificationStatuses,
-      searchKey: searchKey || searchName,
-      includeShared: includeShared === "true",
+      searchKey: query.searchKey || query.searchName,
+      includeShared: query.includeShared === "true",
       user,
     });
     return { message: "Contributors fetched successfully", data };

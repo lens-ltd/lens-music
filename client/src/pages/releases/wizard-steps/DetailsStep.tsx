@@ -255,7 +255,8 @@ const DetailsStep = () => {
   const [applying, setApplying] = useState(false);
 
   useEffect(() => {
-    void fetchContributors({ size: 200, page: 0 })
+    // The first ones to offer; the picker searches the server for the rest.
+    void fetchContributors({ size: 100, page: 0 })
       .unwrap()
       .then((response) =>
         setPeople(

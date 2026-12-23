@@ -1,18 +1,5 @@
-import { Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsEnum,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-  Max,
-  MaxLength,
-  Min,
-  MinLength,
-} from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { HttpUrl } from '../../../common/validation/fields';
 import {
   DeliveryPartnerKind,
@@ -21,7 +8,7 @@ import {
   InboundStatus,
 } from '../../../constants/delivery.constants';
 
-export class ListDeliveriesQueryDto {
+export class ListDeliveriesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(DeliveryStatus)
   status?: DeliveryStatus;
@@ -37,20 +24,6 @@ export class ListDeliveriesQueryDto {
   @IsOptional()
   @IsUUID()
   releaseId?: string;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(100_000)
-  page?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  size?: number;
 }
 
 const INBOUND_STATUSES: InboundStatus[] = [

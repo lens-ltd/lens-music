@@ -12,11 +12,9 @@ import {
   getContributorFormDefaults,
 } from "./contributorForm";
 import ContributorFormFields from "./ContributorFormFields";
-import { getContributorName } from "./contributorForm";
 import PageHeader from "@/components/layout/PageHeader";
 import { useI18n } from "@/i18n/i18n";
-import { Contributor } from "@/types/models/contributor.types";
-import { useLazyFetchContributorsQuery } from "@/state/api/apiQuerySlice";
+import { useGroupOptions } from "@/hooks/contributors/groupOptions.hooks";
 
 const CreateContributorPage = () => {
   const { t } = useI18n();
@@ -39,24 +37,12 @@ const CreateContributorPage = () => {
   // BELONGS TO GROUP CHECKBOX
   const [belongsToGroup, setBelongsToGroup] = useState(false);
 
-  // FETCH CONTRIBUTORS FOR PARENT SELECTION
-  const [fetchContributors, { data: contributorsData }] =
-    useLazyFetchContributorsQuery();
+  // GROUPS TO CHOOSE FROM
+  const groups = useGroupOptions(belongsToGroup);
 
   useEffect(() => {
-    if (belongsToGroup) {
-      fetchContributors({ page: 0, size: 100 });
-    } else {
-      setValue("parentContributorId", undefined);
-    }
-  }, [belongsToGroup, fetchContributors, setValue]);
-
-  const parentContributorOptions = (
-    (contributorsData?.data?.rows as Contributor[]) || []
-  ).map((c) => ({
-    label: getContributorName(c),
-    value: c.id,
-  }));
+    if (!belongsToGroup) setValue("parentContributorId", undefined);
+  }, [belongsToGroup, setValue]);
 
   // CREATE CONTRIBUTOR
   const [
@@ -135,7 +121,7 @@ const CreateContributorPage = () => {
           errors={errors}
           belongsToGroup={belongsToGroup}
           onBelongsToGroupChange={setBelongsToGroup}
-          parentContributorOptions={parentContributorOptions}
+          groups={groups}
         />
         <ActionRow>
           <Button

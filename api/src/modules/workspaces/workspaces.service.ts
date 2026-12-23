@@ -23,6 +23,9 @@ import {
 export type AddMemberOutcome = 'ADDED' | 'INVITED' | 'WAITING_FOR_EMAIL';
 
 /** Workspaces, who is in them, and a label's roster (ACCT-1, ACCT-5). */
+/** People and artists of one workspace shown at once; far above any real one, but not without end. */
+const MAX_ROWS = 500;
+
 @Injectable()
 export class WorkspacesService {
   constructor(
@@ -115,13 +118,13 @@ export class WorkspacesService {
            COALESCE(w."personal_user_id" = u."id", false) AS "isWorkspacePerson"
          FROM "workspace_members" m
          JOIN "user" u ON u."id" = m."user_id" JOIN "workspaces" w ON w."id" = m."workspace_id"
-         WHERE m."workspace_id" = $1 ORDER BY m."created_at", lower(u."name")`,
+         WHERE m."workspace_id" = $1 ORDER BY m."created_at", lower(u."name") LIMIT ${MAX_ROWS}`,
         [id],
       ),
       canInWorkspace(user, id, 'MANAGE')
         ? this.dataSource.query(
             `SELECT "id", "email", "role", "created_at" AS "invitedAt"
-             FROM "workspace_invitations" WHERE "workspace_id" = $1 ORDER BY "created_at"`,
+             FROM "workspace_invitations" WHERE "workspace_id" = $1 ORDER BY "created_at" LIMIT ${MAX_ROWS}`,
             [id],
           )
         : [],
@@ -268,7 +271,7 @@ export class WorkspacesService {
            OR NOT EXISTS (SELECT 1 FROM "release_contributors" rc WHERE rc."contributor_id" = c."id")
               AND NOT EXISTS (SELECT 1 FROM "track_contributors" tc JOIN "tracks" t ON t."id" = tc."track_id"
                 WHERE tc."contributor_id" = c."id" AND t."deleted_at" IS NULL))
-       ORDER BY lower(COALESCE(c."display_name", c."name"))`,
+       ORDER BY lower(COALESCE(c."display_name", c."name")) LIMIT ${MAX_ROWS}`,
       [id],
     );
   }

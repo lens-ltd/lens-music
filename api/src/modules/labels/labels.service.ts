@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
 import { Label } from '../../entities/label.entity';
-import { getPagination, getPagingData, Pagination } from '../../helpers/pagination.helper';
+import { escapeLike, getPagination, getPagingData, Pagination } from '../../helpers/pagination.helper';
 import { UserService } from '../users/users.service';
 import { CatalogUsageService } from '../catalog-access/catalog-usage.service';
 import { UUID } from '../../types/common.types';
@@ -66,11 +66,12 @@ export class LabelService {
     const { take, skip } = getPagination({ size, page });
     const condition: Record<string, unknown> = workspaceId ? { workspaceId } : {};
     if (searchKey) {
-      condition.name = ILike(`%${searchKey}%`);
+      condition.name = ILike(`%${escapeLike(searchKey)}%`);
     }
     const labels = await this.labelRepository.findAndCount({
       where: condition,
       relations: ['createdBy'],
+      order: { name: 'ASC', createdAt: 'ASC' },
       take,
       skip,
     });

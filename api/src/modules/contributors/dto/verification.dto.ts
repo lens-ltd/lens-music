@@ -1,15 +1,5 @@
-import { Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { HttpUrl } from '../../../common/validation/fields';
 import { VerificationRequestStatus } from '../../../constants/contributor.constants';
 
@@ -48,8 +38,6 @@ export class DecideVerificationDto {
   note?: string;
 }
 
-export class VerificationQueueQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100_000) page?: number;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) size?: number;
+export class VerificationQueueQueryDto extends PaginationQueryDto {
   @IsOptional() @IsIn(Object.values(VerificationRequestStatus)) status?: VerificationRequestStatus;
 }

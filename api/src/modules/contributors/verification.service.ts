@@ -158,7 +158,7 @@ export class VerificationService {
     }
     return this.dataSource.query(
       `SELECT ${REQUEST_COLUMNS} FROM "contributor_verification_requests" r ${REQUEST_JOINS}
-       WHERE r."contributor_id" = $1 ORDER BY r."created_at" DESC`,
+       WHERE r."contributor_id" = $1 ORDER BY r."created_at" DESC LIMIT 100`,
       [contributorId],
     );
   }
@@ -216,7 +216,7 @@ export class VerificationService {
       ),
       this.dataSource.query(
         `SELECT ${REQUEST_COLUMNS} FROM "contributor_verification_requests" r ${REQUEST_JOINS}
-         WHERE r."contributor_id" = $1 AND r."id" <> $2 ORDER BY r."created_at" DESC`,
+         WHERE r."contributor_id" = $1 AND r."id" <> $2 ORDER BY r."created_at" DESC LIMIT 100`,
         [request.contributorId, id],
       ),
       request.requestedBy

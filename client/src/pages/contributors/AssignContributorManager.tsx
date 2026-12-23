@@ -6,7 +6,9 @@ import {
   useAssignContributorManager,
   useFetchContributorManagers,
 } from "@/hooks/contributors/contributor.hooks";
-import { useFetchUsers } from "@/hooks/users/users.hooks";
+import { OPTIONS_PAGE, useServerOptions } from "@/hooks/common/serverOptions.hooks";
+import { useLazyFetchUsersQuery } from "@/state/api/apiQuerySlice";
+import type { User } from "@/types/models/user.types";
 import {
   setAssignManagerModal,
 } from "@/state/features/contributorSlice";
@@ -22,10 +24,9 @@ const AssignContributorManager = () => {
   const { assignManagerModal, contributor, managersList } = useAppSelector(
     (state) => state.contributor,
   );
-  const { usersList } = useAppSelector((state) => state.user);
   const [selectedUserId, setSelectedUserId] = useState<string>("");
 
-  const { fetchUsers, isFetching: usersLoading } = useFetchUsers();
+  const [fetchUsers] = useLazyFetchUsersQuery();
   const { fetchManagers } = useFetchContributorManagers();
   const { assignManager, isLoading, data, isSuccess, isError, error, reset } =
     useAssignContributorManager();
@@ -34,12 +35,6 @@ const AssignContributorManager = () => {
     dispatch(setAssignManagerModal(false));
     setSelectedUserId("");
   }, [dispatch]);
-
-  useEffect(() => {
-    if (assignManagerModal) {
-      fetchUsers({ page: 0, size: 100 });
-    }
-  }, [assignManagerModal, fetchUsers]);
 
   useEffect(() => {
     if (isSuccess) {
@@ -63,22 +58,23 @@ const AssignContributorManager = () => {
   }, [isError, error, reset, t]);
 
   const assignedUserIds = useMemo(
-    () => new Set(managersList.map((m) => m.userId)),
+    () => new Set<string>(managersList.map((m) => m.userId)),
     [managersList],
   );
 
-  const userOptions = useMemo(
-    () =>
-      (usersList || [])
-        .filter((user) => user.id && !assignedUserIds.has(user.id))
-        .map((user) => ({
-          value: user.id,
-          label: user.email
-            ? `${user.name || t("common.user")} (${user.email})`
-            : user.name || user.id,
-        })),
-    [usersList, assignedUserIds, t],
+  const searchUsers = useCallback(
+    async (searchKey?: string) => {
+      const response = await fetchUsers({ ...OPTIONS_PAGE, searchKey }).unwrap();
+      return ((response?.data?.rows as User[]) ?? []).map((user) => ({
+        value: user.id as string,
+        label: user.email
+          ? `${user.name || t("common.user")} (${user.email})`
+          : user.name || (user.id as string),
+      }));
+    },
+    [fetchUsers, t],
   );
+  const users = useServerOptions(searchUsers, { isActive: assignManagerModal });
 
   return (
     <Modal
@@ -98,10 +94,12 @@ const AssignContributorManager = () => {
           label={t("common.user")}
           required
           placeholder={t("pages.contributors.assign.userPlaceholder")}
-          options={userOptions}
+          options={users.options.filter((option) => !assignedUserIds.has(option.value))}
+          onSearchChange={users.onSearchChange}
+          triggerLabel={users.labelOf(selectedUserId)}
           value={selectedUserId}
           onChange={setSelectedUserId}
-          isLoading={usersLoading}
+          isLoading={users.isLoading}
         />
         <ActionRow>
           <Button onClick={closeModal} disabled={isLoading}>

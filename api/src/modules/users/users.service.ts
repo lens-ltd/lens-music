@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, EntityManager, ILike, In, IsNull, Not, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import { Label } from '../../entities/label.entity';
 import { Release } from '../../entities/release.entity';
@@ -8,7 +8,7 @@ import { Role } from '../../entities/role.entity';
 import { UserRole } from '../../entities/user-role.entity';
 import { UserStatus } from '../../constants/user.constants';
 import { UUID } from '../../types/common.types';
-import { getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
+import { escapeLike, getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
 import { SessionEndReason } from '../../entities/session.entity';
 import { MfaRecoveryCode } from '../../entities/mfa-recovery-code.entity';
 import { UserMfa } from '../../entities/user-mfa.entity';
@@ -148,12 +148,17 @@ export class UserService {
   async listUsers({
     page,
     size,
+    searchKey,
   }: {
     page: number;
     size: number;
+    searchKey?: string;
   }): Promise<Pagination> {
     const { take, skip } = getPagination({ page, size });
+    const search = searchKey?.trim();
+    const matches = ILike(`%${escapeLike(search ?? '')}%`);
     const [users, count] = await this.userRepository.findAndCount({
+      where: search ? [{ name: matches }, { email: matches }] : {},
       select: [
         'id',
         'name',

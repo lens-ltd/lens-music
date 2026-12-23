@@ -24,6 +24,7 @@ interface Route {
   bodies: Array<{ field?: string; type?: new () => object }>;
   /** Ids in the address, or in a query field of its own, that no pipe checks. */
   uncheckedIds: string[];
+  loneSizes: string[];
 }
 
 type RouteArgs = Record<string, { index: number; data?: string; pipes: unknown[] }>;
@@ -84,6 +85,7 @@ describe('Route guards (e2e)', () => {
             publicReason: reflector.getAllAndOverride<string>(PUBLIC_KEY, targets),
             bodies: bodiesOf(metatype, prototype, methodName),
             uncheckedIds: uncheckedIdsOf(metatype, methodName),
+            loneSizes: Object.values(argsOf(metatype, methodName)).flatMap(({ data }) => (/^(size|page|limit)$/.test(data ?? '') ? [data as string] : [])),
             guards: [...classGuards, ...(Reflect.getMetadata(GUARDS_METADATA, handler) ?? [])],
           },
         ];
@@ -146,6 +148,11 @@ describe('Route guards (e2e)', () => {
     expect(unchecked).toEqual([]);
   });
 
+  it('reads no list size outside the shared query', () => {
+    // On its own such a field is any text, with no limit.
+    expect(routes.flatMap(({ name, loneSizes }) => loneSizes.map((field) => `${name} ${field}`))).toEqual([]);
+  });
+
   it('limits every text, list and number a request can hold', () => {
     const storage = getMetadataStorage();
     // Every class with rules, also those used inside another, except the entities.
@@ -157,8 +164,6 @@ describe('Route guards (e2e)', () => {
     const unlimited = classes.flatMap((type) => {
       const fields = storage.groupByPropertyName(storage.getTargetValidationMetadatas(type, '', false, false));
       return Object.entries(fields).flatMap(([field, rules]) => {
-        // `size` gets its limit with the shared list query (SEC-7).
-        if (field === 'size') return [];
         const names = rules.map((rule) => `${rule.name ?? rule.type}${rule.each ? '[]' : ''}`);
         const has = (...options: string[]) => options.some((option) => names.includes(option));
         const isList = has('isArray') || names.some((name) => name.endsWith('[]'));

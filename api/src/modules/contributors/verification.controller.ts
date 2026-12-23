@@ -57,8 +57,8 @@ export class VerificationController {
   @Permissions(PERMISSIONS.VERIFY_CONTRIBUTOR)
   async queue(@Query() query: VerificationQueueQueryDto) {
     const data = await this.verification.queue({
-      page: query.page ?? 0,
-      size: query.size ?? 10,
+      page: query.page,
+      size: query.size,
       status: query.status,
     });
     return { message: 'Verification queue fetched successfully', data };

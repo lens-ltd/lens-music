@@ -22,6 +22,7 @@ import {
 } from "../../common/decorators/current-user.decorator";
 import { UUID } from "../../types/common.types";
 import { CatalogAccessService } from "../catalog-access/catalog-access.service";
+import { ListLyricsQueryDto } from "./dto/list-lyrics-query.dto";
 @Controller("lyrics")
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class LyricsController {
@@ -43,9 +44,7 @@ export class LyricsController {
   @Permissions(PERMISSIONS.READ_LYRICS)
   async fetchLyrics(
     @CurrentUser() user: AuthUser,
-    @Query("size") size = "10",
-    @Query("page") page = "0",
-    @Query("trackId", new ParseUUIDPipe({ optional: true })) trackId?: UUID,
+    @Query() { size, page, trackId }: ListLyricsQueryDto,
   ) {
     if (trackId) {
       await this.catalogAccess.assertCanReadTrack(trackId, user);
@@ -58,8 +57,8 @@ export class LyricsController {
     };
     const lyrics = await this.lyricsService.fetchLyrics(
       condition,
-      Number(size),
-      Number(page),
+      size,
+      page,
     );
     return { message: "Lyrics fetched successfully", data: lyrics };
   }

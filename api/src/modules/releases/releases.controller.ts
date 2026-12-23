@@ -37,8 +37,7 @@ import {
 import { UpdateReleaseOverviewDto } from "./dto/update-release-overview.dto";
 import { UpdateReleaseTerritoriesDto } from "./dto/update-release-territories.dto";
 import { RejectReleaseDto } from "./dto/reject-release.dto";
-import { ListReleasesQueryDto } from "./dto/list-releases-query.dto";
-import { ReleaseStatus } from "../../constants/release.constants";
+import { ListReleasesQueryDto, ReviewQueueQueryDto } from "./dto/list-releases-query.dto";
 import { ReleaseService } from "./releases.service";
 import { ReleaseQueryService } from "./releases-query.service";
 import { UpsertReleaseGenreDto } from "./dto/upsert-release-genre.dto";
@@ -170,14 +169,12 @@ export class ReleasesController {
   @Get("review/queue")
   @Permissions(PERMISSIONS.REVIEW_RELEASE)
   async fetchReviewQueue(
-    @Query("status") status?: ReleaseStatus,
-    @Query("size") size = "10",
-    @Query("page") page = "0",
+    @Query() query: ReviewQueueQueryDto,
   ) {
     const releases = await this.releaseQueryService.fetchReviewQueue({
-      status,
-      size: Number(size),
-      page: Number(page),
+      status: query.status,
+      size: query.size,
+      page: query.page,
     });
     return { message: "Review queue fetched successfully", data: releases };
   }

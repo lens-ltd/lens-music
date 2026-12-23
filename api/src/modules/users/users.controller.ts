@@ -32,8 +32,9 @@ export class UsersController {
   @Permissions(PERMISSIONS.READ_USER)
   async listUsers(@Query() query: ListUsersQueryDto) {
     const data = await this.userService.listUsers({
-      page: query.page ?? 0,
-      size: query.size ?? 10,
+      page: query.page,
+      size: query.size,
+      searchKey: query.searchKey,
     });
 
     return {
