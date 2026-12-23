@@ -14,7 +14,14 @@ const MAX_NAME_LENGTH = 60;
 @Injectable()
 export class RequestValidationPipe extends ValidationPipe {
   constructor() {
-    super({ whitelist: true, forbidNonWhitelisted: true, transform: true, forbidUnknownValues: false });
+    super({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      forbidUnknownValues: false,
+      // `dropUnknown` takes the field off the object it was found in. Answers hold messages only.
+      validationError: { target: true },
+    });
   }
 
   protected async validate(
