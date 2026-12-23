@@ -1,13 +1,12 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Patch,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -18,7 +17,9 @@ import { Permissions } from '../../common/decorators/permissions.decorator';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
-import { AssignUserRoleDto } from './dto/assign-user-role.dto';
+import { SetUserRolesDto } from './dto/set-user-roles.dto';
+import { SetUserStatusDto } from './dto/set-user-status.dto';
+import { UserStatus } from '../../constants/user.constants';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -41,7 +42,7 @@ export class UsersController {
 
   @Get(':id')
   @Permissions(PERMISSIONS.READ_USER)
-  async getUser(@Param('id') id: string) {
+  async getUser(@Param('id', ParseUUIDPipe) id: string) {
     const user = await this.userService.getUserDetails(id);
     if (!user) {
       throw new NotFoundException('User not found');
@@ -52,34 +53,39 @@ export class UsersController {
     };
   }
 
-  @Patch(':id/role')
-  @Permissions(PERMISSIONS.UPDATE_USER)
-  async assignUserRole(
-    @Param('id') id: string,
-    @Body() assignUserRoleDto: AssignUserRoleDto,
+  /** Replaces the user's roles with this list. */
+  @Put(':id/roles')
+  @Permissions(PERMISSIONS.ASSIGN_ROLE)
+  async setUserRoles(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetUserRolesDto,
     @CurrentUser() actor: AuthUser,
   ) {
-    const user = await this.userService.assignUserRole(
-      id,
-      assignUserRoleDto.roleId,
-      actor.id,
-    );
+    const user = await this.userService.setUserRoles(id, dto.roleIds, actor.id);
     if (!user) {
       throw new NotFoundException('User not found');
     }
     return {
-      message: 'Role assigned successfully.',
+      message: 'Roles updated.',
       data: user,
     };
   }
 
-  @Delete(':id')
-  @Permissions(PERMISSIONS.DELETE_USER)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteUser(@Param('id') id: string, @CurrentUser() actor: AuthUser) {
-    const deletedUser = await this.userService.deleteUser(id, actor.id);
-    if (!deletedUser) {
+  /** Deactivates or reactivates the account. Accounts are never deleted. */
+  @Patch(':id/status')
+  @Permissions(PERMISSIONS.UPDATE_USER)
+  async setUserStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetUserStatusDto,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    const user = await this.userService.setUserStatus(id, dto.status, actor.id);
+    if (!user) {
       throw new NotFoundException('User not found');
     }
+    return {
+      message: dto.status === UserStatus.ACTIVE ? 'User reactivated.' : 'User deactivated.',
+      data: user,
+    };
   }
 }

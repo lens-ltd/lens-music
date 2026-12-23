@@ -1,25 +1,41 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID, validate } from "class-validator";
-import { UUID } from "../../../types/common.types";
-import { BadRequestException } from "@nestjs/common";
+import { ArrayMaxSize, IsArray, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateRoleDto {
   @IsNotEmpty()
   @IsString()
+  @MaxLength(60)
   name: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(300)
   description?: string;
 
+  /** Permission names the role starts with. */
   @IsOptional()
-  @IsUUID()
-  createdById?: UUID;
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  permissions?: string[];
 }
 
-export const validateCreateRoleDto = async (dto: CreateRoleDto) => {
-  const errors = await validate(dto);
-  if (errors.length > 0) {
-    throw new BadRequestException(errors);
-  }
-  return dto;
-};
+export class UpdateRoleDto {
+  @IsOptional()
+  @IsNotEmpty()
+  @IsString()
+  @MaxLength(60)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  description?: string | null;
+}
+
+export class SetRolePermissionsDto {
+  /** The full list of permission names the role should grant. */
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  permissions!: string[];
+}

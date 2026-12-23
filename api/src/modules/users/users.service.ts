@@ -1,18 +1,31 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import { Label } from '../../entities/label.entity';
 import { Release } from '../../entities/release.entity';
 import { Role } from '../../entities/role.entity';
-import { RolePermission } from '../../entities/role-permission.entity';
+import { UserRole } from '../../entities/user-role.entity';
+import { UserStatus } from '../../constants/user.constants';
 import { UUID } from '../../types/common.types';
 import { getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
+import { PermissionResolver } from '../access/permission-resolver.service';
+import { RoleGrantService } from '../access/role-grant.service';
 
-/** User payload for detail views (no password; includes role + workspace). */
-export type UserDetailsResponse = Omit<User, 'password' | 'assignedRole'> & {
+export interface UserRoleSummary {
+  id: UUID;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+}
+
+/** User payload for detail views (no password). */
+export type UserDetailsResponse = Omit<User, 'password' | 'userRoles'> & {
+  roles: UserRoleSummary[];
+  /** Everything the user may do: the union across their roles. */
   permissions: string[];
-  roleName?: string;
+  /** For each permission, the names of the roles that grant it. */
+  permissionSources: Record<string, string[]>;
   labels: Label[];
   releases: Release[];
 };
@@ -26,10 +39,10 @@ export class UserService {
     private readonly labelRepository: Repository<Label>,
     @InjectRepository(Release)
     private readonly releaseRepository: Repository<Release>,
-    @InjectRepository(Role)
-    private readonly roleRepository: Repository<Role>,
-    @InjectRepository(RolePermission)
-    private readonly rolePermissionRepository: Repository<RolePermission>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
+    private readonly resolver: PermissionResolver,
+    private readonly roleGrants: RoleGrantService,
   ) {}
 
   async findUserByEmail(email: string): Promise<User | null> {
@@ -44,24 +57,37 @@ export class UserService {
     return this.userRepository.findOne({ where: { id } });
   }
 
+  /** The roles each of these users holds, by user id. */
+  private async rolesOfUsers(
+    userIds: UUID[],
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<Map<UUID, UserRoleSummary[]>> {
+    const byUser = new Map<UUID, UserRoleSummary[]>();
+    if (userIds.length === 0) return byUser;
+    const rows: Array<UserRoleSummary & { userId: UUID }> = await manager.query(
+      `SELECT ur."user_id" AS "userId", r."id", r."name", r."description", r."is_system" AS "isSystem"
+       FROM "user_roles" ur JOIN "roles" r ON r."id" = ur."role_id"
+       WHERE ur."user_id" = ANY($1::uuid[]) ORDER BY r."name"`,
+      [userIds],
+    );
+    for (const { userId, ...role } of rows) {
+      byUser.set(userId, [...(byUser.get(userId) ?? []), role]);
+    }
+    return byUser;
+  }
+
   /**
-   * Load a user for the details page: identity fields, role/permissions,
-   * and labels/releases created by this user (createdById proxy).
+   * Load a user for the details page: identity fields, roles, what those
+   * roles allow and which role grants what, and the labels and releases
+   * this user created.
    */
   async getUserDetails(id: UUID): Promise<UserDetailsResponse | null> {
-    const user = await this.userRepository
-      .createQueryBuilder('user')
-      .leftJoinAndSelect('user.assignedRole', 'role')
-      .leftJoinAndSelect('role.permissions', 'rolePermission')
-      .leftJoinAndSelect('rolePermission.permission', 'permission')
-      .where('user.id = :id', { id })
-      .getOne();
-
+    const user = await this.userRepository.findOne({ where: { id } });
     if (!user) {
       return null;
     }
 
-    const [labels, releases] = await Promise.all([
+    const [labels, releases, roles, grants] = await Promise.all([
       this.labelRepository.find({
         where: { createdById: id },
         select: ['id', 'name', 'email', 'description', 'country', 'createdAt', 'updatedAt'],
@@ -81,19 +107,29 @@ export class UserService {
         ],
         order: { createdAt: 'DESC' },
       }),
+      this.rolesOfUsers([id]),
+      this.dataSource.manager.query(
+        `SELECT p."name" AS "permission", r."name" AS "role"
+         FROM "user_roles" ur
+         JOIN "roles" r ON r."id" = ur."role_id"
+         JOIN "role_permissions" rp ON rp."role_id" = r."id"
+         JOIN "permissions" p ON p."id" = rp."permission_id"
+         WHERE ur."user_id" = $1 ORDER BY p."name", r."name"`,
+        [id],
+      ) as Promise<Array<{ permission: string; role: string }>>,
     ]);
 
-    const permissions =
-      user.assignedRole?.permissions
-        ?.map((rp) => rp.permission?.name)
-        .filter((name): name is string => Boolean(name)) ?? [];
-    const roleName = user.assignedRole?.name;
-    const { password: _password, assignedRole: _assignedRole, ...rest } = user;
+    const permissionSources: Record<string, string[]> = {};
+    for (const { permission, role } of grants) {
+      (permissionSources[permission] ??= []).push(role);
+    }
+    const { password: _password, userRoles: _userRoles, ...rest } = user;
 
     return {
       ...rest,
-      permissions,
-      roleName,
+      roles: roles.get(id) ?? [],
+      permissions: Object.keys(permissionSources),
+      permissionSources,
       labels,
       releases,
     };
@@ -107,7 +143,7 @@ export class UserService {
     size: number;
   }): Promise<Pagination> {
     const { take, skip } = getPagination({ page, size });
-    const data = await this.userRepository.findAndCount({
+    const [users, count] = await this.userRepository.findAndCount({
       select: [
         'id',
         'name',
@@ -122,8 +158,10 @@ export class UserService {
       take,
       skip,
     });
+    const roles = await this.rolesOfUsers(users.map((user) => user.id));
+    const rows = users.map((user) => ({ ...user, roles: roles.get(user.id) ?? [] }));
 
-    return getPagingData({ data, page, size });
+    return getPagingData({ data: [rows, count], page, size });
   }
 
   async createUser({
@@ -152,84 +190,105 @@ export class UserService {
   }
 
   /**
-   * Assign a role to a user. Returns null when the user does not exist;
-   * throws when the role does not exist. Returns the refreshed details
-   * payload so consumers get the updated roleName/permissions.
+   * Sets the roles a user holds to exactly this list (RBAC-1). Returns null
+   * when the user does not exist.
    *
-   * Granting rules (FIX-6): nobody changes their own role, and the actor must
-   * already hold every permission in the role being granted and every
-   * permission the target holds now. So a role can never give more than the
-   * person assigning it has, and nobody can demote someone above them.
-   * Permissions are read from the database, not from the actor's token.
+   * Granting rules (RBAC-3), all read from the database inside one
+   * transaction: nobody changes their own roles; the actor must hold every
+   * permission of each role being added or taken away, so nobody grants or
+   * removes what they do not hold; and the change is refused when it would
+   * leave nobody able to assign and edit roles.
    */
-  async assignUserRole(
+  async setUserRoles(
     id: UUID,
-    roleId: UUID,
+    roleIds: UUID[],
     actorId: UUID,
   ): Promise<UserDetailsResponse | null> {
-    const target = await this.userRepository.findOne({ where: { id } });
-    if (!target) return null;
+    const wanted = [...new Set(roleIds)];
+    const changed = await this.dataSource.transaction(async (manager) => {
+      const target = await manager.getRepository(User).findOne({ where: { id } });
+      if (!target) return false;
 
-    const role = await this.roleRepository.findOne({ where: { id: roleId } });
-    if (!role) {
-      throw new NotFoundException('Role not found');
-    }
+      if (actorId === id) {
+        throw new ForbiddenException('You cannot change your own roles');
+      }
 
-    if (actorId === id) {
-      throw new ForbiddenException('You cannot change your own role');
-    }
+      const roles = wanted.length
+        ? await manager.getRepository(Role).find({ where: { id: In(wanted) } })
+        : [];
+      if (roles.length !== wanted.length) {
+        throw new NotFoundException('Role not found');
+      }
 
-    const actorPermissions = await this.permissionsOfUser(actorId);
-    const missingFromRole = (await this.permissionsOfRole(roleId)).filter(
-      (permission) => !actorPermissions.has(permission),
-    );
-    if (missingFromRole.length > 0) {
-      throw new ForbiddenException(
-        `You cannot assign the role ${role.name}: it grants permissions you do not hold`,
+      const userRoleRepository = manager.getRepository(UserRole);
+      const current = (await userRoleRepository.find({ where: { userId: id } })).map(
+        (row) => row.roleId,
       );
-    }
-    await this.assertActorCovers(actorPermissions, target, 'change the role of');
+      const added = wanted.filter((roleId) => !current.includes(roleId));
+      const removed = current.filter((roleId) => !wanted.includes(roleId));
 
-    await this.userRepository.update(id, { roleId });
+      const actorPermissions = await this.roleGrants.actorPermissions(actorId, manager);
+      this.roleGrants.assertCovers(
+        actorPermissions,
+        await this.roleGrants.permissionsOfRoles(added, manager),
+        'You cannot give a role that grants permissions you do not hold',
+      );
+      this.roleGrants.assertCovers(
+        actorPermissions,
+        await this.roleGrants.permissionsOfRoles(removed, manager),
+        'You cannot take away a role that grants permissions you do not hold',
+      );
+
+      if (removed.length > 0) {
+        await userRoleRepository.delete({ userId: id, roleId: In(removed) });
+      }
+      if (added.length > 0) {
+        await userRoleRepository.save(
+          added.map((roleId) => ({ userId: id, roleId, assignedById: actorId })),
+        );
+      }
+      if (removed.length > 0) {
+        await this.roleGrants.assertSomeoneCanStillGrant(manager);
+      }
+      return true;
+    });
+    if (!changed) return null;
+
+    this.resolver.invalidateUser(id);
     return this.getUserDetails(id);
   }
 
-  async deleteUser(id: UUID, actorId: UUID): Promise<User | null> {
-    const target = await this.userRepository.findOne({ where: { id } });
-    if (!target) return null;
-    if (actorId === id) {
-      throw new ForbiddenException('You cannot delete your own account');
-    }
-    await this.assertActorCovers(await this.permissionsOfUser(actorId), target, 'delete');
-    return this.userRepository.remove(target);
-  }
-
-  /** The actor must hold every permission the target holds. */
-  private async assertActorCovers(
-    actorPermissions: Set<string>,
-    target: User,
-    action: string,
-  ): Promise<void> {
-    if (!target.roleId) return;
-    const targetPermissions = await this.permissionsOfRole(target.roleId);
-    if (targetPermissions.some((permission) => !actorPermissions.has(permission))) {
-      throw new ForbiddenException(
-        `You cannot ${action} a user who holds permissions you do not hold`,
+  /**
+   * Deactivates or reactivates an account (ADMIN-4). A deactivated user is
+   * turned away on their next request, and nothing they made is deleted.
+   * Nobody changes their own status, the actor must hold every permission the
+   * user holds, and the last person able to assign and edit roles stays active.
+   */
+  async setUserStatus(
+    id: UUID,
+    status: UserStatus,
+    actorId: UUID,
+  ): Promise<UserDetailsResponse | null> {
+    const changed = await this.dataSource.transaction(async (manager) => {
+      const target = await manager.getRepository(User).findOne({ where: { id } });
+      if (!target) return false;
+      if (actorId === id) {
+        throw new ForbiddenException('You cannot deactivate or reactivate your own account');
+      }
+      this.roleGrants.assertCovers(
+        await this.roleGrants.actorPermissions(actorId, manager),
+        (await this.resolver.read(id, manager))?.permissions ?? [],
+        'You cannot change the status of a user who holds permissions you do not hold',
       );
-    }
-  }
-
-  private async permissionsOfRole(roleId: UUID): Promise<string[]> {
-    const rows = await this.rolePermissionRepository.find({
-      where: { roleId },
-      relations: { permission: true },
+      await manager.getRepository(User).update(id, { status });
+      if (status !== UserStatus.ACTIVE) {
+        await this.roleGrants.assertSomeoneCanStillGrant(manager);
+      }
+      return true;
     });
-    return rows.map((row) => row.permission?.name).filter(Boolean) as string[];
-  }
+    if (!changed) return null;
 
-  private async permissionsOfUser(userId: UUID): Promise<Set<string>> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user?.roleId) return new Set();
-    return new Set(await this.permissionsOfRole(user.roleId));
+    this.resolver.invalidateUser(id);
+    return this.getUserDetails(id);
   }
 }
