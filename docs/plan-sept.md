@@ -870,6 +870,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-4 | Every id, text, list and number in a request has a rule; links are web addresses; unknown fields are logged, and refused with `REFUSE_UNKNOWN_FIELDS=true` | 1 | done; turn the setting on once the log is quiet |
 | SEC-7 | Lists give at most 100 rows a page; pickers search on the server | 1 | done |
 | SEC-19 | Answers name other people by id and name only; the signed-in user has a fixed shape | 1 | done |
+| SEC-20 | Plain answers to unexpected errors, with a reference that is also in the log; `NODE_ENV` is required | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---

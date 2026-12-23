@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditLog } from '../../entities/audit-log.entity';
 import { getPagination, getPagingData } from '../../helpers/pagination.helper';
+import { errorText } from '../../common/safe-log';
 
 export type AuditEntry = Pick<
   AuditLog,
@@ -35,7 +36,7 @@ export class AuditService {
       await this.repository.save(this.repository.create(entry));
     } catch (error) {
       this.logger.error(
-        `Audit entry for ${entry.action} was not written: ${error instanceof Error ? error.message : error}`,
+        `Audit entry for ${entry.action} was not written: ${errorText(error)}`,
       );
     }
   }

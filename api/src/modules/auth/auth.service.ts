@@ -1,6 +1,7 @@
 import {
   BadGatewayException,
   ForbiddenException,
+  HttpException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -15,6 +16,7 @@ import { createHash, randomBytes } from 'crypto';
 import { User } from '../../entities/user.entity';
 import { comparePasswords, comparePasswordsEvenly, hashPassword, isWeakHash } from '../../helpers/encryptions.helper';
 import {
+  AppError,
   ConflictError,
   NotFoundError,
   ValidationError,
@@ -35,6 +37,7 @@ import { DEFAULT_SIGNUP_ROLE } from '../../constants/system-roles.constants';
 import { PermissionResolver, ResolvedAccess, ResolvedWorkspace } from '../access/permission-resolver.service';
 import { OpenSession, SessionClient, SessionsService } from '../access/sessions.service';
 import { SessionEndReason } from '../../entities/session.entity';
+import { errorText } from '../../common/safe-log';
 import { AccessTokenClaims } from '../../constants/token.constants';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { WorkspaceMembershipService } from '../access/workspace-membership.service';
@@ -164,8 +167,11 @@ export class AuthService implements OnModuleInit {
     if (problem) throw new ValidationError(problem.message, 'AUTH SERVICE', `password.${problem.code}`);
   }
 
-  private getErrorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+  /** Why an invitation failed, in words written for the person who sent it. */
+  private refusalReason(error: unknown): string {
+    if (error instanceof AppError || error instanceof HttpException) return error.message;
+    this.logger.error(`An invitation failed: ${errorText(error)}`);
+    return 'Something went wrong';
   }
 
   /**
@@ -260,7 +266,7 @@ export class AuthService implements OnModuleInit {
   private sendWelcomeEmailSafely(to: string, name: string): void {
     void this.emailService.sendWelcomeEmail({ to, name }).catch((error) => {
       this.logger.error(
-        `Failed to send welcome email to ${to}: ${this.getErrorMessage(error)}`,
+        `Failed to send a welcome email: ${errorText(error)}`,
       );
     });
   }
@@ -283,9 +289,8 @@ export class AuthService implements OnModuleInit {
         ...invitation,
         status: InvitationStatus.FAILED,
       });
-      throw new BadGatewayException(
-        this.getErrorMessage(error) || 'Failed to send invitation email',
-      );
+      this.logger.error(`Failed to send invitation ${invitation.id}: ${errorText(error)}`);
+      throw new BadGatewayException('The invitation email could not be sent. Try again later.');
     }
 
     return invitation;
@@ -615,7 +620,7 @@ export class AuthService implements OnModuleInit {
         await this.createInvitation(email, createdById);
         succeeded.push(email);
       } catch (error) {
-        failed.push({ email, reason: this.getErrorMessage(error) });
+        failed.push({ email, reason: this.refusalReason(error) });
       }
     }
 
@@ -874,7 +879,7 @@ export class AuthService implements OnModuleInit {
       await this.notices.send(previousEmail, 'EMAIL_CHANGED', userAgent);
       void this.sendEmailVerification(user).catch((error) => {
         this.logger.warn(
-          `Failed to send the email confirmation link to user ${user.id}: ${this.getErrorMessage(error)}`,
+          `Failed to send the email confirmation link to user ${user.id}: ${errorText(error)}`,
         );
       });
     }
