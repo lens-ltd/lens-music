@@ -8,10 +8,14 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
+import { MAX_MASTER_BYTES } from '../../uploads/upload-limits';
+
+const TOO_LARGE = 'The audio file is larger than 2 GB';
 
 export class UploadedAudioDto {
   @IsUrl()
@@ -20,7 +24,7 @@ export class UploadedAudioDto {
   @IsString() @IsNotEmpty() @MaxLength(512)
   publicId!: string;
 
-  @Type(() => Number) @IsInt() @Min(1)
+  @Type(() => Number) @IsInt() @Min(1) @Max(MAX_MASTER_BYTES, { message: TOO_LARGE })
   bytes!: number;
 
   /** The name of the file on the uploader's computer; the track title comes from it. */

@@ -32,6 +32,8 @@ export interface FailedJob {
 export interface JobQueue {
   /** Registers the one handler for a job name. Call it from `onModuleInit`. */
   register<TPayload>(name: string, handler: JobHandler<TPayload>): void;
+  /** Runs a job on a cron schedule (UTC), once per run however many processes there are. */
+  registerRecurring(name: string, cron: string, handler: JobHandler<unknown>): void;
   enqueue<TPayload extends object>(
     name: string,
     payload: TPayload,

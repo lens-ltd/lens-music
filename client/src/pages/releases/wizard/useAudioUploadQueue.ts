@@ -82,10 +82,9 @@ export const useAudioUploadQueue = ({
       if (!signed.ok) throw new Error(await readMessage(signed, 'sign'));
       const signature = (await signed.json()).data as {
         signature: string;
-        timestamp: number;
         cloudName: string;
         apiKey: string;
-        folder: string;
+        params: Record<string, string>;
       };
 
       patch(id, { status: 'uploading', progress: 0 });
@@ -127,9 +126,8 @@ export const useAudioUploadQueue = ({
         const form = new FormData();
         form.append('file', file);
         form.append('api_key', signature.apiKey);
-        form.append('timestamp', String(signature.timestamp));
         form.append('signature', signature.signature);
-        form.append('folder', signature.folder);
+        Object.entries(signature.params).forEach(([name, value]) => form.append(name, value));
         request.open(
           'POST',
           `https://api.cloudinary.com/v1_1/${signature.cloudName}/video/upload`,

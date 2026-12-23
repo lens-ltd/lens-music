@@ -6,8 +6,8 @@ import {
   computeSha256,
   extractAudioMetadata,
 } from "@/utils/audioMetadata";
-
-const MAX_AUDIO_SIZE_BYTES = 100 * 1024 * 1024;
+import { isLosslessFile, MAX_AUDIO_BYTES } from "@/pages/releases/wizard/wizard.helpers";
+import { useI18n } from "@/i18n/i18n";
 
 /** Progress reserved for the register-with-backend step after Cloudinary upload. */
 const CLOUDINARY_PROGRESS_CAP = 95;
@@ -33,10 +33,9 @@ const initialState: UploadState = {
 interface SignatureResponse {
   data: {
     signature: string;
-    timestamp: number;
     cloudName: string;
     apiKey: string;
-    folder: string;
+    params: Record<string, string>;
   };
 }
 
@@ -50,6 +49,7 @@ interface CloudinaryUploadResponse {
 }
 
 const useTrackAudioUpload = () => {
+  const { t } = useI18n();
   const [state, setState] = useState<UploadState>(initialState);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -146,9 +146,10 @@ const useTrackAudioUpload = () => {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("api_key", signature.apiKey);
-      formData.append("timestamp", String(signature.timestamp));
       formData.append("signature", signature.signature);
-      formData.append("folder", signature.folder);
+      Object.entries(signature.params).forEach(([name, value]) =>
+        formData.append(name, value),
+      );
 
       xhr.open(
         "POST",
@@ -206,12 +207,12 @@ const useTrackAudioUpload = () => {
 
   const uploadAudio = useCallback(
     async (trackId: string, file: File): Promise<unknown> => {
-      if (!file.type.startsWith("audio/")) {
-        throw new Error("Only audio files are allowed.");
+      if (!isLosslessFile(file)) {
+        throw new Error(t("wizard.upload.error.format"));
       }
 
-      if (file.size > MAX_AUDIO_SIZE_BYTES) {
-        throw new Error("Audio file size must be 50MB or less.");
+      if (file.size > MAX_AUDIO_BYTES) {
+        throw new Error(t("wizard.upload.error.tooLarge"));
       }
 
       const abortController = new AbortController();
@@ -289,7 +290,7 @@ const useTrackAudioUpload = () => {
     // These request helpers are scoped to the hook and read only module constants;
     // retaining one upload callback prevents an in-flight upload from being replaced.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [t],
   );
 
   const abort = useCallback(() => {

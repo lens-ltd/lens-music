@@ -12,10 +12,10 @@ import { AudioFile } from '../../entities/audio-file.entity';
 import { Track } from '../../entities/track.entity';
 import { UUID } from '../../types/common.types';
 import { describeError, JOB_QUEUE, JobQueue } from '../queue/job-queue';
+import { MAX_MASTER_BYTES } from '../uploads/upload-limits';
 import { audioTypeFromContainer, isOwnCloudinaryUrl } from './track-audio.helpers';
 
 export const AUDIO_PROBE_JOB = 'audio.probe';
-const MAX_PROBE_BYTES = 2 * 1024 * 1024 * 1024;
 
 interface ProbedFormat {
   container?: string;
@@ -155,7 +155,7 @@ export class AudioProbeService implements OnModuleInit {
     const meter = new Transform({
       transform(chunk: Buffer, _encoding, done) {
         bytes += chunk.length;
-        if (bytes > MAX_PROBE_BYTES) {
+        if (bytes > MAX_MASTER_BYTES) {
           done(new Error('The audio file is larger than 2 GB'));
           return;
         }

@@ -19,6 +19,7 @@ import {
 } from "@nestjs/common";
 import { LongRunning } from "../../common/interceptors/request-timeout.interceptor";
 import { RateLimit } from "../rate-limit/rate-limits";
+import { COVER_UPLOAD } from "../uploads/upload-limits";
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   CurrentUser,
@@ -40,7 +41,6 @@ import { ListReleasesQueryDto } from "./dto/list-releases-query.dto";
 import { ReleaseStatus } from "../../constants/release.constants";
 import { ReleaseService } from "./releases.service";
 import { ReleaseQueryService } from "./releases-query.service";
-import { memoryStorage } from "multer";
 import { UpsertReleaseGenreDto } from "./dto/upsert-release-genre.dto";
 import { ReleaseGenreType } from "../../constants/release.constants";
 import { CatalogAccessService } from "../catalog-access/catalog-access.service";
@@ -90,9 +90,7 @@ export class ReleasesController {
   @RateLimit("upload")
   @LongRunning()
   @UseInterceptors(
-    FileInterceptor("file", {
-      storage: memoryStorage(),
-    }),
+    FileInterceptor("file", COVER_UPLOAD),
   )
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async uploadReleaseCoverArt(

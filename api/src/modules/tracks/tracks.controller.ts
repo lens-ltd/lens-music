@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -15,6 +16,7 @@ import {
 } from "@nestjs/common";
 import { LongRunning } from "../../common/interceptors/request-timeout.interceptor";
 import { RateLimit } from "../rate-limit/rate-limits";
+import { AUDIO_UPLOAD, RemoveTemporaryFile } from "../uploads/upload-limits";
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   CurrentUser,
@@ -111,18 +113,20 @@ export class TracksController {
     );
     return { message: "Audio file registered successfully", data: audioFile };
   }
+  /** @deprecated The site uploads straight to storage: `audio/sign`, then `audio/register`. */
   @Post(":id/audio")
   @RateLimit("upload")
   @LongRunning()
   @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(RemoveTemporaryFile, FileInterceptor("file", AUDIO_UPLOAD))
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async uploadAudio(
     @Param("id") id: string,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteTrack(id, user);
+    if (!file) throw new BadRequestException("Audio file is required");
     const audioFile = await this.trackService.uploadAudio(
       id as UUID,
       file,

@@ -1,4 +1,5 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, IsUrl, Min } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, IsUrl, Max, Min } from 'class-validator';
+import { MAX_MASTER_BYTES } from '../../uploads/upload-limits';
 
 export class RegisterAudioDto {
   @IsUrl()
@@ -11,6 +12,7 @@ export class RegisterAudioDto {
 
   @IsInt()
   @Min(1)
+  @Max(MAX_MASTER_BYTES, { message: 'The audio file is larger than 2 GB' })
   bytes!: number;
 
   @IsOptional()

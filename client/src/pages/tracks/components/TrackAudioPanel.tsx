@@ -1,3 +1,4 @@
+import { AUDIO_ACCEPT } from "@/pages/releases/wizard/wizard.helpers";
 import Input from "@/components/inputs/Input";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
 import StatusBadge from "@/components/feedbacks/StatusBadge";
@@ -90,7 +91,7 @@ const TrackAudioPanel = ({
               ? t("pages.tracks.audio.replace")
               : t("pages.tracks.audio.upload")
           }
-          accept="audio/*"
+          accept={AUDIO_ACCEPT}
           onChange={(event) => void onAudioUpload(event)}
           readOnly={isUploadingAudio}
         />

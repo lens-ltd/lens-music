@@ -4,12 +4,11 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
-
-const MAX_AUDIO_SIZE_BYTES = 100 * 1024 * 1024;
+import { v2 as cloudinary } from 'cloudinary';
+import { audioTypeOf, readHead } from './file-type';
 
 export interface UploadAudioInput {
-  file: Express.Multer.File | undefined;
+  file: Express.Multer.File;
   folder?: string;
 }
 
@@ -25,10 +24,10 @@ export interface UploadedAudioResult {
 
 export interface UploadSignatureResult {
   signature: string;
-  timestamp: number;
   cloudName: string;
   apiKey: string;
-  folder: string;
+  /** Every signed field. The browser sends them all, exactly as given. */
+  params: { public_id: string } & Record<string, string>;
 }
 
 @Injectable()
@@ -68,28 +67,31 @@ export class CloudinaryAudioUploaderService {
     await cloudinary.uploader.destroy(publicId, { resource_type: 'video' });
   }
 
-  generateUploadSignature(folder: string): UploadSignatureResult {
+  /**
+   * Lets a browser upload one WAV or FLAC file to exactly this place, once:
+   * storage refuses other formats and never replaces what is there. The
+   * signature is good for an hour.
+   */
+  signUpload(publicId: string): UploadSignatureResult {
     this.validateConfiguration();
-
-    const timestamp = Math.round(Date.now() / 1000);
-    const params = { timestamp, folder };
-    const signature = cloudinary.utils.api_sign_request(
-      params,
-      this.apiSecret!,
-    );
-
+    const params = {
+      allowed_formats: 'wav,flac',
+      overwrite: 'false',
+      public_id: publicId,
+      timestamp: String(Math.round(Date.now() / 1000)),
+    };
     return {
-      signature,
-      timestamp,
+      signature: cloudinary.utils.api_sign_request(params, this.apiSecret!),
       cloudName: this.cloudName!,
       apiKey: this.apiKey!,
-      folder,
+      params,
     };
   }
 
+  /** Stores a file the API received itself. `file.path` is the temporary copy. */
   async uploadAudio({ file, folder }: UploadAudioInput): Promise<UploadedAudioResult> {
     this.validateConfiguration();
-    this.validateFile(file);
+    await this.validateFile(file);
 
     cloudinary.config({
       cloud_name: this.cloudName,
@@ -98,7 +100,7 @@ export class CloudinaryAudioUploaderService {
     });
 
     try {
-      const result = await this.uploadBuffer(file.buffer, {
+      const result = await cloudinary.uploader.upload(file.path, {
         folder,
         resource_type: 'video',
       });
@@ -123,38 +125,12 @@ export class CloudinaryAudioUploaderService {
     }
   }
 
-  private validateFile(file: Express.Multer.File | undefined): asserts file is Express.Multer.File {
+  private async validateFile(file: Express.Multer.File | undefined): Promise<void> {
     if (!file) {
       throw new BadRequestException('Audio file is required');
     }
-
-    if (!file.mimetype?.startsWith('audio/')) {
-      throw new BadRequestException('Only audio files are allowed');
+    if (!audioTypeOf(await readHead(file.path))) {
+      throw new BadRequestException('Only WAV and FLAC files are allowed');
     }
-
-    if (file.size > MAX_AUDIO_SIZE_BYTES) {
-      throw new BadRequestException('Audio file size must be 50MB or less');
-    }
-  }
-
-  private uploadBuffer(
-    buffer: Buffer,
-    options: {
-      folder?: string;
-      resource_type: 'video';
-    },
-  ): Promise<UploadApiResponse> {
-    return new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
-        if (error || !result) {
-          reject(error ?? new Error('Cloudinary upload failed'));
-          return;
-        }
-
-        resolve(result);
-      });
-
-      stream.end(buffer);
-    });
   }
 }
