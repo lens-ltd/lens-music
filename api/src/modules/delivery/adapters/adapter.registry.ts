@@ -1,19 +1,29 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { DeliveryPartnerKind } from '../../../constants/delivery.constants';
 import { DeliveryPartner } from '../../../entities/delivery-partner.entity';
 import { DeliveryAdapter, DeliveryBlockedError } from './delivery-adapter.interface';
 import { ManualAdapter } from './manual.adapter';
+import { REST_ADAPTERS, RestAdapterBase } from './rest/rest-adapter.base';
 
-/**
- * Resolves the adapter for a partner from its kind, and for REST partners its
- * slug. The SFTP and REST adapters arrive with the first signed partner.
- */
+/** Resolves the adapter for a partner from its kind, and for REST partners its slug. */
 @Injectable()
 export class AdapterRegistry {
-  constructor(private readonly manual: ManualAdapter) {}
+  constructor(
+    private readonly manual: ManualAdapter,
+    @Inject(REST_ADAPTERS) private readonly rest: readonly RestAdapterBase[],
+  ) {}
+
+  private find(partner: DeliveryPartner): DeliveryAdapter | undefined {
+    if (partner.kind === DeliveryPartnerKind.MANUAL) return this.manual;
+    if (partner.kind === DeliveryPartnerKind.REST) {
+      return this.rest.find((adapter) => adapter.slug === partner.slug);
+    }
+    return undefined;
+  }
 
   resolve(partner: DeliveryPartner): DeliveryAdapter {
-    if (partner.kind === DeliveryPartnerKind.MANUAL) return this.manual;
+    const adapter = this.find(partner);
+    if (adapter) return adapter;
     throw new DeliveryBlockedError(
       `Lens cannot deliver to ${partner.name} yet`,
       'adapter',
@@ -22,6 +32,6 @@ export class AdapterRegistry {
   }
 
   supports(partner: DeliveryPartner): boolean {
-    return partner.kind === DeliveryPartnerKind.MANUAL;
+    return Boolean(this.find(partner));
   }
 }

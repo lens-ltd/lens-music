@@ -10,6 +10,7 @@ After replacing one, restart the API and check `/api/health/ready`. Replace all 
 | Password of `lens_migrator` | Changing tables, taking backups | The same, for that role | Nothing |
 | `JWT_SECRET` | Signing access tokens and audio links | `openssl rand -base64 48`, then the setting | A page open at that moment signs in again by itself. This does **not** end sessions: see the runbook |
 | `MFA_ENCRYPTION_KEY` | Locking the keys of authenticator apps | `openssl rand -base64 32`. Delete the old keys first: see the runbook | Everyone sets up two-step sign-in again |
+| `PARTNER_…` (one per delivery partner; the partner names its variable) | Deliveries to that partner | Ask the partner for a new key, change the setting, then have the old one revoked | Nothing |
 | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | All files | Make a second key in Cloudinary, change the settings, then delete the first | Nothing |
 | `RESEND_API_KEY` | Sending email | Make a second key in Resend, change the setting, then delete the first | Nothing |
 | `ADMIN_INITIAL_PASSWORD` | The first admin, once | Remove the setting after the first sign-in | Nothing |

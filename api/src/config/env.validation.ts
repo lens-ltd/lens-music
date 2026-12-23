@@ -71,6 +71,11 @@ export const envValidationSchema = Joi.object({
   // `cloudinary` keeps them in private storage instead.
   DELIVERY_PACKAGE_STORAGE: Joi.string().valid('disk', 'cloudinary').default('disk'),
 
+  // Host names delivery partners may be reached at, separated by commas. No
+  // other host is contacted, whatever a partner's settings say. Credentials
+  // are in variables that start with PARTNER_ and are named on the partner.
+  PARTNER_HOSTS: Joi.string().optional().allow(''),
+
   // The Lens ISRC registrant (ID-2). Without both, tracks keep the ISRC the
   // artist typed or none, and a release without codes is held before delivery.
   ISRC_COUNTRY: Joi.string().length(2).optional().allow(''),
