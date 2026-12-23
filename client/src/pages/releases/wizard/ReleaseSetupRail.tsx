@@ -17,6 +17,7 @@ import { Store } from '@/types/models/store.types';
 import { getApiErrorMessage } from '@/utils/errors.helper';
 import { formatDate } from '@/utils/strings.helper';
 import { toast } from 'sonner';
+import ReleaseTerritoryDetailsSection from '../wizard-steps/components/ReleaseTerritoryDetailsSection';
 import RelatedReleasesSection from '../wizard-steps/components/RelatedReleasesSection';
 import ReleaseLabelsSection from '../wizard-steps/components/ReleaseLabelsSection';
 import StoreSelectionField from '../wizard-steps/components/StoreSelectionField';
@@ -177,7 +178,7 @@ const ReleaseSetupRail = () => {
   const { t } = useI18n();
   const { release, form, save, readiness, refresh } = useWizard();
   const [open, setOpen] = useState<string | null>(null);
-  const [modal, setModal] = useState<'labels' | 'related' | null>(null);
+  const [modal, setModal] = useState<'labels' | 'related' | 'titles' | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
   const labels = useLabelOptions();
   const [fetchStores] = useLazyFetchStoresQuery();
@@ -491,6 +492,13 @@ const ReleaseSetupRail = () => {
             >
               {t('wizard.more.related')}
             </button>
+            <button
+              type="button"
+              onClick={() => setModal('titles')}
+              className="cursor-pointer self-start type-body text-(--signal) link-sweep"
+            >
+              {t('wizard.titles.heading')}
+            </button>
           </div>
         </SetupRow>
       </ul>
@@ -519,6 +527,21 @@ const ReleaseSetupRail = () => {
         className="max-w-3xl"
       >
         {modal === 'related' && <RelatedReleasesSection releaseId={release.id} />}
+      </Modal>
+      <Modal
+        isOpen={modal === 'titles'}
+        onClose={() => setModal(null)}
+        heading={t('wizard.titles.heading')}
+        className="max-w-3xl"
+      >
+        {modal === 'titles' && (
+          <ReleaseTerritoryDetailsSection
+            releaseId={release.id}
+            mode={form.territoryMode}
+            territories={form.territories}
+            onDone={() => setModal(null)}
+          />
+        )}
       </Modal>
     </section>
   );

@@ -830,7 +830,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | WIZ-33 | Bulk track creation; server-side audio probe | 2 | done (#20); masters stay on Cloudinary, the probe downloads them |
 | WIZ-34 | Wizard shell, stepper, rails, footer | 2 | done (#20) |
 | WIZ-35 | Music step | 2 | done (#20); tracks reorder with up and down buttons, not drag |
-| WIZ-36 | Details step | 2 | done (#20); territory title overrides are not in More options yet |
+| WIZ-36 | Details step | 2 | done (#20) |
 | WIZ-37 | Review step, rights confirmation, confirmation page | 2 | done (#20) |
 | WIZ-38 | Remove the old wizard | 2 | done (#20); the `release_navigation_flows` table and its API stay until a later migration |
 | DLV-8 | Delivery entities and migrations | 3 | done (#21) |
@@ -905,6 +905,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | UI-6 | A bell with news about releases, artists, splits and payouts, kept for 90 days | 1 | done |
 | CAT-3 | A page with every track across releases, searchable by title, release or ISRC | 1 | done |
 | CAT-4 | Search boxes on releases, contributors, users and labels, and records in the ⌘K palette | 1 | done |
+| WIZ-36b | Titles by country in More options; Enter chooses the first match in pickers | 1 | done |
 
 ---
 

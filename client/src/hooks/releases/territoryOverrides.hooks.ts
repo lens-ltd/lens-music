@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useI18n } from "@/i18n/i18n";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "@/utils/errors.helper";
 import {
@@ -38,6 +39,7 @@ export const useReleaseTerritoryOverrides = ({
     isError,
     error,
   } = useFetchReleaseTerritoryDetails();
+  const { t } = useI18n();
   const { createReleaseTerritoryDetail } = useCreateReleaseTerritoryDetail();
   const { updateReleaseTerritoryDetail } = useUpdateReleaseTerritoryDetail();
   const { deleteReleaseTerritoryDetail } = useDeleteReleaseTerritoryDetail();
@@ -190,7 +192,7 @@ export const useReleaseTerritoryOverrides = ({
         toast.error(
           getApiErrorMessage(
             error,
-            `Unable to save territory detail for ${territory}.`,
+            t('wizard.titles.saveFailed', { country: territory }),
           ),
         );
       }
@@ -200,6 +202,7 @@ export const useReleaseTerritoryOverrides = ({
       createReleaseTerritoryDetail,
       updateReleaseTerritoryDetail,
       updateForms,
+      t,
     ],
   );
 
