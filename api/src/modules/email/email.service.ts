@@ -49,7 +49,8 @@ export class EmailService {
         from: this.fromEmail,
         to: [to],
         reply_to: CONTACT_EMAIL,
-        subject,
+        // Titles and names can reach the subject; a header has no line breaks.
+        subject: subject.replace(/\p{Cc}+/gu, ' '),
         html,
       }),
     });

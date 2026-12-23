@@ -318,8 +318,9 @@ export class AuthService {
       }),
     );
 
-    this.sendWelcomeEmailSafely(normalizedEmail, name.trim());
-    void this.sendEmailVerification(user).catch((error) => {
+    // The welcome email follows the confirmation, so signing up with someone
+    // else's address sends them one message.
+    void this.sendEmailVerification(user, { isSignUp: true }).catch((error) => {
       this.logger.warn(
         `Failed to send the email confirmation link to user ${user.id}: ${
           error instanceof Error ? error.message : String(error)
@@ -738,7 +739,10 @@ export class AuthService {
   }
 
   /** Makes a fresh confirmation link for the user, replacing any earlier one, and emails it. */
-  private async sendEmailVerification(user: Pick<User, 'id' | 'email' | 'name'>): Promise<void> {
+  private async sendEmailVerification(
+    user: Pick<User, 'id' | 'email' | 'name'>,
+    { isSignUp }: { isSignUp?: boolean } = {},
+  ): Promise<void> {
     if (!user.email) return;
     const token = this.createToken();
     const expiresInHours = this.getEmailVerificationExpiryHours();
@@ -748,6 +752,7 @@ export class AuthService {
         ...(existing ?? {}),
         userId: user.id,
         tokenHash: this.hashToken(token),
+        isSignUp: isSignUp ?? existing?.isSignUp ?? false,
         expiresAt: new Date(Date.now() + expiresInHours * 60 * 60 * 1000),
       }),
     );
@@ -793,6 +798,10 @@ export class AuthService {
       await this.workspaceMembership.joinInvited(record.userId, manager);
     });
     this.resolver.invalidateUser(record.userId);
+    if (record.isSignUp) {
+      const user = await this.userRepository.findOne({ where: { id: record.userId } });
+      if (user?.email) this.sendWelcomeEmailSafely(user.email, user.name);
+    }
   }
 
   async requestPasswordReset(email: string): Promise<void> {

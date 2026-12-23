@@ -16,6 +16,10 @@ export class EmailVerificationToken extends AbstractEntity {
   @Column({ name: 'token_hash', type: 'varchar', length: 64, nullable: false })
   tokenHash!: string;
 
+  /** The link of an open sign-up, whose confirmation is followed by the welcome email. */
+  @Column({ name: 'is_sign_up', type: 'boolean', nullable: false, default: false })
+  isSignUp!: boolean;
+
   @Column({ name: 'expires_at', type: 'timestamptz', nullable: false })
   expiresAt!: Date;
 }

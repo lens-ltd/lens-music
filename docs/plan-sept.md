@@ -851,6 +851,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | UI-24 | Forms and editor columns fill the page (decision of 2026-12-23, replaces the 720px cap) | 1 | done |
 | UI-25 | Cancel or Back and the main action at opposite ends of one shared `ActionRow` | 1 | done |
 | SEC-13 | Typed input for lyrics, and a test that every request body has validation rules | 1 | done |
+| SEC-14 | Escaped email content, plain-text names, one email per sign-up | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
