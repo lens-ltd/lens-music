@@ -1,3 +1,5 @@
+import { NotificationEvent } from '../notifications/notification-events';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   BadRequestException,
   ConflictException,
@@ -57,6 +59,7 @@ export class VerificationService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly contributorAccess: ContributorAccessService,
     private readonly emailService: EmailService,
+    private readonly notifications: NotificationsService,
     private readonly files: VerificationFilesService,
   ) {}
 
@@ -351,9 +354,11 @@ export class VerificationService {
   /** Tells the requester the outcome. A failed email never fails the decision. */
   private async notify(
     contributorId: UUID,
-    request: { status: VerificationRequestStatus; reasonNote: string | null; requestedBy: { email?: string } | null },
+    request: { status: VerificationRequestStatus; reasonNote: string | null; requestedBy: { id: UUID; email?: string } | null },
   ): Promise<void> {
     try {
+      const asker = request.requestedBy;
+      if (asker && !(await this.notifications.wantsEmail(asker.id, NotificationEvent.VERIFICATION))) return;
       const contributor = await this.dataSource
         .getRepository(Contributor)
         .findOne({ where: { id: contributorId } });

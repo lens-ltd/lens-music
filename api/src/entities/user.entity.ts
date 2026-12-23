@@ -35,7 +35,10 @@ export class User extends Person {
   @Column({ name: 'mfa_due_at', type: 'timestamptz', nullable: true, select: false })
   mfaDueAt?: Date | null;
 
-  // AVATAR URL
+  /** Kinds of email they turned off (ACCT-2), as in `NotificationEvent`. */
+  @Column({ name: 'emails_off', type: 'varchar', array: true, nullable: false, default: '{}', select: false })
+  emailsOff!: string[];
+
   /**
    * When the user proved the address is theirs (VER-6). Empty only for an
    * open sign-up that has not clicked its link yet; such a user can draft but
@@ -44,6 +47,7 @@ export class User extends Person {
   @Column({ name: 'email_verified_at', type: 'timestamptz', nullable: true })
   emailVerifiedAt?: Date | null;
 
+  // AVATAR URL
   @Column({ name: 'avatar_url', type: 'varchar', length: 255, nullable: true })
   avatarUrl?: string;
 }

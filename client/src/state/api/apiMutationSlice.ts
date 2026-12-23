@@ -1,3 +1,4 @@
+import type { NotificationSetting } from '@/types/models/notification.types';
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { authorizedFetch } from "./authorizedFetch";
 import { API_URL } from "@/constants/environments.constants";
@@ -158,6 +159,9 @@ export const apiMutationSlice = createApi({
         query: () => ({ url: "/auth/sessions", method: "DELETE" }),
       }),
 
+      setNotification: builder.mutation<{ data: NotificationSetting[] }, NotificationSetting>({
+        query: (body) => ({ url: "/notifications/settings", method: "PUT", body }),
+      }),
       updateProfile: builder.mutation({
         query: (body: {
           name: string;
@@ -1102,6 +1106,7 @@ export const {
   useRevokeInvitationMutation,
   useValidateInvitationTokenQuery,
   useCompleteInvitationMutation,
+  useSetNotificationMutation,
   useUpdateProfileMutation,
   useChangePasswordMutation,
   useEndSessionMutation,

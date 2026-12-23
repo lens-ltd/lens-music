@@ -54,7 +54,7 @@ export const renderContributorVerificationEmail = ({
     body,
     ctaLabel: 'View contributor',
     ctaUrl: contributorUrl,
-    footer: 'This is an automated update from the Lens Music review team.',
+    footer: 'Choose which of these emails you get in Lens Music, under Settings, Notifications.',
     logoUrl,
     appUrl,
   });

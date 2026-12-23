@@ -1,6 +1,6 @@
 import RosterPage from "./pages/workspaces/RosterPage";
 import WorkspacePage from "./pages/workspaces/WorkspacePage";
-import { Routes, Route } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { ReactElement, Suspense, lazy } from "react";
 import { RouteErrorBoundary } from "./components/feedbacks/ErrorBoundary";
 import Login from "./pages/authentication/Login";
@@ -55,8 +55,9 @@ import ReleaseReviewPage from "./pages/releases/review/ReleaseReviewPage";
 import ReleaseReviewDetailPage from "./pages/releases/review/ReleaseReviewDetailPage";
 import ContributorVerificationQueuePage from "./pages/contributors/ContributorVerificationQueuePage";
 import VerificationRequestPage from "./pages/contributors/VerificationRequestPage";
-import SecurityPage from "./pages/profile/SecurityPage";
-import UserProfilePage from "./pages/profile/UserProfilePage";
+import NotificationsPage from "./pages/settings/NotificationsPage";
+import SecurityPage from "./pages/settings/SecurityPage";
+import UserProfilePage from "./pages/settings/UserProfilePage";
 import RequirePermission from "./components/auth/RequirePermission";
 import { PERMISSIONS } from "./constants/permission.constants";
 
@@ -245,6 +246,10 @@ const routeSeo = {
     title: "Sign-in and Security",
     description:
       "Change your password and see where your Lens Music account is signed in.",
+  },
+  notifications: {
+    title: "Notifications",
+    description: "Choose which emails Lens Music sends you.",
   },
   notFound: {
     title: "Page Not Found",
@@ -498,15 +503,22 @@ const Router = () => {
             element={gated(<AuditLogPage />, routeSeo.auditLog, PERMISSIONS.READ_AUDIT_LOG)}
           />
 
-          {/* PROFILE ROUTE */}
+          {/* SETTINGS ROUTES */}
           <Route
-            path="/profile"
+            path="/settings"
             element={withSeo(<UserProfilePage />, routeSeo.profile)}
           />
           <Route
-            path="/profile/security"
+            path="/settings/security"
             element={withSeo(<SecurityPage />, routeSeo.security)}
           />
+          <Route
+            path="/settings/notifications"
+            element={withSeo(<NotificationsPage />, routeSeo.notifications)}
+          />
+          {/* The addresses before there was a Settings page. */}
+          <Route path="/profile" element={<Navigate to="/settings" replace />} />
+          <Route path="/profile/security" element={<Navigate to="/settings/security" replace />} />
         </Route>
 
         {/* NOT FOUND */}

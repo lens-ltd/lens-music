@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n/i18n';
 import { useAppSelector } from '@/state/hooks';
 import { formatDate } from '@/utils/strings.helper';
 
-const SECURITY = '/profile/security';
+const SECURITY = '/settings/security';
 
 /** Tells someone whose role needs two-step sign-in until when it can wait. */
 const TwoStepBanner = () => {

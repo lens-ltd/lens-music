@@ -1,3 +1,5 @@
+import { NotificationEvent } from '../notifications/notification-events';
+import { NotificationsService } from '../notifications/notifications.service';
 import { activeWorkspaceId } from '../../common/workspace-scope';
 import { recordStatusChange } from './release-history';
 import { ReleaseReviewService } from './release-review.service';
@@ -101,6 +103,7 @@ export class ReleaseService {
     private readonly trackRightsControllerRepository: Repository<TrackRightsController>,
     private readonly cloudinaryImageUploaderService: CloudinaryImageUploaderService,
     private readonly emailService: EmailService,
+    private readonly notifications: NotificationsService,
     private readonly catalogAccess: CatalogAccessService,
     private readonly dataSource: DataSource,
     private readonly defaults: ReleaseDefaultsService,
@@ -547,6 +550,7 @@ export class ReleaseService {
     if (!recipient) {
       return;
     }
+    if (!(await this.notifications.wantsEmail(release.createdBy!.id, NotificationEvent.RELEASE_REVIEW))) return;
 
     const reasonText = REVIEW_REASONS[release.reviewReasonCode as ReviewReasonCode];
     try {

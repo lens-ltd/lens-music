@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { TOKEN_AUDIENCE, TOKEN_ISSUER } from './constants/token.constants';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { LabelsModule } from './modules/labels/labels.module';
@@ -70,6 +71,7 @@ import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
     AccessModule,
     AuditModule,
     SecurityModule,
+    NotificationsModule,
     AuthModule,
     CatalogAccessModule,
     UsersModule,
