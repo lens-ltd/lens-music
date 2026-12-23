@@ -13,9 +13,8 @@ import { AppDispatch } from "@/state/store";
 import { ChangeEvent, useCallback, useEffect } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { useAppSelector } from "@/state/hooks";
 import Combobox from "@/components/inputs/Combobox";
 import { LANGUAGES_LIST } from "@/constants/languages.constants";
 import LyricsGuidelines from "./LyricsGuidelines";
@@ -32,7 +31,6 @@ type CreateLyricsFormValues = {
 const CreateLyrics = () => {
   const { t } = useI18n();
   const dispatch: AppDispatch = useDispatch();
-  const { track } = useAppSelector((state) => state.track);
 
   // NAVIGATION
   const navigate = useNavigate();
@@ -51,17 +49,20 @@ const CreateLyrics = () => {
     watch,
   } = useForm<CreateLyricsFormValues>({
     defaultValues: {
-      trackId: trackIdFromQuery,
+      trackId: "",
     },
   });
 
   useEffect(() => {
-    if (trackIdFromQuery && track?.id) {
-      setValue("trackId", track?.title);
-      void getTrack({ id: trackIdFromQuery });
-    }
+    if (trackIdFromQuery) void getTrack({ id: trackIdFromQuery });
     setValue("language", "en");
-  }, [getTrack, setValue, trackIdFromQuery, track?.id, track?.title]);
+  }, [getTrack, setValue, trackIdFromQuery]);
+
+  // The field shows the title; the id in the address is what is sent.
+  const trackTitle = trackResponse?.data?.title;
+  useEffect(() => {
+    if (trackTitle) setValue("trackId", trackTitle);
+  }, [setValue, trackTitle]);
 
   const { errors: validateErrors, validateLyrics } = useValidateLyrics();
 
@@ -140,6 +141,9 @@ const CreateLyrics = () => {
     }
   };
 
+  // Lyrics belong to a track, and the list is where one is chosen.
+  if (!trackIdFromQuery) return <Navigate to="/lyrics" replace />;
+
   return (
     <UserLayout
       breadcrumb={[
@@ -185,7 +189,7 @@ const CreateLyrics = () => {
                   required
                   label={t("pages.lyrics.create.track")}
                   placeholder={t("pages.lyrics.create.trackPlaceholder")}
-                  readOnly={!!(trackIdFromQuery && track?.id)}
+                  readOnly
                   errorMessage={errors.trackId?.message}
                 />
               )}

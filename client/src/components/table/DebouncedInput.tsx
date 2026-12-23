@@ -22,7 +22,7 @@ const DebouncedInput: FC<DebouncedInputProps> = ({
   value: string | number;
   onChange: (value: string | number) => void;
   debounce?: number;
-} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'>) => {
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'defaultValue'>) => {
   const [value, setValue] = useState(initialValue);
 
   useEffect(() => {
@@ -42,10 +42,8 @@ const DebouncedInput: FC<DebouncedInputProps> = ({
       {...props}
       value={String(value)}
       type={type}
-      className={`${className}`}
+      className={className}
       placeholder={placeholder}
-      labelClassName='w-fit!'
-      defaultValue={initialValue}
       onChange={(e) => setValue(e.target.value)}
     />
   );

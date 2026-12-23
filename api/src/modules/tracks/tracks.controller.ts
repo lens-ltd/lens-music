@@ -1,3 +1,4 @@
+import { TrackCatalogueQueryDto } from "./dto/track-catalogue-query.dto";
 import { SecurityEventKind } from "../../entities/security-event.entity";
 import { SecurityEventsService } from "../security/security-events.service";
 import {
@@ -198,6 +199,16 @@ export class TracksController {
     await this.catalogAccess.assertCanWriteTrack(id, user);
     await this.trackService.deleteTrack(id as UUID);
     return { message: "Track deleted successfully" };
+  }
+  /** Tracks of every release, for the pages that work on songs rather than releases. */
+  @Get("catalogue")
+  @Permissions(PERMISSIONS.READ_TRACK)
+  async catalogue(
+    @CurrentUser() user: AuthUser,
+    @Query() query: TrackCatalogueQueryDto,
+  ) {
+    const tracks = await this.trackQueryService.catalogue({ ...query, workspaceId: this.catalogAccess.listScope(user) });
+    return { message: "Tracks fetched successfully", data: tracks };
   }
   @Get(":id")
   @Permissions(PERMISSIONS.READ_TRACK)
