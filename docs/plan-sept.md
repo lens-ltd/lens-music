@@ -173,7 +173,7 @@ Findings:
   - helmet.
   - CORS allowlist from env.
   - `@nestjs/throttler` globally, with strict limits on login, register, password reset and invitation requests.
-- Status: open.
+- Status: done.
 
 **SEC-2 · P0 · Remove the hardcoded seed admin**
 - Files: `api/src/seeds/user.seeds.ts:8`
@@ -856,6 +856,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | OPS-4 | CI on every pull request: checks, tests, builds, e2e, secret scan, dependency report | 1 | done |
 | SEC-16 | Contributors, labels and tracks are soft deleted; refused while a submitted release names them | 1 | done |
 | SEC-17 | A verification ends when the contributor's name, type or identifiers change | 1 | done |
+| SEC-1 | Security headers, allowed origins, body limit, request timeout, rate limits; content policy in report-only mode | 1 | done; enforce the policy after a week without reports |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---

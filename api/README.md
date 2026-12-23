@@ -19,6 +19,13 @@ E2E_DB_HOST=localhost E2E_DB_USER=$USER npm run test:e2e
 
 Outgoing email is stubbed in e2e runs (`test/utils/create-test-app.ts`).
 
+## Limits and proxies
+
+- Every caller is limited to 300 requests a minute. Sign-in, sign-up, email links and uploads have lower limits, all listed in `src/modules/rate-limit/rate-limits.ts`. A refused request gets 429 with `Retry-After`.
+- Counts are kept in memory. That is correct while the API runs as **one instance**; with more, move them to shared storage first.
+- `TRUST_PROXY_HOPS` says how many proxies are in front of the API. To check it, sign in and compare the IP address in the audit log with your own.
+- A request is answered with 503 after 30 seconds, and a JSON body may be at most 1 MB. Mark an endpoint that receives a file with `@LongRunning()`.
+
 ## Phone numbers
 
 Phone numbers are stored in E.164 (`+250788123456`). Request DTOs use `@PhoneNumberField()` (`src/helpers/phone.helper.ts`), which normalizes the value and rejects numbers that can't be dialed. A blank value clears the number.

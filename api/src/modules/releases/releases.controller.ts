@@ -17,6 +17,8 @@ import {
   UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
+import { LongRunning } from "../../common/interceptors/request-timeout.interceptor";
+import { RateLimit } from "../rate-limit/rate-limits";
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   CurrentUser,
@@ -85,6 +87,8 @@ export class ReleasesController {
     };
   }
   @Post(":id/cover-art")
+  @RateLimit("upload")
+  @LongRunning()
   @UseInterceptors(
     FileInterceptor("file", {
       storage: memoryStorage(),

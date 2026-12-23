@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { UUID } from '../../types/common.types';
+import { RateLimit } from '../rate-limit/rate-limits';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
 import { BulkCreateTracksDto } from './dto/bulk-tracks.dto';
 import { TrackService } from './tracks.service';
@@ -32,6 +33,7 @@ export class ReleaseTracksController {
   ) {}
 
   @Get('audio/sign')
+  @RateLimit('upload')
   @Permissions(PERMISSIONS.CREATE_TRACK)
   async signAudioUpload(
     @Param('releaseId', ParseUUIDPipe) releaseId: string,

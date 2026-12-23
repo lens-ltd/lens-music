@@ -31,6 +31,7 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { User } from '../../entities/user.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { RateLimit } from '../rate-limit/rate-limits';
 import { Audited } from '../audit/audited.decorator';
 
 @Controller('auth')
@@ -38,6 +39,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
+  @RateLimit('signIn')
   @HttpCode(HttpStatus.OK)
   @Public('signing in')
   async login(@Body() dto: LoginDto) {
@@ -51,6 +53,7 @@ export class AuthController {
   }
 
   @Post('register')
+  @RateLimit('signUp')
   @HttpCode(HttpStatus.OK)
   @Public('open sign-up')
   async register(@Body() dto: RegisterDto) {
@@ -95,6 +98,7 @@ export class AuthController {
   }
 
   @Post('invitations/request')
+  @RateLimit('signUp')
   @HttpCode(HttpStatus.OK)
   @Public('asking for an invitation')
   async requestInvitation(@Body() dto: RequestUserInvitationDto) {
@@ -139,6 +143,7 @@ export class AuthController {
   }
 
   @Get('invitations/:token')
+  @RateLimit('tokenCheck')
   @Public('the invitation link is the proof')
   async getInvitation(@Param('token') token: string) {
     const invitation = await this.authService.getInvitationByToken(token);
@@ -153,6 +158,7 @@ export class AuthController {
   }
 
   @Post('invitations/:token/complete')
+  @RateLimit('tokenCheck')
   @HttpCode(HttpStatus.OK)
   @Public('the invitation link is the proof')
   async completeInvitation(
@@ -186,6 +192,7 @@ export class AuthController {
   }
 
   @Post('password')
+  @RateLimit('signIn')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @Public('any signed-in user changes their own password')
@@ -244,6 +251,7 @@ export class AuthController {
 
   /** Confirms an email address from the link sent at sign-up (VER-6). */
   @Post('email/verify')
+  @RateLimit('tokenCheck')
   @HttpCode(HttpStatus.OK)
   @Public('the confirmation link is the proof')
   async verifyEmail(@Body() dto: VerifyEmailDto) {
@@ -252,6 +260,7 @@ export class AuthController {
   }
 
   @Post('email/resend')
+  @RateLimit('emailLink', 'emailLinkPerAddress')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @Public('any signed-in user asks for their own confirmation link')
@@ -261,6 +270,7 @@ export class AuthController {
   }
 
   @Post('password-reset/request')
+  @RateLimit('emailLink', 'emailLinkPerAddress')
   @HttpCode(HttpStatus.OK)
   @Public('forgotten password')
   async requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
@@ -273,6 +283,7 @@ export class AuthController {
   }
 
   @Get('password-reset/:token')
+  @RateLimit('tokenCheck')
   @Public('the reset link is the proof')
   async getPasswordReset(@Param('token') token: string) {
     const resetRequest = await this.authService.getPasswordResetByToken(token);
@@ -286,6 +297,7 @@ export class AuthController {
   }
 
   @Post('password-reset/confirm')
+  @RateLimit('tokenCheck')
   @HttpCode(HttpStatus.OK)
   @Public('the reset link is the proof')
   async confirmPasswordReset(@Body() dto: ConfirmPasswordResetDto) {

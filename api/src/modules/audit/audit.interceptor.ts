@@ -22,12 +22,6 @@ const entityFromRoute = (route: string): string | null => {
   return first ? first.replace(/ies$/, 'y').replace(/s$/, '') : null;
 };
 
-const clientIp = (request: Request): string | null => {
-  const forwarded = request.headers['x-forwarded-for'];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
-  return (first || request.ip || null)?.slice(0, 64) ?? null;
-};
-
 /**
  * Writes one audit entry for every request that changes something and
  * succeeds (RBAC-10): who, what, on which thing, from where. An endpoint
@@ -83,7 +77,8 @@ export class AuditInterceptor implements NestInterceptor {
                 (typeof data?.id === 'string' ? data.id : null),
               changes: audited ? diffSnapshots(stateBefore, stateAfter) : null,
               params: Object.keys(params).length > 0 ? params : null,
-              ip: clientIp(request),
+              // Already limited to the proxies we trust, see `app.setup.ts`.
+              ip: request.ip?.slice(0, 64) ?? null,
             });
             return body;
           }),
