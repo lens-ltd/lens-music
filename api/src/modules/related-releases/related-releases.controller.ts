@@ -44,7 +44,7 @@ export class RelatedReleasesController {
     const data = await this.relatedReleasesService.create(
       releaseId as UUID,
       dto,
-      user.id,
+      user,
     );
     return { message: 'Related release created successfully', data };
   }
@@ -58,6 +58,7 @@ export class RelatedReleasesController {
     await this.catalogAccess.assertCanReadRelease(releaseId, user);
     const data = await this.relatedReleasesService.findByReleaseId(
       releaseId as UUID,
+      user,
     );
     return { message: 'Related releases fetched successfully', data };
   }
@@ -75,6 +76,7 @@ export class RelatedReleasesController {
       releaseId as UUID,
       id as UUID,
       dto,
+      user,
     );
     return { message: 'Related release updated successfully', data };
   }

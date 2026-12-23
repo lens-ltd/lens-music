@@ -165,13 +165,13 @@ export class CatalogAccessService {
     }
   }
 
+  canReadRelease(release: Release, user: AuthUser): boolean {
+    return canInWorkspace(user, release.workspaceId, 'VIEW') || this.canReadAcrossWorkspaces(user);
+  }
+
   async assertCanReadRelease(releaseId: UUID, user: AuthUser): Promise<Release> {
     const release = await this.getRelease(releaseId);
-    if (
-      !canInWorkspace(user, release.workspaceId, 'VIEW') &&
-      !this.canManageAllReleases(user) &&
-      !this.canReviewReleases(user)
-    ) {
+    if (!this.canReadRelease(release, user)) {
       throw new ForbiddenException('You do not have access to this release');
     }
     return release;

@@ -866,6 +866,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-6 | Sessions that can be listed and ended; short access tokens with a refresh cookie | 1 | done; needs a 32-character `JWT_SECRET` and the API on the same domain as the site |
 | ACCT-3 | Change password and see signed-in devices in the app; emails about account security | 1 | done |
 | SEC-12 | Two-step sign-in with an authenticator app; needed for privileged permissions after 14 days | 1 | done; needs `MFA_ENCRYPTION_KEY` |
+| SEC-22 | One test that tries every endpoint with an id as each kind of caller; results in `docs/security/access-matrix.md` | 1 | done, needs a senior review |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
