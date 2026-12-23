@@ -128,8 +128,8 @@ jobs:
           tar -xzf "$file" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git . --redact --no-banner
 
-  # Reports only, until the major version updates (SEC-23) are in. Then remove
-  # `continue-on-error` and add this job to `CI passed`.
+  # A high or critical advisory in what we ship fails the build. If no fix is
+  # out, write the exception in docs/security/dependencies.md.
   audit:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -148,12 +148,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - run: npm audit --omit=dev --audit-level=high
         working-directory: ${{ matrix.folder }}
-        continue-on-error: true
 
   passed:
     name: CI passed
     if: always()
-    needs: [changes, api, api-e2e, client, secrets]
+    needs: [changes, api, api-e2e, client, secrets, audit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

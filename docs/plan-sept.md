@@ -878,6 +878,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-23b | bcrypt 6 | 1 | done |
 | SEC-23c | sharp 0.35 | 1 | done |
 | SEC-23d | Unused API packages removed | 1 | done |
+| SEC-23e | React Router 7; CI fails on high advisories | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
