@@ -9,6 +9,8 @@ import { UserRole } from '../../entities/user-role.entity';
 import { UserStatus } from '../../constants/user.constants';
 import { UUID } from '../../types/common.types';
 import { getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
+import { SessionEndReason } from '../../entities/session.entity';
+import { SessionsService } from '../access/sessions.service';
 import { PermissionResolver } from '../access/permission-resolver.service';
 import { RoleGrantService } from '../access/role-grant.service';
 
@@ -42,6 +44,7 @@ export class UserService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly resolver: PermissionResolver,
+    private readonly sessions: SessionsService,
     private readonly roleGrants: RoleGrantService,
   ) {}
 
@@ -186,10 +189,6 @@ export class UserService {
   }
 
   /** Stores a password the user chose, which also ends a required change. */
-  async updatePassword(id: UUID, password: string): Promise<void> {
-    await this.userRepository.update(id, { password, mustChangePassword: false });
-  }
-
   /**
    * Sets the roles a user holds to exactly this list (RBAC-1). Returns null
    * when the user does not exist.
@@ -283,6 +282,7 @@ export class UserService {
       );
       await manager.getRepository(User).update(id, { status });
       if (status !== UserStatus.ACTIVE) {
+        await this.sessions.endAll(id, SessionEndReason.DEACTIVATED, { manager });
         await this.roleGrants.assertSomeoneCanStillGrant(manager);
       }
       return true;

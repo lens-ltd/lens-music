@@ -5,13 +5,19 @@ import { clearSession, setAccess } from '@/state/features/authSlice';
 import { setWorkspaces } from '@/state/features/workspaceSlice';
 import { useOpenWorkspace } from '@/hooks/workspaces/useWorkspace';
 import RequiredPasswordChange from '@/pages/authentication/RequiredPasswordChange';
+import Button from '@/components/inputs/Button';
+import Loader from '@/components/inputs/Loader';
+import AuthLayout from '@/components/layout/AuthLayout';
+import { useI18n } from '@/i18n/i18n';
+import { restoreSession } from '@/state/session';
 import { useAppDispatch, useAppSelector } from '@/state/hooks';
 
 /** How often an open session asks what the user may do. */
 const ACCESS_REFRESH_MS = 60_000;
 
 const AuthenticatedRoutes = () => {
-  const { token, user } = useAppSelector((state) => state.auth);
+  const { token, user, status } = useAppSelector((state) => state.auth);
+  const { t } = useI18n();
   const dispatch = useAppDispatch();
   const location = useLocation();
   const { list: workspaces, activeId } = useAppSelector((state) => state.workspace);
@@ -45,6 +51,26 @@ const AuthenticatedRoutes = () => {
       dispatch(clearSession());
     }
   }, [error, dispatch]);
+
+  if (status === 'restoring') {
+    return (
+      <div className="flex min-h-dvh items-center justify-center" role="status" aria-label={t('common.loading')}>
+        <Loader size="medium" className="text-(--muted)" />
+      </div>
+    );
+  }
+
+  if (status === 'unreachable') {
+    return (
+      <AuthLayout>
+        <h1 className="type-page-title">{t('auth.unreachable.title')}</h1>
+        <p className="mt-2 mb-6 type-body text-(--muted)">{t('auth.unreachable.help')}</p>
+        <Button primary size="lg" className="w-full" onClick={() => void restoreSession()}>
+          {t('common.tryAgain')}
+        </Button>
+      </AuthLayout>
+    );
+  }
 
   if (!signedIn) {
     return <Navigate to="/auth/login" replace state={{ from: location }} />;

@@ -1,27 +1,32 @@
 import store from 'store';
 import { createSlice } from '@reduxjs/toolkit';
 
-const persistedToken = store.get('token');
-const persistedUser = store.get('user');
-const hasCompleteSession = Boolean(persistedToken && persistedUser?.id);
+// Access tokens used to be kept here, where any script on the page can read them.
+store.remove('token');
 
-if (!hasCompleteSession) {
-  store.remove('token');
-  store.remove('user');
-}
+/** Says that this browser was signed in, and as whom. It opens nothing by itself. */
+const lastUser = store.get('user');
 
 export const authSlice = createSlice({
   name: 'auth',
   initialState: {
-    token: hasCompleteSession ? persistedToken : undefined,
-    user: hasCompleteSession ? persistedUser : undefined,
+    /** Lives in memory only. After a reload the refresh cookie brings another. */
+    token: undefined as string | undefined,
+    user: lastUser?.id ? lastUser : undefined,
+    /** Whether the session is still being picked up after a reload. */
+    status: (lastUser?.id ? 'restoring' : 'ready') as 'restoring' | 'unreachable' | 'ready',
   },
   reducers: {
     setSession: (state, action) => {
       state.token = action.payload.accessToken;
       state.user = action.payload.user;
-      store.set('token', action.payload.accessToken);
+      state.status = 'ready';
       store.set('user', action.payload.user);
+    },
+    /** The profile as saved. The session it was saved in goes on. */
+    setUser: (state, action) => {
+      state.user = action.payload;
+      store.set('user', action.payload);
     },
     /**
      * What `GET /auth/me` says the user is and may do now. Replaces what the
@@ -37,10 +42,13 @@ export const authSlice = createSlice({
       };
       store.set('user', state.user);
     },
+    setSessionStatus: (state, action: { payload: 'restoring' | 'unreachable' }) => {
+      if (!state.token) state.status = action.payload;
+    },
     clearSession: (state) => {
       state.token = undefined;
       state.user = undefined;
-      store.remove('token');
+      state.status = 'ready';
       store.remove('user');
     },
   },
@@ -48,4 +56,4 @@ export const authSlice = createSlice({
 
 export default authSlice.reducer;
 
-export const { setSession, setAccess, clearSession } = authSlice.actions;
+export const { setSession, setUser, setAccess, setSessionStatus, clearSession } = authSlice.actions;

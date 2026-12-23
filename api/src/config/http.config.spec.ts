@@ -1,7 +1,7 @@
 import { envValidationOptions, envValidationSchema } from './env.validation';
 import { corsOrigins } from './http.config';
 
-const base = { DB_HOST: 'localhost', DB_USER: 'u', DB_NAME: 'n', JWT_SECRET: 'long-enough-secret' };
+const base = { DB_HOST: 'localhost', DB_USER: 'u', DB_NAME: 'n', JWT_SECRET: 'a-secret-that-is-long-enough-for-this' };
 const problems = (env: object) =>
   envValidationSchema.validate({ ...base, ...env }, envValidationOptions).error?.message ?? '';
 

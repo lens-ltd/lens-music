@@ -56,6 +56,10 @@ export const corsOrigins = (env: NodeJS.ProcessEnv = process.env): string[] => {
   return env.APP_URL ? [new URL(env.APP_URL).origin] : [];
 };
 
+/** Whether the site is a developer's own, served without HTTPS. */
+export const isLocalSite = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  env.NODE_ENV !== 'production' && isLocal(env.APP_URL);
+
 /** Proxies in front of the API. Only that many `X-Forwarded-For` entries are believed. */
 export const trustedProxyHops = (env: NodeJS.ProcessEnv = process.env): number =>
   Number(env.TRUST_PROXY_HOPS) || 0;

@@ -10,7 +10,7 @@ import UserLayout from "@/containers/UserLayout";
 import { useI18n } from "@/i18n/i18n";
 import PermissionGroups from "@/pages/roles/PermissionGroups";
 import { useUpdateProfileMutation } from "@/state/api/apiMutationSlice";
-import { setSession } from "@/state/features/authSlice";
+import { setUser } from "@/state/features/authSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useFetchPermissionAreasQuery } from "@/state/api/apiQuerySlice";
 import {
@@ -59,7 +59,7 @@ const UserProfilePage = () => {
         country: formData.country,
         currentPassword: emailChanged ? formData.currentPassword : undefined,
       }).unwrap();
-      dispatch(setSession(response.data));
+      dispatch(setUser(response.data.user));
       setFormData((current) => ({ ...current, currentPassword: "" }));
       setIsEditing(false);
       toast.success(response.message || t("pages.profile.toast.saved"));

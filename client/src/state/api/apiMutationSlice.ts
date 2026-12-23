@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import { prepareRequestHeaders } from "./requestHeaders";
+import { authorizedFetch } from "./authorizedFetch";
 import { API_URL } from "@/constants/environments.constants";
 import type {
   CreateContributorPayload,
@@ -32,13 +32,14 @@ import type {
   WorkspaceRole,
   WorkspaceType,
 } from "@/types/models/workspace.types";
+import type { User } from "@/types/models/user.types";
 import type { SaveReleasePayload } from "@/types/models/release.types";
 
 export const apiMutationSlice = createApi({
   reducerPath: "apiMutation",
   baseQuery: fetchBaseQuery({
     baseUrl: API_URL,
-    prepareHeaders: prepareRequestHeaders,
+    fetchFn: authorizedFetch,
   }),
   endpoints: (builder) => {
     return {
@@ -113,7 +114,7 @@ export const apiMutationSlice = createApi({
       }),
 
       changePassword: builder.mutation<
-        { message: string },
+        { message: string; data: { accessToken: string; user: User } },
         { currentPassword: string; newPassword: string }
       >({
         query: (body) => ({ url: "/auth/password", method: "POST", body }),

@@ -24,7 +24,7 @@ export const envValidationSchema = Joi.object({
   DB_NAME: Joi.string().required(),
   DB_SSL: Joi.string().valid('true', 'false').optional(),
 
-  JWT_SECRET: Joi.string().min(8).required(),
+  JWT_SECRET: Joi.string().min(32).required(),
   APP_URL: Joi.string().uri().required(),
   // The addresses the site is served from, comma-separated.
   CORS_ORIGINS: corsOriginsSchema.optional(),

@@ -5,6 +5,8 @@ import { UUID } from '../../types/common.types';
 export interface AuthUser {
   id: UUID;
   email: string;
+  /** The session this request was made with. */
+  sessionId: UUID;
   /** Read from the database for this request; never from the token. */
   permissions?: string[];
   /** Every workspace the user is a member of, and their role there. */

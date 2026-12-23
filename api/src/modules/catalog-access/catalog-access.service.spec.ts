@@ -10,16 +10,16 @@ const RELEASE_ID = 'release-1' as UUID;
 const WORKSPACE_ID = 'workspace-1' as UUID;
 const memberAs = (role: WorkspaceRole): AuthUser => ({
   id: role.toLowerCase() as UUID,
-  email: `${role}@lens.test`,
+  email: `${role}@lens.test`, sessionId: 'session' as UUID,
   permissions: [],
   workspaces: [{ id: WORKSPACE_ID, role }],
   workspaceId: WORKSPACE_ID,
 });
 const OWNER = memberAs(WorkspaceRole.OWNER);
-const STRANGER: AuthUser = { id: 'stranger' as UUID, email: 's@lens.test', permissions: [] };
+const STRANGER: AuthUser = { id: 'stranger' as UUID, email: 's@lens.test', sessionId: 'session' as UUID, permissions: [] };
 const ADMIN: AuthUser = {
   id: 'admin' as UUID,
-  email: 'admin@lens.test',
+  email: 'admin@lens.test', sessionId: 'session' as UUID,
   permissions: [PERMISSIONS.MANAGE_ALL_RELEASES],
 };
 

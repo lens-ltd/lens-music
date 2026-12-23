@@ -141,12 +141,12 @@ test.describe('release wizard', () => {
 
     // The submitted release is in review, worldwide, on every store.
     const id = page.url().match(/releases\/([0-9a-f-]{36})/)![1];
-    const token = await page.evaluate(() =>
-      JSON.parse(window.localStorage.getItem('token') ?? 'null'),
-    );
+    // The access token is only in the page's memory, so it is read off a request.
+    const [asked] = await Promise.all([page.waitForRequest('**/auth/me'), page.reload()]);
+    const authorization = asked.headers().authorization;
     const response = await page.request.get(
       `${process.env.E2E_API_URL ?? 'http://localhost:8080/api'}/releases/${id}`,
-      { headers: { authorization: `Bearer ${token}` } },
+      { headers: { authorization } },
     );
     const release = (await response.json()).data;
     expect(release.status).toBe('REVIEW');

@@ -6,6 +6,7 @@ import {
   InternalServerErrorException,
   Logger,
   OnModuleInit,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
@@ -31,6 +32,10 @@ import { UserRole } from '../../entities/user-role.entity';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { DEFAULT_SIGNUP_ROLE } from '../../constants/system-roles.constants';
 import { PermissionResolver, ResolvedWorkspace } from '../access/permission-resolver.service';
+import { OpenSession, SessionClient, SessionsService } from '../access/sessions.service';
+import { SessionEndReason } from '../../entities/session.entity';
+import { AccessTokenClaims } from '../../constants/token.constants';
+import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { WorkspaceMembershipService } from '../access/workspace-membership.service';
 import { RoleGrantService } from '../access/role-grant.service';
 import { JOB_QUEUE, JobQueue } from '../queue/job-queue';
@@ -50,6 +55,13 @@ export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
   roles: Array<{ id: string; name: string }>;
   permissions: string[];
 };
+
+/** The refresh token goes into a cookie, never into the body of an answer. */
+export interface SignedIn {
+  user: AuthResponseUser;
+  accessToken: string;
+  refreshToken: string;
+}
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -73,6 +85,7 @@ export class AuthService implements OnModuleInit {
     private readonly resolver: PermissionResolver,
     private readonly roleGrants: RoleGrantService,
     private readonly workspaceMembership: WorkspaceMembershipService,
+    private readonly sessions: SessionsService,
     private readonly attempts: SignInAttemptsService,
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
@@ -96,9 +109,8 @@ export class AuthService implements OnModuleInit {
     this.queue.register<{ email: string }>(PASSWORD_RESET_JOB, ({ email }) => this.sendPasswordReset(email));
   }
 
-  /** The token says who the user is and nothing about what they may do (RBAC-2). */
-  private signToken(user: Pick<User, 'id'>): string {
-    return this.jwtService.sign({ id: user.id }, { expiresIn: '1w' });
+  private signToken({ userId, id }: Pick<OpenSession, 'userId' | 'id'>): string {
+    return this.jwtService.sign({ sub: userId, sid: id } satisfies AccessTokenClaims);
   }
 
   private createToken(): string {
@@ -203,13 +215,24 @@ export class AuthService implements OnModuleInit {
     return user;
   }
 
-  private async buildAuthResponse(
-    user: User,
-  ): Promise<{ user: AuthResponseUser; accessToken: string }> {
-    this.resolver.invalidateUser(user.id);
+  private async openSession(user: User, client: SessionClient): Promise<SignedIn> {
+    const session = await this.sessions.open(user.id, client);
     return {
       user: await this.toPublicAuthUser(user),
-      accessToken: this.signToken(user),
+      accessToken: this.signToken(session),
+      refreshToken: session.refreshToken,
+    };
+  }
+
+  /** The next access token for the browser that holds this refresh token (SEC-6). */
+  async refresh(refreshToken: string | undefined, client: SessionClient): Promise<SignedIn> {
+    const session = await this.sessions.renew(refreshToken, client);
+    const user = session && (await this.userRepository.findOne({ where: { id: session.userId } }));
+    if (!user || user.status !== UserStatus.ACTIVE) throw new UnauthorizedException('Unauthorized');
+    return {
+      user: await this.toPublicAuthUser(user),
+      accessToken: this.signToken(session),
+      refreshToken: session.refreshToken,
     };
   }
 
@@ -291,14 +314,13 @@ export class AuthService implements OnModuleInit {
   async login({
     email,
     password,
-    ip,
+    ...client
   }: {
     email: string;
     password: string;
-    ip?: string;
-  }): Promise<{ user: AuthResponseUser; accessToken: string }> {
+  } & SessionClient): Promise<SignedIn> {
     const address = this.normalizeEmail(email);
-    const attempt = await this.attempts.begin(address, ip);
+    const attempt = await this.attempts.begin(address, client.ip);
     const user = await this.loadUserForAuth(address);
 
     // Always one comparison, so an address without an account takes as long.
@@ -319,7 +341,7 @@ export class AuthService implements OnModuleInit {
         { password: await hashPassword(password) },
       );
     }
-    return this.buildAuthResponse(user);
+    return this.openSession(user, client);
   }
 
   /** An open sign-up whose address nobody has confirmed yet. */
@@ -643,12 +665,13 @@ export class AuthService implements OnModuleInit {
     name,
     phoneNumber,
     password,
+    ...client
   }: {
     token: string;
     name: string;
     phoneNumber?: string | null;
     password: string;
-  }): Promise<{ user: AuthResponseUser; accessToken: string }> {
+  } & SessionClient): Promise<SignedIn> {
     this.assertGoodPassword(password, (await this.getInvitationByToken(token)).email);
     const hashedPassword = await hashPassword(password);
     const user = await this.dataSource.transaction(async (manager) => {
@@ -690,14 +713,18 @@ export class AuthService implements OnModuleInit {
 
     this.sendWelcomeEmailSafely(user.email!, user.name);
 
-    return this.buildAuthResponse(user);
+    return this.openSession(user, client);
   }
 
-  /** Replaces the user's own password, and lifts the block a given one carries. */
+  /**
+   * Replaces the user's own password, and lifts the block a given one carries.
+   * Every session ends, and the browser that asked gets a new one.
+   */
   async changePassword(
     userId: string,
     { currentPassword, newPassword }: ChangePasswordDto,
-  ): Promise<void> {
+    client: SessionClient,
+  ): Promise<SignedIn> {
     const user = await this.loadUserForAuthById(userId);
     if (!user?.password) throw new NotFoundError('User not found', 'AUTH SERVICE');
     if (!(await comparePasswords(currentPassword, user.password))) {
@@ -708,14 +735,18 @@ export class AuthService implements OnModuleInit {
     }
     this.assertGoodPassword(newPassword, user.email);
 
-    await this.userService.updatePassword(user.id, await hashPassword(newPassword));
-    this.resolver.invalidateUser(user.id);
+    const password = await hashPassword(newPassword);
+    await this.dataSource.transaction(async (manager) => {
+      await manager.getRepository(User).update(user.id, { password, mustChangePassword: false });
+      await this.sessions.endAll(user.id, SessionEndReason.PASSWORD_CHANGED, { manager });
+    });
+    return this.openSession(user, client);
   }
 
   async updateProfile(
-    userId: string,
+    { id: userId, sessionId }: Pick<AuthUser, 'id' | 'sessionId'>,
     dto: UpdateProfileDto,
-  ): Promise<{ user: AuthResponseUser; accessToken: string }> {
+  ): Promise<{ user: AuthResponseUser }> {
     const user = await this.loadUserForAuthById(userId);
     if (!user || !user.password) {
       throw new NotFoundError('User not found', 'AUTH SERVICE');
@@ -776,6 +807,7 @@ export class AuthService implements OnModuleInit {
 
     await this.userRepository.save(user);
     if (emailChanged) {
+      await this.sessions.endAll(user.id, SessionEndReason.EMAIL_CHANGED, { except: sessionId });
       void this.sendEmailVerification(user).catch((error) => {
         this.logger.warn(
           `Failed to send the email confirmation link to user ${user.id}: ${this.getErrorMessage(error)}`,
@@ -786,7 +818,8 @@ export class AuthService implements OnModuleInit {
     if (!refreshedUser) {
       throw new NotFoundError('User not found', 'AUTH SERVICE');
     }
-    return this.buildAuthResponse(refreshedUser);
+    this.resolver.invalidateUser(user.id);
+    return { user: await this.toPublicAuthUser(refreshedUser) };
   }
 
   private hashToken(token: string): string {
@@ -938,6 +971,7 @@ export class AuthService implements OnModuleInit {
         .update(reset.userId, { password: hashedPassword, mustChangePassword: false });
       // The link reached the address, which proves it as well as a confirmation does.
       await this.confirmAddress(reset.userId, manager);
+      await this.sessions.endAll(reset.userId, SessionEndReason.PASSWORD_RESET, { manager });
       return reset.userId;
     });
     await this.afterAddressProved(userId);

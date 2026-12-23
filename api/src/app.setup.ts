@@ -53,6 +53,8 @@ export const configureApp = (app: INestApplication): INestApplication => {
     origin: corsOrigins(),
     allowedHeaders: ['authorization', 'content-type', WORKSPACE_HEADER],
     exposedHeaders: ['Retry-After'],
+    // The refresh cookie, which only `/api/auth` is sent.
+    credentials: true,
     maxAge: 600,
   });
   app.use(requestTiming);

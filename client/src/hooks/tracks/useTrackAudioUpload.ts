@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import store from "store";
 import { API_URL, CLOUDINARY_CLOUD_NAME } from "@/constants/environments.constants";
+import { authorizedFetch } from "@/state/api/authorizedFetch";
 import {
   AudioMetadata,
   computeSha256,
@@ -54,23 +54,11 @@ const useTrackAudioUpload = () => {
   const xhrRef = useRef<XMLHttpRequest | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const getAuthHeaders = (): Record<string, string> => {
-    const token = store.get("token") as string | undefined;
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-    if (token) {
-      headers["authorization"] = `Bearer ${token}`;
-    }
-    return headers;
-  };
-
   const fetchSignature = async (
     trackId: string,
     signal: AbortSignal,
   ): Promise<SignatureResponse["data"]> => {
-    const response = await fetch(`${API_URL}/tracks/${trackId}/audio/sign`, {
-      headers: getAuthHeaders(),
+    const response = await authorizedFetch(`${API_URL}/tracks/${trackId}/audio/sign`, {
       signal,
     });
 
@@ -166,11 +154,11 @@ const useTrackAudioUpload = () => {
     audioMeta: AudioMetadata,
     checksumSha256: string,
   ): Promise<unknown> => {
-    const response = await fetch(
+    const response = await authorizedFetch(
       `${API_URL}/tracks/${trackId}/audio/register`,
       {
         method: "POST",
-        headers: getAuthHeaders(),
+        headers: { "Content-Type": "application/json" },
         signal,
         body: JSON.stringify({
           secureUrl: cloudinaryResult.secure_url,
@@ -287,9 +275,6 @@ const useTrackAudioUpload = () => {
         throw error;
       }
     },
-    // These request helpers are scoped to the hook and read only module constants;
-    // retaining one upload callback prevents an in-flight upload from being replaced.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [t],
   );
 

@@ -23,6 +23,8 @@ export interface ResolvedAccess {
   roles: Array<{ id: UUID; name: string }>;
   /** The distinct permissions of every role the user holds. */
   permissions: string[];
+  /** The sessions still open (SEC-6). A token of any other is refused. */
+  sessionIds: UUID[];
   /** The user's own workspace first, then the others by name. */
   workspaces: ResolvedWorkspace[];
 }
@@ -53,6 +55,20 @@ export class PermissionResolver {
     }
     this.cache.set(userId, { at: Date.now(), access });
     return access;
+  }
+
+  /**
+   * The user's access when this session of theirs is open, otherwise null. One
+   * opened a moment ago on another instance is not in the cache yet, so an
+   * unknown session is looked up before it is refused.
+   */
+  async resolveSession(userId: UUID, sessionId: UUID): Promise<ResolvedAccess | null> {
+    let access = await this.resolve(userId);
+    if (access && !access.sessionIds.includes(sessionId)) {
+      this.invalidateUser(userId);
+      access = await this.resolve(userId);
+    }
+    return access?.sessionIds.includes(sessionId) ? access : null;
   }
 
   /**
@@ -87,10 +103,11 @@ export class PermissionResolver {
       [userId],
     );
     if (!user) return null;
-    const [roles, permissions, workspaces]: [
+    const [roles, permissions, workspaces, sessions]: [
       Array<{ id: UUID; name: string }>,
       Array<{ name: string }>,
       ResolvedWorkspace[],
+      Array<{ id: UUID }>,
     ] = await Promise.all([
       manager.query(
         `SELECT r."id", r."name" FROM "user_roles" ur
@@ -112,8 +129,18 @@ export class PermissionResolver {
          WHERE m."user_id" = $1 ORDER BY "isPersonal" DESC, lower(w."name")`,
         [userId],
       ),
+      manager.query(
+        `SELECT "id" FROM "sessions" WHERE "user_id" = $1 AND "revoked_at" IS NULL AND "expires_at" > now()`,
+        [userId],
+      ),
     ]);
-    return { ...user, roles, permissions: permissions.map((row) => row.name), workspaces };
+    return {
+      ...user,
+      roles,
+      permissions: permissions.map((row) => row.name),
+      workspaces,
+      sessionIds: sessions.map((row) => row.id),
+    };
   }
 
   /** Call after a user's roles, status or workspaces change. */

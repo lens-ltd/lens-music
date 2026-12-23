@@ -863,6 +863,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-18 | Sign-in slows down after failures; sign-up and reset answer the same for every address | 2 | done |
 | SEC-10 | Emailed links are stored as hashes and stay out of addresses and logs | 2 | done |
 | SEC-11 | One password rule for every form and route; stronger hashes | 1 | done |
+| SEC-6 | Sessions that can be listed and ended; short access tokens with a refresh cookie | 1 | done; needs a 32-character `JWT_SECRET` and the API on the same domain as the site |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { usePermissions } from '@/hooks/auth/usePermissions';
-import { clearSession } from '@/state/features/authSlice';
+import { useSignOut } from '@/hooks/auth/useSignOut';
 import { setSidebarOpen } from '@/state/features/sidebarSlice';
 import { useAppDispatch, useAppSelector } from '@/state/hooks';
 import {
@@ -118,9 +118,9 @@ const Navbar = ({
   standalone,
 }: NavbarProps) => {
   const { user } = useAppSelector((state) => state.auth);
+  const signOut = useSignOut();
   const sidebarOpen = useAppSelector((state) => state.sidebar.isOpen);
   const dispatch = useAppDispatch();
-  const navigate = useNavigate();
   const { t } = useI18n();
   const derived = useDerivedBreadcrumb();
   const trail = breadcrumb ?? derived;
@@ -295,8 +295,8 @@ const Navbar = ({
                 tabIndex={openMenu === 'account' ? 0 : -1}
                 className={menuItemClass}
                 onClick={() => {
-                  dispatch(clearSession());
-                  navigate('/');
+                  setOpenMenu(null);
+                  void signOut();
                 }}
               >
                 <LuLogOut className="size-4 text-(--muted)" aria-hidden="true" />
