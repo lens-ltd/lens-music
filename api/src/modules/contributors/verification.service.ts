@@ -24,6 +24,9 @@ import { getPagination, getPagingData } from '../../helpers/pagination.helper';
 import { UUID } from '../../types/common.types';
 import { EmailService } from '../email/email.service';
 import { ContributorAccessService } from './contributor-access.service';
+import { VerificationFile } from '../../entities/verification-file.entity';
+import { canInWorkspace } from '../../common/workspace-scope';
+import { StoredFile, VerificationFilesService } from './verification-files.service';
 import { DecideVerificationDto, RequestVerificationDto } from './dto/verification.dto';
 import { errorText } from '../../common/safe-log';
 
@@ -54,6 +57,7 @@ export class VerificationService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly contributorAccess: ContributorAccessService,
     private readonly emailService: EmailService,
+    private readonly files: VerificationFilesService,
   ) {}
 
   /** Sets the contributor's status from its newest request. */
@@ -103,17 +107,32 @@ export class VerificationService {
    * contributor has never been asked about, or the last ask was rejected or
    * sent back for more: that is how a rejection is reopened.
    */
-  async request(contributorId: UUID, dto: RequestVerificationDto, actor: AuthUser) {
+  async request(contributorId: UUID, dto: RequestVerificationDto, actor: AuthUser, uploads: Express.Multer.File[]) {
     await this.contributorAccess.assertCanManage(actor, contributorId);
     const links = [...new Set((dto.links ?? []).map((link) => link.trim()).filter(Boolean))];
     const note = dto.note?.trim() || null;
-    if (links.length === 0 && !note) {
+    if (links.length === 0 && !note && uploads.length === 0) {
       throw new BadRequestException(
-        'Add at least one link to an official profile, or a note, so the reviewer has something to check',
+        'Add at least one link to an official profile, a document or a note, so the reviewer has something to check',
       );
     }
 
-    const id = await this.dataSource.transaction(async (manager) => {
+    // Stored before the transaction: an upload is slow, and a row would stay locked.
+    const stored = await this.files.store(uploads);
+    const id = await this.saveRequest(contributorId, { links, note, stored }, actor).catch(async (error) => {
+      await this.files.discard(stored);
+      throw error;
+    });
+    const [request] = await this.files.addTo([await this.one(id)], actor);
+    return request;
+  }
+
+  private saveRequest(
+    contributorId: UUID,
+    { links, note, stored }: { links: string[]; note: string | null; stored: StoredFile[] },
+    actor: AuthUser,
+  ): Promise<UUID> {
+    return this.dataSource.transaction(async (manager) => {
       const contributor = await manager
         .getRepository(Contributor)
         .findOne({ where: { id: contributorId }, lock: { mode: 'pessimistic_write' } });
@@ -137,10 +156,13 @@ export class VerificationService {
           createdById: actor.id,
         }),
       );
+      // An outside manager's papers are theirs, not the contributor's workspace's.
+      const workspaceId = canInWorkspace(actor, contributor.workspaceId, 'EDIT') ? contributor.workspaceId : actor.workspaceId ?? null;
+      const files = manager.getRepository(VerificationFile);
+      await files.save(stored.map((file) => files.create({ ...file, requestId: created.id, workspaceId })));
       await this.syncContributor(manager, contributorId, actor.id);
       return created.id;
     });
-    return this.one(id);
   }
 
   private async one(id: UUID) {
@@ -157,15 +179,19 @@ export class VerificationService {
     if (!(actor.permissions ?? []).includes(PERMISSIONS.VERIFY_CONTRIBUTOR)) {
       await this.contributorAccess.assertCanManage(actor, contributorId);
     }
-    return this.dataSource.query(
+    const requests = await this.dataSource.query(
       `SELECT ${REQUEST_COLUMNS} FROM "contributor_verification_requests" r ${REQUEST_JOINS}
        WHERE r."contributor_id" = $1 ORDER BY r."created_at" DESC LIMIT 100`,
       [contributorId],
     );
+    return this.files.addTo(requests, actor);
   }
 
   /** The reviewers' queue: oldest first, so nothing waits behind newer asks. */
-  async queue({ page, size, status }: { page: number; size: number; status?: VerificationRequestStatus }) {
+  async queue(
+    { page, size, status }: { page: number; size: number; status?: VerificationRequestStatus },
+    actor: AuthUser,
+  ) {
     const { take, skip } = getPagination({ page, size });
     const wanted = status ?? VerificationRequestStatus.PENDING;
     const [rows, [{ count }]] = await Promise.all([
@@ -185,15 +211,15 @@ export class VerificationService {
         [wanted],
       ),
     ]);
-    return getPagingData({ data: [rows, count], page, size });
+    return getPagingData({ data: [await this.files.addTo(rows, actor), count], page, size });
   }
 
   /**
    * What a reviewer needs to decide (VER-3): the evidence, the contributor,
    * other contributors with the same name, and what the requester asked before.
    */
-  async detail(id: UUID) {
-    const request = await this.one(id);
+  async detail(id: UUID, actor: AuthUser) {
+    const [request] = await this.files.addTo([await this.one(id)], actor);
     const [contributor] = await this.dataSource.query(
       `SELECT c."id", c."name", c."display_name" AS "displayName", c."type", c."country", c."email",
          c."profile_links" AS "profileLinks", c."verification_status" AS "verificationStatus",
@@ -230,7 +256,7 @@ export class VerificationService {
           )
         : [],
     ]);
-    return { ...request, contributor, sameName, contributorHistory, requesterHistory };
+    return { ...request, contributor, sameName, contributorHistory: await this.files.addTo(contributorHistory, actor), requesterHistory };
   }
 
   /** Takes a request, so other reviewers see someone is on it. */

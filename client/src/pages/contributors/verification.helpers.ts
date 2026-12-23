@@ -35,3 +35,14 @@ export const heldByMe = (
       request.claimedBy.id === userId &&
       now - new Date(request.claimedAt).getTime() < claimMinutes * 60_000,
   );
+
+export const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+export const MAX_DOCUMENTS = 3;
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+/** The message for a document the API would refuse, or nothing. The API reads the content itself. */
+export const documentProblem = (file: Pick<File, 'type' | 'size'>): string | undefined => {
+  if (!DOCUMENT_TYPES.includes(file.type)) return 'pages.verification.request.documentType';
+  if (file.size > MAX_DOCUMENT_BYTES) return 'pages.verification.request.documentSize';
+  return undefined;
+};

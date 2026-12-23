@@ -9,12 +9,21 @@ interface PersonRef {
   email?: string;
 }
 
+/** A document given as evidence. Listed only for those who may open it. */
+export interface VerificationFile {
+  id: string;
+  name: string;
+  type: string;
+  sizeBytes: number;
+}
+
 /** One ask to verify a contributor, with its evidence and how it ended. */
 export interface VerificationRequest {
   id: string;
   contributorId: string;
   status: VerificationRequestStatus;
   links: string[];
+  files: VerificationFile[];
   note: string | null;
   createdAt: string;
   reviewedAt: string | null;

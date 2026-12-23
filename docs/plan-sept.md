@@ -872,6 +872,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-19 | Answers name other people by id and name only; the signed-in user has a fixed shape | 1 | done |
 | SEC-20 | Plain answers to unexpected errors, with a reference that is also in the log; `NODE_ENV` is required | 1 | done |
 | SEC-21 | Checked database certificate; one login for the running API and one for migrations (**Owner** runs `api/scripts/db-roles.sql`) | 1 | done |
+| VER-1 | Documents with a verification request: private, checked by content, every opening recorded, deleted after 90 days | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
