@@ -72,5 +72,6 @@ export default async function globalSetup(): Promise<void> {
     RESEND_API_KEY: 're_test',
     RESEND_FROM_EMAIL: 'test@lens.test',
     LOG_LEVEL: 'silent',
+    ADMIN_INITIAL_PASSWORD: 'violet kettle harbour',
   });
 }

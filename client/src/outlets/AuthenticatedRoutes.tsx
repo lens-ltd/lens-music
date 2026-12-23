@@ -4,6 +4,7 @@ import { useGetMeQuery } from '@/state/api/apiQuerySlice';
 import { clearSession, setAccess } from '@/state/features/authSlice';
 import { setWorkspaces } from '@/state/features/workspaceSlice';
 import { useOpenWorkspace } from '@/hooks/workspaces/useWorkspace';
+import RequiredPasswordChange from '@/pages/authentication/RequiredPasswordChange';
 import { useAppDispatch, useAppSelector } from '@/state/hooks';
 
 /** How often an open session asks what the user may do. */
@@ -19,7 +20,7 @@ const AuthenticatedRoutes = () => {
 
   // Permissions are read from the API, on load and every minute after, so a
   // role change or a deactivation reaches an open session.
-  const { data, error } = useGetMeQuery(undefined, {
+  const { data, error, refetch } = useGetMeQuery(undefined, {
     skip: !signedIn,
     pollingInterval: ACCESS_REFRESH_MS,
     refetchOnMountOrArgChange: true,
@@ -47,6 +48,10 @@ const AuthenticatedRoutes = () => {
 
   if (!signedIn) {
     return <Navigate to="/auth/login" replace state={{ from: location }} />;
+  }
+
+  if (user.mustChangePassword) {
+    return <RequiredPasswordChange onChanged={() => void refetch()} />;
   }
 
   return <Outlet />;

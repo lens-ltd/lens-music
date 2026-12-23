@@ -168,6 +168,8 @@ cd api
 npm run seed
 ```
 
+Set `ADMIN_EMAIL` and `ADMIN_INITIAL_PASSWORD` (10 to 72 characters) in `api/.env` first: the seed creates the first admin from them and stops when the password is missing or easy to guess. The admin chooses a new password at the first sign-in. An admin that already exists is not changed.
+
 This runs the seed pipeline defined in the backend package and can populate initial reference data used by the application.
 
 ## Database Migrations

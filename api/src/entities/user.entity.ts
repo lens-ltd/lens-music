@@ -27,6 +27,10 @@ export class User extends Person {
   })
   password!: string;
 
+  /** Set for the seeded admin: nothing else works until they choose a password. */
+  @Column({ name: 'must_change_password', type: 'boolean', nullable: false, default: false, select: false })
+  mustChangePassword!: boolean;
+
   // AVATAR URL
   /**
    * When the user proved the address is theirs (VER-6). Empty only for an

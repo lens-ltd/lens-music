@@ -31,6 +31,8 @@ import { DEFAULT_SIGNUP_ROLE } from '../../constants/system-roles.constants';
 import { PermissionResolver, ResolvedWorkspace } from '../access/permission-resolver.service';
 import { WorkspaceMembershipService } from '../access/workspace-membership.service';
 import { RoleGrantService } from '../access/role-grant.service';
+import { passwordProblem } from '../../helpers/password-policy.helper';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 /** User fields returned to the client, with the roles held and what they allow. */
@@ -233,6 +235,7 @@ export class AuthService {
     return {
       ...rest,
       emailVerified: Boolean(user.emailVerifiedAt),
+      mustChangePassword: access?.mustChangePassword ?? false,
       roles: access?.roles ?? [],
       permissions: access?.permissions ?? [],
       workspaces: access?.workspaces ?? [],
@@ -629,6 +632,26 @@ export class AuthService {
     return this.buildAuthResponse(user);
   }
 
+  /** Replaces the user's own password, and lifts the block a given one carries. */
+  async changePassword(
+    userId: string,
+    { currentPassword, newPassword }: ChangePasswordDto,
+  ): Promise<void> {
+    const user = await this.loadUserForAuthById(userId);
+    if (!user?.password) throw new NotFoundError('User not found', 'AUTH SERVICE');
+    if (!(await comparePasswords(currentPassword, user.password))) {
+      throw new ValidationError('Current password is incorrect', 'AUTH SERVICE');
+    }
+    if (currentPassword === newPassword) {
+      throw new ValidationError('Choose a password you are not using now', 'AUTH SERVICE');
+    }
+    const problem = passwordProblem(newPassword, user.email);
+    if (problem) throw new ValidationError(problem, 'AUTH SERVICE');
+
+    await this.userService.updatePassword(user.id, await hashPassword(newPassword));
+    this.resolver.invalidateUser(user.id);
+  }
+
   async updateProfile(
     userId: string,
     dto: UpdateProfileDto,
@@ -835,5 +858,6 @@ export class AuthService {
 
     await this.userService.updatePassword(resetRequest.userId, hashedPassword);
     await this.passwordResetRepository.delete({ userId: resetRequest.userId });
+    this.resolver.invalidateUser(resetRequest.userId);
   }
 }

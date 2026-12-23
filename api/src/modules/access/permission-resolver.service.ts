@@ -18,6 +18,8 @@ export interface ResolvedAccess {
   id: UUID;
   email: string;
   status: UserStatus;
+  /** Only the password change is open to them until they make one. */
+  mustChangePassword: boolean;
   roles: Array<{ id: UUID; name: string }>;
   /** The distinct permissions of every role the user holds. */
   permissions: string[];
@@ -80,8 +82,8 @@ export class PermissionResolver {
 
   /** Reads past the cache, inside the caller's transaction when one is given. */
   async read(userId: UUID, manager: EntityManager = this.dataSource.manager): Promise<ResolvedAccess | null> {
-    const [user]: Array<{ id: UUID; email: string; status: UserStatus }> = await manager.query(
-      `SELECT "id", "email", "status" FROM "user" WHERE "id" = $1`,
+    const [user]: Array<{ id: UUID; email: string; status: UserStatus; mustChangePassword: boolean }> = await manager.query(
+      `SELECT "id", "email", "status", "must_change_password" AS "mustChangePassword" FROM "user" WHERE "id" = $1`,
       [userId],
     );
     if (!user) return null;
