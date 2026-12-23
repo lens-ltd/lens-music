@@ -490,6 +490,11 @@ describe('Access matrix (e2e)', () => {
       });
   });
   afterAll(async () => {
+    // Other files share this database, and some of them count what is in it.
+    await sql(`DELETE FROM "releases" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
+    await sql(`DELETE FROM "contributors" WHERE "workspace_id" = ANY($1::uuid[])`, [[workspaces.mine, workspaces.strangers]]);
+    await sql(`DELETE FROM "user_invitations" WHERE "email" LIKE 'matrix-%'`);
+    await sql(`DELETE FROM "genres" WHERE "name" LIKE 'Genre %'`);
     await app?.close();
   });
 
