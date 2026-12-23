@@ -37,7 +37,8 @@ export class AuditSnapshotService {
         );
       case 'release':
         return this.one(
-          `SELECT "status", "review_notes" AS "reviewNotes", "reviewed_by_id" AS "reviewedById",
+          `SELECT "status", "review_notes" AS "reviewNotes", "review_reason_code" AS "reviewReasonCode",
+             "review_claimed_by_id" AS "reviewClaimedById", "reviewed_by_id" AS "reviewedById",
              "submitted_by_id" AS "submittedById", "takedown_requested_at" AS "takedownRequestedAt",
              "takedown_requested_by_id" AS "takedownRequestedById", "takedown_reason" AS "takedownReason"
            FROM "releases" WHERE "id" = $1`,

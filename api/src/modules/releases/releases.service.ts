@@ -1,3 +1,6 @@
+import { recordStatusChange } from './release-history';
+import { ReleaseReviewService } from './release-review.service';
+import { REVIEW_REASONS, ReviewReasonCode } from '../../constants/release-review.constants';
 import {
   BadRequestException,
   ConflictException,
@@ -104,6 +107,7 @@ export class ReleaseService {
     private readonly saver: ReleaseSaveService,
     private readonly identifiers: IdentifiersService,
     private readonly delivery: DeliveryService,
+    private readonly review: ReleaseReviewService,
   ) { }
 
   private readonly logger = new Logger(ReleaseService.name);
@@ -347,6 +351,7 @@ export class ReleaseService {
         .getRepository(Track)
         .update({ releaseId: id }, { status: TrackStatus.VALIDATED });
 
+      const statusBefore = release.status;
       transition(release, ReleaseStatus.REVIEW, user);
       release.submittedById = user.id;
       release.submittedAt = new Date();
@@ -357,6 +362,12 @@ export class ReleaseService {
       }
       const { tracks: _tracks, ...columns } = release;
       const saved = await releases.save(columns as Release);
+      await recordStatusChange(manager, {
+        releaseId: id,
+        from: statusBefore,
+        to: ReleaseStatus.REVIEW,
+        actorId: user.id,
+      });
       return { ...check, release: saved };
     });
   }
@@ -405,7 +416,31 @@ export class ReleaseService {
     return { valid: true, issues: artist.issues, errors: [] };
   }
 
-  async approveRelease(id: UUID, user: AuthUser): Promise<Release> {
+  /** Saves a review decision, its history row, and frees the claim, together. */
+  private saveDecision(
+    release: Release,
+    decision: Pick<Parameters<typeof recordStatusChange>[1], 'to' | 'reasonCode' | 'note' | 'checklist'>,
+    user: AuthUser,
+  ): Promise<Release> {
+    return this.dataSource.transaction(async (manager) => {
+      const releases = manager.getRepository(Release);
+      const saved = await releases.save(release);
+      await releases.update(release.id, { reviewClaimedById: null, reviewClaimedAt: null });
+      await recordStatusChange(manager, {
+        releaseId: release.id,
+        from: ReleaseStatus.REVIEW,
+        actorId: user?.id,
+        ...decision,
+      });
+      return saved;
+    });
+  }
+
+  async approveRelease(
+    id: UUID,
+    user: AuthUser,
+    checklist: readonly string[] = [],
+  ): Promise<Release> {
     const release = await this.releaseRepository.findOne({
       where: { id },
       relations: { createdBy: true },
@@ -423,6 +458,7 @@ export class ReleaseService {
         'You submitted this release, so someone else has to approve it',
       );
     }
+    await this.review.assertNotHeldByOther(id, user);
     // Nothing goes to stores under an artist nobody has checked (VER-4).
     const unverified = await this.unverifiedPrimaryArtists(id);
     if (unverified.length > 0) {
@@ -443,11 +479,16 @@ export class ReleaseService {
 
     transition(release, ReleaseStatus.APPROVED, user);
     release.reviewNotes = undefined;
+    release.reviewReasonCode = null;
     release.reviewedById = user?.id;
     release.reviewedAt = new Date();
     release.lastUpdatedById = user?.id;
 
-    const savedRelease = await this.releaseRepository.save(release);
+    const savedRelease = await this.saveDecision(
+      release,
+      { to: ReleaseStatus.APPROVED, checklist },
+      user,
+    );
     // Approval queues the deliveries and returns; the work runs in jobs. A
     // release that cannot be queued stays approved and is delivered by hand.
     try {
@@ -480,13 +521,19 @@ export class ReleaseService {
       throw new ConflictException('Only releases in review can be rejected');
     }
 
+    await this.review.assertNotHeldByOther(id, user);
     transition(release, ReleaseStatus.DRAFT, user);
     release.reviewNotes = dto.reviewNotes;
+    release.reviewReasonCode = dto.reasonCode;
     release.reviewedById = user?.id;
     release.reviewedAt = new Date();
     release.lastUpdatedById = user?.id;
 
-    const savedRelease = await this.releaseRepository.save(release);
+    const savedRelease = await this.saveDecision(
+      release,
+      { to: ReleaseStatus.DRAFT, reasonCode: dto.reasonCode, note: dto.reviewNotes },
+      user,
+    );
     await this.notifyReleaseReviewOutcome(savedRelease, 'REJECTED');
     return savedRelease;
   }
@@ -500,12 +547,13 @@ export class ReleaseService {
       return;
     }
 
+    const reasonText = REVIEW_REASONS[release.reviewReasonCode as ReviewReasonCode];
     try {
       await this.emailService.sendReleaseReviewEmail({
         to: recipient,
         releaseTitle: release.title,
         outcome,
-        reviewNotes: release.reviewNotes,
+        reviewNotes: reasonText ? `${reasonText}. ${release.reviewNotes ?? ''}`.trim() : release.reviewNotes,
         releaseId: release.id,
       });
     } catch (error) {

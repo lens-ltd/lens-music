@@ -205,4 +205,16 @@ describe('Delivery (e2e)', () => {
     // No store was ever reached, so there is nothing to take down anywhere.
     expect(release.status).toBe(ReleaseStatus.TAKENDOWN);
   });
+
+  it('keeps every status change of the release, whoever or whatever made it', async () => {
+    const history = await http().get(`/api/releases/${releaseId}/history`).set(as(artistToken)).expect(200);
+    const steps: Array<{ from: string; to: string; actor: { id: string } | null }> = history.body.data;
+    // The move to LIVE in between was made by this test straight in the database.
+    expect(steps.map(({ from, to }) => `${from}>${to}`).reverse()).toEqual([
+      'APPROVED>DELIVERING',
+      'LIVE>TAKEDOWN_REQUESTED',
+      'TAKEDOWN_REQUESTED>TAKENDOWN',
+    ]);
+    expect(steps[0].actor).not.toBeNull();
+  });
 });

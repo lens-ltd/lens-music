@@ -1,3 +1,5 @@
+import { ApproveReleaseDto } from './dto/approve-release.dto';
+import { ReleaseReviewService } from './release-review.service';
 import {
   Body,
   Controller,
@@ -7,6 +9,7 @@ import {
   HttpStatus,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -47,6 +50,7 @@ export class ReleasesController {
     private readonly releaseService: ReleaseService,
     private readonly releaseQueryService: ReleaseQueryService,
     private readonly catalogAccess: CatalogAccessService,
+    private readonly releaseReviewService: ReleaseReviewService,
   ) {}
   @Post()
   @Permissions(PERMISSIONS.CREATE_RELEASE)
@@ -175,15 +179,56 @@ export class ReleasesController {
     });
     return { message: "Review queue fetched successfully", data: releases };
   }
+  /** Who holds the review, the checklist and the reasons to send a release back. */
+  @Get(":id/review")
+  @Permissions(PERMISSIONS.REVIEW_RELEASE)
+  async getReview(@Param("id", ParseUUIDPipe) id: string) {
+    const data = await this.releaseReviewService.review(id);
+    return { message: "Review fetched successfully", data };
+  }
+  @Post(":id/review/claim")
+  @HttpCode(HttpStatus.OK)
+  @Permissions(PERMISSIONS.REVIEW_RELEASE)
+  @Audited('release')
+  async claimReview(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const data = await this.releaseReviewService.claim(id, user);
+    return { message: "Review claimed", data };
+  }
+  @Post(":id/review/release")
+  @HttpCode(HttpStatus.OK)
+  @Permissions(PERMISSIONS.REVIEW_RELEASE)
+  @Audited('release')
+  async releaseReview(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const data = await this.releaseReviewService.release(id, user);
+    return { message: "Review released", data };
+  }
+  /** Every status the release went through: who, when and why (LIFE-7). */
+  @Get(":id/history")
+  @Permissions(PERMISSIONS.READ_RELEASE)
+  async getHistory(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.catalogAccess.assertCanReadRelease(id, user);
+    const data = await this.releaseReviewService.history(id);
+    return { message: "Release history fetched successfully", data };
+  }
   @Post(":id/approve")
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.APPROVE_RELEASE)
   @Audited('release')
   async approveRelease(
     @Param("id") id: string,
+    @Body() dto: ApproveReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
-    const release = await this.releaseService.approveRelease(id, user);
+    const release = await this.releaseService.approveRelease(id, user, dto.checklist);
     return { message: "Release approved successfully", data: release };
   }
   @Post(":id/reject")

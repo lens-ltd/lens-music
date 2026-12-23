@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { ReleaseStatus } from '../src/constants/release.constants';
+import { REVIEW_CHECKLIST } from '../src/constants/release-review.constants';
 import { seedPermissions } from '../src/seeds/permission.seeds';
 import { seedRoles } from '../src/seeds/role.seeds';
 import { seedUsers } from '../src/seeds/user.seeds';
@@ -230,6 +231,7 @@ describe('Audit log and verification (e2e)', () => {
       const refused = await http()
         .post(`/api/releases/${releaseId}/approve`)
         .set(bearer(reviewer.token))
+        .send({ checklist: [...REVIEW_CHECKLIST] })
         .expect(409);
       expect(refused.body).toMatchObject({
         code: 'artist.unverified',
@@ -250,7 +252,10 @@ describe('Audit log and verification (e2e)', () => {
         decision: 'APPROVED',
         reasonCode: 'KNOWN_TO_LENS',
       }).expect(200);
-      const next = await http().post(`/api/releases/${releaseId}/approve`).set(bearer(reviewer.token));
+      const next = await http()
+        .post(`/api/releases/${releaseId}/approve`)
+        .set(bearer(reviewer.token))
+        .send({ checklist: [...REVIEW_CHECKLIST] });
       expect(next.body.code).not.toBe('artist.unverified');
       const after = await http()
         .get(`/api/releases/${releaseId}/delivery/blockers`)

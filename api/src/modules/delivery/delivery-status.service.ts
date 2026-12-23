@@ -1,3 +1,4 @@
+import { recordStatusChange } from '../releases/release-history';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
@@ -64,8 +65,11 @@ export async function syncReleaseStatus(manager: EntityManager, releaseId: UUID)
     stores: stores.map((store) => store.deliveryStatus),
   });
   if (next === release.status) return;
+  const from = release.status;
   transition(release, next);
   await manager.getRepository(Release).update(release.id, { status: release.status });
+  // Moved by what stores and partners reported, so by nobody in particular.
+  await recordStatusChange(manager, { releaseId: release.id, from, to: next });
 }
 
 /**

@@ -84,6 +84,7 @@ const setup = (release: Release) => {
   const query = jest.fn().mockImplementation(async (sql: string) =>
     sql.includes('email_verified_at') ? [{ verified: true }] : [],
   );
+  const review = { assertNotHeldByOther: jest.fn().mockResolvedValue(undefined) };
   const dataSource = {
     manager,
     query,
@@ -137,9 +138,10 @@ const setup = (release: Release) => {
     saver as never,
     identifiers as never,
     delivery as never,
+    review as never,
   );
 
-  return { service, releaseRepository, defaults, readiness, identifiers, saver, delivery, query };
+  return { service, releaseRepository, defaults, readiness, identifiers, saver, delivery, query, review };
 };
 
 const SUBMIT = { rightsConfirmed: true };
@@ -348,7 +350,7 @@ describe('ReleaseService review transitions', () => {
   it('rejects a release in REVIEW back to DRAFT with notes', async () => {
     const { service, notify } = setupInReview();
 
-    const saved = await service.rejectRelease(RELEASE_ID, { reviewNotes: 'Cover is blurry' }, USER);
+    const saved = await service.rejectRelease(RELEASE_ID, { reasonCode: 'OTHER', reviewNotes: 'Cover is blurry' }, USER);
 
     expect(saved.status).toBe(ReleaseStatus.DRAFT);
     expect(saved.reviewNotes).toBe('Cover is blurry');
@@ -364,7 +366,7 @@ describe('ReleaseService review transitions', () => {
       const { service } = setup(release);
 
       await expect(
-        service.rejectRelease(RELEASE_ID, { reviewNotes: 'No' }, USER),
+        service.rejectRelease(RELEASE_ID, { reasonCode: 'OTHER', reviewNotes: 'No' }, USER),
       ).rejects.toBeInstanceOf(ConflictException);
     },
   );
@@ -375,7 +377,7 @@ describe('ReleaseService review transitions', () => {
 
     await expect(service.approveRelease(RELEASE_ID, USER)).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      service.rejectRelease(RELEASE_ID, { reviewNotes: 'No' }, USER),
+      service.rejectRelease(RELEASE_ID, { reasonCode: 'OTHER', reviewNotes: 'No' }, USER),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 

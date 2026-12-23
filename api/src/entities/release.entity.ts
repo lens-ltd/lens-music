@@ -280,6 +280,17 @@ export class Release extends AbstractEntity {
   @Column({ name: "review_notes", type: "text", nullable: true })
   reviewNotes?: string;
 
+  // REVIEW REASON (why it was sent back; one of REVIEW_REASONS)
+  @Column({ name: "review_reason_code", type: "varchar", length: 60, nullable: true })
+  reviewReasonCode?: string | null;
+
+  // REVIEW CLAIM (the reviewer working on it; read through ReleaseReviewService)
+  @Column({ name: "review_claimed_by_id", type: "uuid", nullable: true, select: false })
+  reviewClaimedById?: UUID | null;
+
+  @Column({ name: "review_claimed_at", type: "timestamptz", nullable: true, select: false })
+  reviewClaimedAt?: Date | null;
+
   // REVIEWED BY ID
   @Column({ name: "reviewed_by_id", type: "uuid", nullable: true })
   reviewedById?: UUID;
@@ -296,4 +307,11 @@ export class Release extends AbstractEntity {
   })
   @JoinColumn({ name: "reviewed_by_id" })
   reviewedBy?: User;
+
+  @ManyToOne(() => require("./user.entity").User, {
+    onDelete: "SET NULL",
+    nullable: true,
+  })
+  @JoinColumn({ name: "review_claimed_by_id" })
+  reviewClaimedBy?: User;
 }
