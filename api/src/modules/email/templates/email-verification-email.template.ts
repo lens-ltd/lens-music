@@ -19,7 +19,7 @@ export const renderEmailVerificationEmail = ({
     title: `Confirm your email, ${name}`,
     body: [
       'Confirm this address so we know where to reach you about your releases.',
-      'You can draft releases straight away. Submitting one for review needs a confirmed address.',
+      'If you have just signed up, you can sign in once it is confirmed. You also need a confirmed address to submit releases.',
       `This link works for ${expiresInHours} hours.`,
     ],
     ctaLabel: 'Confirm email',

@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Ip,
   Param,
   Patch,
   Post,
@@ -42,8 +43,8 @@ export class AuthController {
   @RateLimit('signIn')
   @HttpCode(HttpStatus.OK)
   @Public('signing in')
-  async login(@Body() dto: LoginDto) {
-    const { user, accessToken } = await this.authService.login(dto);
+  async login(@Body() dto: LoginDto, @Ip() ip: string) {
+    const { user, accessToken } = await this.authService.login({ ...dto, ip });
     const { ...userWithoutPassword } = user as unknown as User;
 
     return {
@@ -53,20 +54,15 @@ export class AuthController {
   }
 
   @Post('register')
-  @RateLimit('signUp')
+  @RateLimit('signUp', 'emailLinkPerAddress')
   @HttpCode(HttpStatus.OK)
   @Public('open sign-up')
   async register(@Body() dto: RegisterDto) {
     const { error } = validateEmail(dto.email);
     if (error) throw new BadRequestException(error.message);
 
-    const { user, accessToken } = await this.authService.register(dto);
-    const { ...userWithoutPassword } = user as unknown as User;
-
-    return {
-      message: 'Your account has been created successfully!',
-      data: { user: userWithoutPassword, accessToken },
-    };
+    await this.authService.register(dto);
+    return { message: 'We sent you an email. Open the link in it to continue.' };
   }
 
   @Post('invitations')

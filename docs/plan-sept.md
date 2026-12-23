@@ -860,6 +860,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-5 | Upload size limits, file types judged by content, one signed place per upload, unused uploads removed after a day | 2 | done |
 | MEDIA-1 | Covers are read and measured on the server before they are stored | 1 | done |
 | SEC-9 | Audio in private storage, played through links that expire; packages kept 90 days | 2 | done, needs a senior review |
+| SEC-18 | Sign-in slows down after failures; sign-up and reset answer the same for every address | 2 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---

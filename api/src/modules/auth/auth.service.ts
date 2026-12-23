@@ -1,9 +1,11 @@
 import {
   BadGatewayException,
   ForbiddenException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
+  OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
@@ -31,9 +33,15 @@ import { DEFAULT_SIGNUP_ROLE } from '../../constants/system-roles.constants';
 import { PermissionResolver, ResolvedWorkspace } from '../access/permission-resolver.service';
 import { WorkspaceMembershipService } from '../access/workspace-membership.service';
 import { RoleGrantService } from '../access/role-grant.service';
+import { JOB_QUEUE, JobQueue } from '../queue/job-queue';
+import { SignInAttemptsService } from './sign-in-attempts.service';
 import { passwordProblem } from '../../helpers/password-policy.helper';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+
+const CONFIRM_EMAIL_JOB = 'auth.confirm-email';
+const ACCOUNT_EXISTS_JOB = 'auth.account-exists';
+const PASSWORD_RESET_JOB = 'auth.password-reset';
 
 /** User fields returned to the client, with the roles held and what they allow. */
 export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
@@ -44,7 +52,9 @@ export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
 };
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
+  /** Compared against when there is no account. Made at the same cost as a real one. */
+  private readonly unusedHash = hashPassword(randomBytes(16).toString('hex'));
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
@@ -63,7 +73,28 @@ export class AuthService {
     private readonly resolver: PermissionResolver,
     private readonly roleGrants: RoleGrantService,
     private readonly workspaceMembership: WorkspaceMembershipService,
+    private readonly attempts: SignInAttemptsService,
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
+
+  /** The payloads name the account, never a link: the queue keeps them in the database. */
+  onModuleInit() {
+    const withUser = (send: (user: User) => Promise<void>) => async ({ userId }: { userId: string }) => {
+      const user = await this.userRepository.findOne({ where: { id: userId } });
+      if (user?.email) await send(user);
+    };
+    this.queue.register(
+      CONFIRM_EMAIL_JOB,
+      withUser(async (user) => {
+        if (!user.emailVerifiedAt) await this.sendEmailVerification(user);
+      }),
+    );
+    this.queue.register(
+      ACCOUNT_EXISTS_JOB,
+      withUser((user) => this.emailService.sendAccountExistsEmail({ to: user.email as string })),
+    );
+    this.queue.register<{ email: string }>(PASSWORD_RESET_JOB, ({ email }) => this.sendPasswordReset(email));
+  }
 
   /** The token says who the user is and nothing about what they may do (RBAC-2). */
   private signToken(user: Pick<User, 'id'>): string {
@@ -258,38 +289,48 @@ export class AuthService {
       .getOne();
   }
 
+  /** Every refused sign-in gets these words, whatever the reason, so they say nothing about the account. */
+  private signInFailed(): ValidationError {
+    return new ValidationError('Email or password is incorrect', 'AUTH SERVICE', 'auth.signInFailed');
+  }
+
   async login({
     email,
     password,
+    ip,
   }: {
     email: string;
     password: string;
+    ip?: string;
   }): Promise<{ user: AuthResponseUser; accessToken: string }> {
-    if (!email) throw new ValidationError('Email is required', 'AUTH SERVICE');
-    if (!password) {
-      throw new ValidationError('Password is required', 'AUTH SERVICE');
-    }
+    const address = this.normalizeEmail(email);
+    const attempt = await this.attempts.begin(address, ip);
+    const user = await this.loadUserForAuth(address);
 
-    const userExists = await this.loadUserForAuth(
-      this.normalizeEmail(email),
-    );
+    // Always one comparison, so an address without an account takes as long.
+    const matches = await comparePasswords(password, user?.password || (await this.unusedHash));
+    if (attempt.refused || !user?.password || !matches) throw this.signInFailed();
+    // To say "confirm your address first" would tell a stranger who signed up
+    // with it that it had no account. The sign-in page says it to everyone.
+    if (await this.isUnfinishedSignUp(user)) throw this.signInFailed();
 
-    if (!userExists || !userExists.password) {
-      throw new ValidationError('Email or password is incorrect', 'AUTH SERVICE');
-    }
-
-    if (userExists.status !== UserStatus.ACTIVE) {
+    await this.attempts.succeeded(attempt.id);
+    if (user.status !== UserStatus.ACTIVE) {
       throw new ValidationError('Your account is not active yet', 'AUTH SERVICE');
     }
-
-    const isPasswordMatch = await comparePasswords(password, userExists.password);
-    if (!isPasswordMatch) {
-      throw new ValidationError('Email or password is incorrect', 'AUTH SERVICE');
-    }
-
-    return this.buildAuthResponse(userExists);
+    return this.buildAuthResponse(user);
   }
 
+  /** An open sign-up whose address nobody has confirmed yet. */
+  private async isUnfinishedSignUp(user: User, manager = this.dataSource.manager): Promise<boolean> {
+    if (user.emailVerifiedAt) return false;
+    return manager.getRepository(EmailVerificationToken).exist({ where: { userId: user.id, isSignUp: true } });
+  }
+
+  /**
+   * Open sign-up. It answers the same whether or not the address has an
+   * account; what happens next is said in an email to that address.
+   */
   async register({
     email,
     name,
@@ -300,35 +341,50 @@ export class AuthService {
     name: string;
     phoneNumber?: string | null;
     password: string;
-  }): Promise<{ user: AuthResponseUser; accessToken: string }> {
+  }): Promise<void> {
     this.validatePassword(password);
 
-    const normalizedEmail = this.normalizeEmail(email);
+    const address = this.normalizeEmail(email);
     const hashedPassword = await hashPassword(password);
 
-    const user = await this.dataSource.transaction(async (manager) =>
-      this.createUserWithRoles(manager, {
-        email: normalizedEmail,
+    const { userId, hasAccount } = await this.dataSource.transaction(async (manager) => {
+      // Two sign-ups at once for one address take turns.
+      await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [address]);
+      const existing = await manager.getRepository(User).findOne({ where: { email: address } });
+      if (existing && !(await this.isUnfinishedSignUp(existing, manager))) {
+        return { userId: existing.id, hasAccount: true };
+      }
+      if (existing) {
+        // Nobody has proved the address yet, so the latest sign-up counts.
+        await manager.getRepository(User).update(existing.id, {
+          name: name.trim(),
+          phoneNumber: this.normalizeOptionalString(phoneNumber),
+          password: hashedPassword,
+        });
+        return { userId: existing.id, hasAccount: false };
+      }
+      const user = await this.createUserWithRoles(manager, {
+        email: address,
         name,
         phoneNumber,
         password: hashedPassword,
         roleIds: await this.signupRoleIds(manager),
         // Anyone can type any address here, so this one has to be proved.
         emailVerified: false,
-      }),
-    );
+      });
+      // Marks the sign-up as unfinished until the email job replaces it with a link.
+      await manager.getRepository(EmailVerificationToken).insert({
+        userId: user.id,
+        tokenHash: this.hashToken(this.createToken()),
+        isSignUp: true,
+        expiresAt: new Date(),
+      });
+      return { userId: user.id, hasAccount: false };
+    });
 
     // The welcome email follows the confirmation, so signing up with someone
     // else's address sends them one message.
-    void this.sendEmailVerification(user, { isSignUp: true }).catch((error) => {
-      this.logger.warn(
-        `Failed to send the email confirmation link to user ${user.id}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    });
-
-    return this.buildAuthResponse(user);
+    await this.queue.enqueue(hasAccount ? ACCOUNT_EXISTS_JOB : CONFIRM_EMAIL_JOB, { userId });
   }
 
   /**
@@ -741,7 +797,6 @@ export class AuthService {
   /** Makes a fresh confirmation link for the user, replacing any earlier one, and emails it. */
   private async sendEmailVerification(
     user: Pick<User, 'id' | 'email' | 'name'>,
-    { isSignUp }: { isSignUp?: boolean } = {},
   ): Promise<void> {
     if (!user.email) return;
     const token = this.createToken();
@@ -752,7 +807,7 @@ export class AuthService {
         ...(existing ?? {}),
         userId: user.id,
         tokenHash: this.hashToken(token),
-        isSignUp: isSignUp ?? existing?.isSignUp ?? false,
+        isSignUp: existing?.isSignUp ?? false,
         expiresAt: new Date(Date.now() + expiresInHours * 60 * 60 * 1000),
       }),
     );
@@ -781,6 +836,20 @@ export class AuthService {
     await this.sendEmailVerification(user);
   }
 
+  /** The user has shown the address is theirs: it is confirmed, and failed sign-ins for it are forgotten. */
+  private async confirmAddress(userId: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager
+        .getRepository(User)
+        .update({ id: userId, emailVerifiedAt: IsNull() }, { emailVerifiedAt: new Date() });
+      await manager.getRepository(EmailVerificationToken).delete({ userId });
+      await this.workspaceMembership.joinInvited(userId, manager);
+    });
+    this.resolver.invalidateUser(userId);
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (user?.email) await this.attempts.clear(user.email);
+  }
+
   /** Confirms the address the link was sent to. The link works once. */
   async verifyEmail(token: string): Promise<void> {
     const record = await this.emailVerificationRepository.findOne({
@@ -790,51 +859,36 @@ export class AuthService {
       throw new NotFoundError('This confirmation link is not valid or was already used', 'AUTH SERVICE');
     }
     this.ensureFutureDate(record.expiresAt, 'This confirmation link has expired. Ask for a new one');
-    await this.dataSource.transaction(async (manager) => {
-      await manager
-        .getRepository(User)
-        .update({ id: record.userId, emailVerifiedAt: IsNull() }, { emailVerifiedAt: new Date() });
-      await manager.getRepository(EmailVerificationToken).delete({ id: record.id });
-      await this.workspaceMembership.joinInvited(record.userId, manager);
-    });
-    this.resolver.invalidateUser(record.userId);
+    await this.confirmAddress(record.userId);
     if (record.isSignUp) {
       const user = await this.userRepository.findOne({ where: { id: record.userId } });
       if (user?.email) this.sendWelcomeEmailSafely(user.email, user.name);
     }
   }
 
+  /**
+   * The job looks the address up, not the request, so the answer takes as long
+   * with an account as without.
+   */
   async requestPasswordReset(email: string): Promise<void> {
+    await this.queue.enqueue(PASSWORD_RESET_JOB, { email: this.normalizeEmail(email) });
+  }
+
+  private async sendPasswordReset(email: string): Promise<void> {
+    const user = await this.userRepository.findOne({ where: { email } });
+    if (!user) return;
+
     const expiresInMinutes = this.getPasswordResetExpiryMinutes();
-    const user = await this.userService.findUserByEmail(email);
-
-    if (!user) {
-      return;
-    }
-
     const token = this.createToken();
-    const expiresAt = new Date(Date.now() + expiresInMinutes * 60 * 1000);
-
-    const existingResetToken = await this.passwordResetRepository.findOne({
-      where: { userId: user.id },
-    });
-
-    if (existingResetToken) {
-      await this.passwordResetRepository.save({
-        ...existingResetToken,
+    const existing = await this.passwordResetRepository.findOne({ where: { userId: user.id } });
+    await this.passwordResetRepository.save(
+      this.passwordResetRepository.create({
+        ...(existing ?? {}),
+        userId: user.id,
         token,
-        expiresAt,
-      });
-    } else {
-      await this.passwordResetRepository.save(
-        this.passwordResetRepository.create({
-          userId: user.id,
-          token,
-          expiresAt,
-        }),
-      );
-    }
-
+        expiresAt: new Date(Date.now() + expiresInMinutes * 60 * 1000),
+      }),
+    );
     await this.emailService.sendPasswordResetEmail({
       to: email,
       resetUrl: `${this.getAppUrl()}/auth/reset-password/${token}`,
@@ -867,6 +921,7 @@ export class AuthService {
 
     await this.userService.updatePassword(resetRequest.userId, hashedPassword);
     await this.passwordResetRepository.delete({ userId: resetRequest.userId });
-    this.resolver.invalidateUser(resetRequest.userId);
+    // The link reached the address, which proves it as well as a confirmation does.
+    await this.confirmAddress(resetRequest.userId);
   }
 }

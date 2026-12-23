@@ -1,6 +1,7 @@
 import { CONTACT_EMAIL } from '../../constants/contact.constants';
 import { renderEmailVerificationEmail } from './templates/email-verification-email.template';
 import { Injectable } from '@nestjs/common';
+import { renderAccountExistsEmail } from './templates/account-exists-email.template';
 import { renderInvitationEmail } from './templates/invitation-email.template';
 import { renderWelcomeEmail } from './templates/welcome-email.template';
 import { renderPasswordResetEmail } from './templates/password-reset-email.template';
@@ -98,6 +99,20 @@ export class EmailService {
         name,
         verifyUrl,
         expiresInHours,
+        logoUrl: this.logoUrl,
+        appUrl: this.appUrl,
+      }),
+    });
+  }
+
+  /** To someone who signed up with an address that already has an account. */
+  async sendAccountExistsEmail({ to }: { to: string }) {
+    return this.sendEmail({
+      to,
+      subject: 'You already have a Lens Music account',
+      html: renderAccountExistsEmail({
+        signInUrl: `${this.appUrl}/auth/login`,
+        resetUrl: `${this.appUrl}/auth/forgot-password`,
         logoUrl: this.logoUrl,
         appUrl: this.appUrl,
       }),

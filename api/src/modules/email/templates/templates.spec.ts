@@ -1,3 +1,4 @@
+import { renderAccountExistsEmail } from './account-exists-email.template';
 import { renderContributorVerificationEmail } from './contributor-verification-email.template';
 import { renderEmailVerificationEmail } from './email-verification-email.template';
 import { renderInvitationEmail } from './invitation-email.template';
@@ -13,6 +14,7 @@ describe('email templates', () => {
   it.each([
     ['welcome', renderWelcomeEmail({ name: TEXT, dashboardUrl: URL })],
     ['confirmation', renderEmailVerificationEmail({ name: TEXT, verifyUrl: URL, expiresInHours: 48 })],
+    ['account exists', renderAccountExistsEmail({ signInUrl: URL, resetUrl: URL })],
     ['invitation', renderInvitationEmail({ invitationUrl: URL, expiresInDays: 7 })],
     ['reset', renderPasswordResetEmail({ resetUrl: URL, expiresInMinutes: 60 })],
     ...(['APPROVED', 'REJECTED'] as const).map((outcome) => [
