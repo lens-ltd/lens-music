@@ -31,6 +31,7 @@ import { CatalogAccessModule } from './modules/catalog-access/catalog-access.mod
 import { envValidationOptions, envValidationSchema } from './config/env.validation';
 import { AccessModule } from './modules/access/access.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { SecurityModule } from './modules/security/security.module';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module';
 import { HealthModule } from './modules/health/health.module';
 import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
@@ -68,6 +69,7 @@ import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
     HealthModule,
     AccessModule,
     AuditModule,
+    SecurityModule,
     AuthModule,
     CatalogAccessModule,
     UsersModule,

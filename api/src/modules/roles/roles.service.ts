@@ -233,7 +233,7 @@ export class RolesService {
    */
   async setRolePermissions(id: UUID, permissions: string[], actorId: UUID): Promise<RoleDetails> {
     const wanted = this.cleanPermissions(permissions);
-    await this.dataSource.transaction(async (manager) => {
+    const { added, removed } = await this.dataSource.transaction(async (manager) => {
       const role = await manager.getRepository(Role).findOneBy({ id });
       if (!role) throw new NotFoundException('Role not found');
       if (role.isSystem) {
@@ -242,19 +242,21 @@ export class RolesService {
         );
       }
       const current = await this.permissionNames(manager, id);
-      const changed = [
-        ...wanted.filter((name) => !current.includes(name)),
-        ...current.filter((name) => !wanted.includes(name)),
-      ];
+      const added = wanted.filter((name) => !current.includes(name));
+      const removed = current.filter((name) => !wanted.includes(name));
       this.roleGrants.assertCovers(
         await this.roleGrants.actorPermissions(actorId, manager),
-        changed,
+        [...added, ...removed],
         'You cannot add or remove a permission you do not hold',
       );
       await this.writePermissions(manager, id, wanted);
       await this.roleGrants.assertSomeoneCanStillGrant(manager);
+      return { added, removed };
     });
     this.resolver.invalidateAll();
+    if (added.length > 0 || removed.length > 0) {
+      await this.roleGrants.recordChange({ actorId, given: added, details: { roleId: id, added, removed } });
+    }
     return this.getRoleById(id);
   }
 

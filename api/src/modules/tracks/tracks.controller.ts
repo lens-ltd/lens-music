@@ -1,3 +1,5 @@
+import { SecurityEventKind } from "../../entities/security-event.entity";
+import { SecurityEventsService } from "../security/security-events.service";
 import {
   BadRequestException,
   Body,
@@ -46,6 +48,7 @@ export class TracksController {
     private readonly trackQueryService: TrackQueryService,
     private readonly catalogAccess: CatalogAccessService,
     private readonly audit: AuditService,
+    private readonly events: SecurityEventsService,
   ) {}
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -113,6 +116,12 @@ export class TracksController {
   ) {
     await this.catalogAccess.assertCanReadTrack(id, user);
     const link = await this.trackService.getAudioLink(id as UUID, audioFileId as UUID);
+    await this.events.record({
+      kind: SecurityEventKind.MASTER_OPENED,
+      actorId: user.id as UUID,
+      ip,
+      details: { trackId: id, audioFileId },
+    });
     // Staff can listen to any workspace's unreleased music, so each time is written down.
     if (this.catalogAccess.canReadAcrossWorkspaces(user)) {
       await this.audit.record({

@@ -6,7 +6,12 @@ import { createHash } from 'crypto';
 import type { Request, Response } from 'express';
 import { isIPv6 } from 'net';
 import { AccessTokenClaims } from '../../constants/token.constants';
+import { SecurityEventKind } from '../../entities/security-event.entity';
+import { SecurityEventsService } from '../security/security-events.service';
 import { RATE_LIMIT_KEY, RATE_LIMITS, RateLimitName } from './rate-limits';
+
+/** A caller who keeps asking is written down once in this time. */
+const ONCE_IN_MINUTES = 10;
 
 /** One IPv6 customer holds a whole /64, so the last half of the address says nothing. */
 export const ipBucket = (ip = 'unknown'): string => {
@@ -32,6 +37,7 @@ export class RateLimitGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly jwt: JwtService,
     private readonly counts: ThrottlerStorageService,
+    private readonly events: SecurityEventsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -43,16 +49,24 @@ export class RateLimitGuard implements CanActivate {
     const extra = this.reflector.get<RateLimitName[] | undefined>(RATE_LIMIT_KEY, context.getHandler()) ?? [];
 
     let retryAfter = 0;
+    let reached: RateLimitName | undefined;
     for (const name of ['all', ...extra] as RateLimitName[]) {
       const { limit, windowMs, by } = RATE_LIMITS[name];
       const caller = this.caller(request, by);
       const { isBlocked, timeToBlockExpire } = await this.counts.increment(
         `${name}:${caller}`, windowMs, limit, windowMs, name,
       );
-      if (isBlocked) retryAfter = Math.max(retryAfter, timeToBlockExpire, 1);
+      if (isBlocked) {
+        retryAfter = Math.max(retryAfter, timeToBlockExpire, 1);
+        reached = name;
+      }
     }
     if (retryAfter === 0) return true;
 
+    await this.events.record(
+      { kind: SecurityEventKind.RATE_LIMITED, actorId: this.userId(request), ip: request.ip, details: { limit: reached } },
+      ONCE_IN_MINUTES,
+    );
     http.getResponse<Response>().setHeader('Retry-After', String(retryAfter));
     throw new HttpException(
       { message: 'Too many attempts. Please wait a little and try again.', code: 'rate.limited', retryAfter },

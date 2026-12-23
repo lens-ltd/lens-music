@@ -1,3 +1,6 @@
+import { UUID } from '../../types/common.types';
+import { SecurityEventKind } from '../../entities/security-event.entity';
+import { SecurityEventsService } from '../security/security-events.service';
 import {
   Body,
   Controller,
@@ -7,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  Ip,
   NotFoundException,
   Param,
   ParseUUIDPipe,
@@ -65,6 +69,7 @@ export class DeliveryController {
     @InjectRepository(Store)
     private readonly stores: Repository<Store>,
     @Inject(PACKAGE_STORAGE) private readonly storage: PackageStorage,
+    private readonly events: SecurityEventsService,
   ) {}
 
   // -------------------------------------------------------------- deliveries
@@ -172,6 +177,8 @@ export class DeliveryController {
   @Permissions(PERMISSIONS.MANAGE_DELIVERY)
   async downloadPackage(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
     const delivery = await this.deliveries.findOne({ where: { id } });
@@ -181,6 +188,13 @@ export class DeliveryController {
     if (!stored) {
       throw new GoneException('The package is no longer stored. Build it again to download it.');
     }
+    // A package holds every audio file of the release.
+    await this.events.record({
+      kind: SecurityEventKind.MASTER_OPENED,
+      actorId: user.id as UUID,
+      ip,
+      details: { deliveryId: id, files: await this.query.audioFileCount(delivery.releaseId) },
+    });
     response.set({
       'Content-Type': 'application/zip',
       'Content-Disposition': `attachment; filename="${delivery.batchId ?? delivery.id}.zip"`,
