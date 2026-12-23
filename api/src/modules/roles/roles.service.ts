@@ -180,6 +180,14 @@ export class RolesService {
         )
       : [];
     const byId = new Map(counts.map((row) => [row.id, row]));
+    const granted: Array<{ roleId: UUID; name: string }> = roles.length
+      ? await this.dataSource.manager.query(
+          `SELECT rp."role_id" AS "roleId", p."name" FROM "role_permissions" rp
+           JOIN "permissions" p ON p."id" = rp."permission_id"
+           WHERE rp."role_id" = ANY($1::uuid[]) ORDER BY p."name"`,
+          [roles.map((role) => role.id)],
+        )
+      : [];
     const rows = roles.map((role) => ({
       id: role.id,
       name: role.name,
@@ -187,6 +195,8 @@ export class RolesService {
       isSystem: role.isSystem,
       createdAt: role.createdAt,
       updatedAt: role.updatedAt,
+      // The names let the client tell which roles a person may hand out.
+      permissions: granted.filter((row) => row.roleId === role.id).map((row) => row.name),
       permissionCount: Number(byId.get(role.id)?.permissionCount ?? 0),
       userCount: Number(byId.get(role.id)?.userCount ?? 0),
     }));

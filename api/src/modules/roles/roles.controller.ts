@@ -14,7 +14,7 @@ import {
 import { RolesService } from './roles.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { Permissions, Public } from '../../common/decorators/permissions.decorator';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreateRoleDto, SetRolePermissionsDto, UpdateRoleDto } from './dto/create-role.dto';
@@ -82,14 +82,14 @@ export class RolesController {
   }
 }
 
-/** The permissions there are, for the role editor. */
+/** The permissions there are, by area: for the role editor and for showing what a user may do. */
 @Controller('permissions')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@UseGuards(JwtAuthGuard)
 export class PermissionsController {
   constructor(private readonly rolesService: RolesService) {}
 
   @Get()
-  @Permissions(PERMISSIONS.READ_ROLE)
+  @Public('the list of permission names is the same for every signed-in user')
   listPermissions() {
     return { message: 'Permissions returned successfully', data: this.rolesService.listPermissionAreas() };
   }
