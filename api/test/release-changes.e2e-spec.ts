@@ -163,6 +163,8 @@ describe('Changes to a live release (e2e)', () => {
       id: song, title: 'Umuseke (Live)', isrc: 'RWCHG2600001',
     });
     expect((await one(`SELECT count(*)::int AS n FROM release_stores WHERE release_id = $1`, [live])).n).toBe(3);
+    // Its songs stand where the release stands (LIFE-8).
+    expect((await one(`SELECT status FROM tracks WHERE id = $1`, [song])).status).toBe('LIVE');
     const deliveries = await dataSource.query(`SELECT release_id, type FROM deliveries WHERE release_id = ANY($1::uuid[])`, [[live, draft]]);
     expect(deliveries.length).toBeGreaterThan(0);
     expect(deliveries.every(({ release_id }: { release_id: string }) => release_id === live)).toBe(true);

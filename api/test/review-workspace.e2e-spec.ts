@@ -26,6 +26,8 @@ describe('Review workspace (e2e)', () => {
       `UPDATE "releases" SET "status" = 'REVIEW', "submitted_by_id" = $2, "submitted_at" = now() WHERE "id" = $1`,
       [releaseId, artist.id],
     );
+  const songStatus = async () =>
+    (await dataSource.query(`SELECT status FROM tracks WHERE release_id = $1`, [releaseId]))[0].status;
   const history = async (token: string) =>
     (await http().get(`/api/releases/${releaseId}/history`).set(bearer(token)).expect(200)).body.data;
 
@@ -37,6 +39,7 @@ describe('Review workspace (e2e)', () => {
     first = await registerUser(app, 'rev-first@example.com', ['REVIEWER']);
     second = await registerUser(app, 'rev-second@example.com', ['REVIEWER']);
     releaseId = (await http().post('/api/releases').set(bearer(artist.token)).send({}).expect(201)).body.data.id;
+    await http().post('/api/tracks').set(bearer(artist.token)).send({ title: 'Song', releaseId }).expect(201);
     // Completeness has its own tests; here every release is complete.
     const readiness = app.get(ReleaseReadinessService);
     jest.spyOn(readiness, 'evaluate').mockResolvedValue({ issues: [], ready: true, progress: { done: 1, total: 1 } } as never);
@@ -84,6 +87,7 @@ describe('Review workspace (e2e)', () => {
       reviewNotes: 'The text is cut off.',
     }).expect(200);
     expect(rejected.body.data).toMatchObject({ status: 'DRAFT', reviewReasonCode: 'ARTWORK_PROBLEM' });
+    expect(await songStatus()).toBe('DRAFT');
     const review = await http().get(`/api/releases/${releaseId}/review`).set(bearer(first.token)).expect(200);
     expect(review.body.data.claimedBy).toBeNull();
   });
@@ -93,6 +97,7 @@ describe('Review workspace (e2e)', () => {
     await post('approve', first.token).expect(400);
     await post('approve', first.token, { checklist: ['AUDIO'] }).expect(400);
     await post('approve', first.token, { checklist: [...REVIEW_CHECKLIST] }).expect(200);
+    expect(await songStatus()).toBe('READY');
   });
 
   it('tells the owner and staff what happened, and nobody else', async () => {
