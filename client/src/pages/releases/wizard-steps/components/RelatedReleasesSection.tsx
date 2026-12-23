@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import { useEffect, useMemo, useState } from "react";
 import { getApiErrorMessage } from "@/utils/errors.helper";
 import { toast } from "sonner";
@@ -348,7 +349,7 @@ const RelatedReleasesSection = ({ releaseId }: { releaseId: string }) => {
               }))
             }
           />
-          <footer className="flex items-center justify-between gap-3 pt-2">
+          <ActionRow className="pt-2">
             <Button
               type="button"
               onClick={() => setEditingRelatedRelease(null)}
@@ -363,7 +364,7 @@ const RelatedReleasesSection = ({ releaseId }: { releaseId: string }) => {
             >
               Save
             </Button>
-          </footer>
+          </ActionRow>
         </section>
       </Modal>
     </>

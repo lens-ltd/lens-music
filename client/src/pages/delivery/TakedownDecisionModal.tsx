@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { toast } from 'sonner';
 import Button from '@/components/inputs/Button';
 import Modal from '@/components/modals/Modal';
@@ -59,7 +60,7 @@ const TakedownDecisionModal = ({ request, onClose, onDone }: TakedownDecisionMod
             {request.reason}
           </p>
         )}
-        <footer className="flex justify-end gap-2">
+        <ActionRow>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             primary={!approve}
@@ -69,7 +70,7 @@ const TakedownDecisionModal = ({ request, onClose, onDone }: TakedownDecisionMod
           >
             {t(approve ? 'takedown.approve.action' : 'takedown.decline.action')}
           </Button>
-        </footer>
+        </ActionRow>
       </article>
     </Modal>
   );

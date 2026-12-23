@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import Button from '@/components/inputs/Button';
 import Select from '@/components/inputs/Select';
 import TextArea from '@/components/inputs/TextArea';
@@ -107,7 +108,7 @@ const DecideVerification = ({
             showErrors && noteMissing ? t('pages.verification.decide.noteMissing') : undefined
           }
         />
-        <footer className="flex flex-wrap justify-end gap-2">
+        <ActionRow>
           <Button
             type="button"
             disabled={isLoading}
@@ -121,7 +122,7 @@ const DecideVerification = ({
           <Button primary={decision !== 'REJECTED'} danger={decision === 'REJECTED'} submit isLoading={isLoading}>
             {decision ? t(`pages.verification.decide.confirm.${decision}`) : ''}
           </Button>
-        </footer>
+        </ActionRow>
       </form>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import StatusBadge from "@/components/feedbacks/StatusBadge";
 import Button from "@/components/inputs/Button";
 import Input from "@/components/inputs/Input";
@@ -240,7 +241,7 @@ const UserProfilePage = () => {
         </SectionCard>
 
         {isEditing ? (
-          <div className="flex justify-end gap-2">
+          <ActionRow>
             <Button onClick={handleCancel}>{t("pages.profile.cancel")}</Button>
             <Button
               primary
@@ -250,7 +251,7 @@ const UserProfilePage = () => {
             >
               {t("pages.profile.save")}
             </Button>
-          </div>
+          </ActionRow>
         ) : (
           permissions.length > 0 && (
             <SectionCard

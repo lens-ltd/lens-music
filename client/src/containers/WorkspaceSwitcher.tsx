@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LuBuilding2, LuCheck, LuChevronsUpDown, LuPlus, LuSettings, LuUser } from 'react-icons/lu';
@@ -138,14 +139,14 @@ const WorkspaceSwitcher = ({ expanded }: { expanded: boolean }) => {
             }))}
             onChange={(value) => setType(value as WorkspaceType)}
           />
-          <div className="flex justify-end gap-3">
+          <ActionRow>
             <Button type="button" onClick={() => setCreating(false)}>
               {t('common.cancel')}
             </Button>
             <Button submit primary isLoading={isLoading}>
               {t('workspaces.create')}
             </Button>
-          </div>
+          </ActionRow>
         </form>
       </Modal>
     </>

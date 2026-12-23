@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import UserLayout from "@/containers/UserLayout";
 import { useGetContributor } from "@/hooks/contributors/contributor.hooks";
@@ -169,8 +170,9 @@ const UpdateContributorPage = () => {
           onBelongsToGroupChange={setBelongsToGroup}
           parentContributorOptions={parentContributorOptions}
         />
-        <footer className="flex w-full flex-wrap items-center justify-end gap-2">
+        <ActionRow>
           <Button
+            size="lg"
             onClick={(event) => {
               event.preventDefault();
               navigate(-1);
@@ -181,7 +183,7 @@ const UpdateContributorPage = () => {
           <Button primary submit size="lg" isLoading={isLoading || isFetching}>
             {t("pages.contributors.form.saveChanges")}
           </Button>
-        </footer>
+        </ActionRow>
       </form>
     </UserLayout>
   );

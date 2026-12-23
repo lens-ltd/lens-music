@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import Button from '@/components/inputs/Button';
@@ -117,12 +118,12 @@ const RecordDeliveryResultModal = ({
           value={message}
           onChange={(event) => setMessage(event.target.value)}
         />
-        <footer className="flex justify-end gap-2">
+        <ActionRow>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button primary submit isLoading={isLoading}>
             {t('delivery.record.action')}
           </Button>
-        </footer>
+        </ActionRow>
       </form>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import { useI18n } from '@/i18n/i18n';
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
@@ -45,7 +46,7 @@ const DeleteRelease = () => {
         <p className="type-body text-(--muted)">
           {t('pages.releases.delete.body', { title: selectedRelease?.title ?? '' })}
         </p>
-        <footer className="flex justify-end gap-2">
+        <ActionRow>
           <Button
             onClick={(event) => {
               event.preventDefault();
@@ -66,7 +67,7 @@ const DeleteRelease = () => {
           >
             {t('pages.releases.delete.confirm')}
           </Button>
-        </footer>
+        </ActionRow>
       </article>
     </Modal>
   );

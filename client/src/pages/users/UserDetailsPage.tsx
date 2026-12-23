@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
 import Loader from "@/components/inputs/Loader";
@@ -289,7 +290,7 @@ const UserDetailsPage = () => {
           <p className="type-body leading-6 text-(--muted)">
             {t("pages.users.status.confirmBody")}
           </p>
-          <div className="flex justify-end gap-3">
+          <ActionRow>
             <Button type="button" onClick={() => setConfirmDeactivate(false)}>
               {t("pages.users.cancel")}
             </Button>
@@ -304,7 +305,7 @@ const UserDetailsPage = () => {
             >
               {t("pages.users.status.deactivate")}
             </Button>
-          </div>
+          </ActionRow>
         </article>
       </Modal>
     </UserLayout>

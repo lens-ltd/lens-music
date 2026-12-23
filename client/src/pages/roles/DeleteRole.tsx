@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import { useDeleteRole } from "@/hooks/roles/roleMutations.hooks";
@@ -59,7 +60,7 @@ const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
               )
             : t("pages.roles.delete.body", { name })}
         </p>
-        <div className="flex justify-end gap-3">
+        <ActionRow>
           <Button type="button" onClick={closeModal}>
             {t("pages.roles.cancel")}
           </Button>
@@ -75,7 +76,7 @@ const DeleteRole = ({ onDeleted }: DeleteRoleProps) => {
           >
             {t("pages.roles.delete.confirm")}
           </Button>
-        </div>
+        </ActionRow>
       </article>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Input from "@/components/inputs/Input";
 import Loader from "@/components/inputs/Loader";
@@ -358,7 +359,7 @@ const ContributorMembershipsPage = () => {
                 )}
               </div>
             )}
-            <footer className="flex flex-wrap justify-end gap-2">
+            <ActionRow>
               <Button
                 className="bg-(--paper)"
                 onClick={(e) => {
@@ -379,7 +380,7 @@ const ContributorMembershipsPage = () => {
               >
                 {t("pages.contributors.members.addConfirm")}
               </Button>
-            </footer>
+            </ActionRow>
           </section>
         )}
 

@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { useState } from 'react';
 import StatusBadge from '@/components/feedbacks/StatusBadge';
 import Button from '@/components/inputs/Button';
@@ -183,10 +184,10 @@ const ComponentsDemo = () => {
           <form className="flex flex-col gap-4" onSubmit={(event) => event.preventDefault()}>
             <Input label="Name" required value="" onChange={() => undefined} />
             <Input label="Email" value="" onChange={() => undefined} />
-            <div className="flex flex-col gap-2">
-              <Button primary size="lg" className="w-full">Add contributor</Button>
-              <Button styled={false} className="w-full" onClick={() => setModal(false)}>Cancel</Button>
-            </div>
+            <ActionRow>
+              <Button onClick={() => setModal(false)}>Cancel</Button>
+              <Button primary>Add contributor</Button>
+            </ActionRow>
           </form>
         </Modal>
       </SectionCard>

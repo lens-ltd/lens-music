@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Select from "@/components/inputs/Select";
 import Modal from "@/components/modals/Modal";
@@ -101,7 +102,7 @@ const RejectRelease = ({ reasons }: { reasons: string[] }) => {
           />
         </label>
         {error && <InputErrorMessage message={error} />}
-        <footer className="flex justify-end gap-2">
+        <ActionRow>
           <Button
             onClick={(e) => {
               e.preventDefault();
@@ -121,7 +122,7 @@ const RejectRelease = ({ reasons }: { reasons: string[] }) => {
           >
             {t('pages.review.requestChanges')}
           </Button>
-        </footer>
+        </ActionRow>
       </article>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Loader from "@/components/inputs/Loader";
 import Modal from "@/components/modals/Modal";
@@ -123,7 +124,7 @@ const UserRolesModal = ({ onSaved }: UserRolesModalProps) => {
         {selected.length === 0 && (
           <p className="type-meta">{t("pages.users.roles.noneWarning")}</p>
         )}
-        <div className="flex justify-end gap-3">
+        <ActionRow>
           <Button type="button" onClick={closeModal}>
             {t("pages.users.cancel")}
           </Button>
@@ -138,7 +139,7 @@ const UserRolesModal = ({ onSaved }: UserRolesModalProps) => {
           >
             {t("pages.users.roles.save")}
           </Button>
-        </div>
+        </ActionRow>
       </article>
     </Modal>
   );

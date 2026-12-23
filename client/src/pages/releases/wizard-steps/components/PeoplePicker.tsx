@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { FormEvent, useEffect, useState } from 'react';
 import { LuX } from 'react-icons/lu';
 import Combobox from '@/components/inputs/Combobox';
@@ -188,14 +189,14 @@ const PeoplePicker = ({
               </p>
             )}
           </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setCreating(false)}>
+          <ActionRow>
+            <Button type="button" variant="secondary" onClick={() => setCreating(false)}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading || !name.trim()}>
               {t('wizard.people.add')}
             </Button>
-          </div>
+          </ActionRow>
         </form>
       </Modal>
     </div>

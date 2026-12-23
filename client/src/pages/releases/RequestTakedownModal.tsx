@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import Button from '@/components/inputs/Button';
@@ -71,12 +72,12 @@ const RequestTakedownModal = ({
             setError(undefined);
           }}
         />
-        <footer className="flex justify-end gap-2">
+        <ActionRow>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button danger submit isLoading={isLoading}>
             {t('takedown.request.action')}
           </Button>
-        </footer>
+        </ActionRow>
       </form>
     </Modal>
   );

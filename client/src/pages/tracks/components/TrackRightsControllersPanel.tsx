@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import Button from '@/components/inputs/Button';
 import Combobox from '@/components/inputs/Combobox';
 import Input from '@/components/inputs/Input';
@@ -271,14 +272,14 @@ const TrackRightsControllersPanel = ({ trackId }: TrackRightsControllersPanelPro
             onChange={(e) => setEditTerritoriesInput(e.target.value)}
             placeholder={t('pages.tracks.rights.territoriesPlaceholder')}
           />
-          <footer className="flex flex-col gap-2 pt-2">
-            <Button submit primary size="lg" className="w-full" isLoading={isUpdating}>
-              {t('pages.tracks.save.action')}
-            </Button>
-            <Button type="button" className="w-full" onClick={closeEdit}>
+          <ActionRow className="pt-2">
+            <Button type="button" onClick={closeEdit}>
               {t('pages.tracks.cancel')}
             </Button>
-          </footer>
+            <Button submit primary isLoading={isUpdating}>
+              {t('pages.tracks.save.action')}
+            </Button>
+          </ActionRow>
         </form>
       </Modal>
     </section>

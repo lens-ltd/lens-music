@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import { LANGUAGES_LIST } from "@/constants/languages.constants";
@@ -78,11 +79,12 @@ const DeleteLyrics = () => {
         <p className="type-body text-(--muted)">
           {t("pages.lyrics.delete.body", { language: languageName })}
         </p>
-        <footer className="flex flex-col gap-2">
+        <ActionRow>
+          <Button type="button" onClick={closeModal}>
+            {t("pages.lyrics.cancel")}
+          </Button>
           <Button
             danger
-            size="lg"
-            className="w-full"
             onClick={(e) => {
               e.preventDefault();
               if (selectedLyrics?.id) {
@@ -93,10 +95,7 @@ const DeleteLyrics = () => {
           >
             {t("pages.lyrics.delete.confirm")}
           </Button>
-          <Button type="button" className="w-full" onClick={closeModal}>
-            {t("pages.lyrics.cancel")}
-          </Button>
-        </footer>
+        </ActionRow>
       </div>
     </Modal>
   );

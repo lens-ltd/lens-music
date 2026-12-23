@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import { useDeleteContributorMembership } from "@/hooks/contributors/contributorMembership.hooks";
@@ -66,7 +67,7 @@ const DeleteContributorMembership = () => {
         <p className="type-body text-(--ink)">
           {t("pages.contributors.removeMember.body", { member, group })}
         </p>
-        <footer className="flex flex-wrap justify-end gap-2">
+        <ActionRow>
           <Button onClick={closeModal} disabled={isLoading}>
             {t("pages.contributors.cancel")}
           </Button>
@@ -84,7 +85,7 @@ const DeleteContributorMembership = () => {
           >
             {t("pages.contributors.removeMember.title")}
           </Button>
-        </footer>
+        </ActionRow>
       </article>
     </Modal>
   );

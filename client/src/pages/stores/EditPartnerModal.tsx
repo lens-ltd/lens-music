@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import Button from '@/components/inputs/Button';
@@ -95,12 +96,12 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
             aria-label={t('partners.edit.active')}
           />
         </label>
-        <footer className="flex justify-end gap-2">
+        <ActionRow>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button primary submit isLoading={isLoading}>
             {t('common.save')}
           </Button>
-        </footer>
+        </ActionRow>
       </form>
     </Modal>
   );

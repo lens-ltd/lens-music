@@ -1,3 +1,4 @@
+import { ActionRow } from '@/components/layout/PageFooter';
 import { DragEvent, ReactNode, useRef, useState } from 'react';
 import {
   LuArrowDown,
@@ -452,14 +453,14 @@ const MusicStep = () => {
         <p className="type-body text-(--muted)">
           {t('wizard.music.removeBody', { track: removing?.title ?? '' })}
         </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => setRemoving(null)}>
+        <ActionRow className="mt-5">
+          <Button type="button" variant="secondary" onClick={() => setRemoving(null)}>
             {t('common.cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={isDeleting} onClick={() => void remove()}>
             {t('wizard.music.removeConfirm')}
           </Button>
-        </div>
+        </ActionRow>
       </Modal>
     </>
   );

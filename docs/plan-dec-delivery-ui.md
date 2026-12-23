@@ -710,7 +710,8 @@ The app adopts Bonsai’s arrangement of a page. Each part below is a shared com
 - **Panels** (`SectionCard`, `panel` variant): white, hairline, `md` radius, 20px padding, title at 14px with an optional control at the right. Panels sit on the white page in a one or two column grid. Nothing framed goes inside a panel; grouping inside uses a `--surface` tile.
 - **Forms** use the `open` variant: no frame, sections separated by 32px, two columns with a 16px gap. They fill the page up to its 1280px limit; a field alone in its section spans the row.
 - **Tables**: inside a panel or directly on the page, never both. Header 12px muted with a hairline below, 44px rows, hairline between rows, hover `--surface`. A filter row (search and filters) sits above the table, not inside its header.
-- **Create in a modal** for small records (contributor, label, invitation, role): 440px, title, two to four fields, one full-width primary. Full pages are for records with real length (a release, a track).
+- **Create in a modal** for small records (contributor, label, invitation, role): 440px, title, two to four fields, then the action row. Full pages are for records with real length (a release, a track).
+- **Action row** (`ActionRow` in `components/layout/PageFooter.tsx`): every form, page and modal ends with Cancel or Back at the far left and the main action at the far right, both the same height. A single action sits at the right.
 - **Editor pages** (release wizard, track, release details, review): top bar with breadcrumb and actions; the document filling the space beside the rail, up to 1280px, on `--surface-sunken`; a 320px right rail in white with a hairline on its left, holding an Overview block (key facts and the status pill) and a collapsible Setup block of compact rows, each a label with a switch, a value or an Edit link. Under 1024px the rail becomes a sheet opened from the top bar.
 - **Empty states**: one sentence and one secondary button, centred in the panel. No illustration.
 - **Public site**: the header is a solid `--signal` bar with white links; the current page is a white pill with `--signal` text; “Create free account” is a white button. The rest of each public page is white.
@@ -794,7 +795,7 @@ The wizard is an editor page in the section 8 structure: breadcrumb and stepper 
 |                                                  |  Label          None    Edit |
 |                                                  |  My own codes          ( )   |
 |                                                  |  More options           Edit |
-|                     [ Back ]   [ Continue ]      |                              |
+|  [ Back ]                        [ Continue ]    |                              |
 +--------------------------------------------------+------------------------------+
 ```
 
@@ -802,7 +803,7 @@ The wizard is an editor page in the section 8 structure: breadcrumb and stepper 
 - **Document column**: fills the space beside the rail, up to 1280px, on `--surface-sunken`, white, open sections, fields in the section 8 chrome.
 - **Overview** (`ReleaseOverviewRail.tsx`): cover thumbnail, title and artist, the status pill, type, release date, and a readiness count. Opening the count lists what is missing; each item scrolls to and focuses its field.
 - **Setup** (`ReleaseSetupRail.tsx`): one compact row per default from the table above. A row shows the current value and either a switch (pre-order, own codes, released before) or an Edit link that expands the row in place (stores, territories, rights, label, more options). An artist who never touches Setup still submits a complete release.
-- **Footer of the document**: “Back” as a ghost button and one primary. The primary reads “Continue” on the first two steps and “Submit for review” on the third.
+- **Footer of the document**: “Back” at the far left and one primary at the far right. The primary reads “Continue” on the first two steps and “Submit for review” on the third.
 - **Under 1024px** the rail becomes a sheet opened from a “Setup” button in the top bar, and Overview collapses to one line under the stepper.
 - **Review** is a read-only sheet (`KeyValueList`, not disabled inputs) with an “Edit” link per section, blockers listed at the top with links, and the rights checkbox directly above the button.
 - **After submit**: a confirmation page with what happens next and the per-store status list, replacing the return to the table.

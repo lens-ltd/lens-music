@@ -1,6 +1,6 @@
 import StatusBadge from "@/components/feedbacks/StatusBadge";
 import Button from "@/components/inputs/Button";
-import { BackButton, PageFooter } from "@/components/layout/PageFooter";
+import { ActionRow, BackButton, PageFooter } from "@/components/layout/PageFooter";
 import PageHeader from "@/components/layout/PageHeader";
 import Modal from "@/components/modals/Modal";
 import { PERMISSIONS } from "@/constants/permission.constants";
@@ -542,6 +542,7 @@ const ManageReleaseTrack = () => {
         <PageFooter
           back={
             <BackButton
+              size="lg"
               onClick={(event) => {
                 event.preventDefault();
                 navigate(-1);
@@ -581,24 +582,21 @@ const ManageReleaseTrack = () => {
           <p className="type-body text-(--muted)">
             {t("pages.tracks.lyrics.deleteBody", { name: lyricsToDeleteLabel })}
           </p>
-          <footer className="flex flex-col gap-2">
+          <ActionRow>
+            <Button
+              type="button"
+              onClick={() => setLyricsToDelete(null)}
+            >
+              {t("pages.tracks.cancel")}
+            </Button>
             <Button
               danger
-              size="lg"
-              className="w-full"
               isLoading={isDeletingLyrics}
               onClick={() => void handleDeleteLyrics()}
             >
               {t("pages.tracks.lyrics.deleteConfirm")}
             </Button>
-            <Button
-              type="button"
-              className="w-full"
-              onClick={() => setLyricsToDelete(null)}
-            >
-              {t("pages.tracks.cancel")}
-            </Button>
-          </footer>
+          </ActionRow>
         </div>
       </Modal>
     </UserLayout>

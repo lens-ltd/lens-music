@@ -1,3 +1,4 @@
+import { ActionRow } from "@/components/layout/PageFooter";
 import Button from "@/components/inputs/Button";
 import Modal from "@/components/modals/Modal";
 import {
@@ -77,7 +78,7 @@ const UnassignContributorManager = () => {
               t("pages.contributors.thisContributor"),
           })}
         </p>
-        <footer className="flex flex-wrap justify-end gap-2">
+        <ActionRow>
           <Button onClick={closeModal} disabled={isLoading}>
             {t("pages.contributors.cancel")}
           </Button>
@@ -96,7 +97,7 @@ const UnassignContributorManager = () => {
           >
             {t("pages.contributors.unassign.title")}
           </Button>
-        </footer>
+        </ActionRow>
       </article>
     </Modal>
   );
