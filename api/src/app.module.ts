@@ -27,6 +27,7 @@ import { QueueModule } from './modules/queue/queue.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CatalogAccessModule } from './modules/catalog-access/catalog-access.module';
 import { envValidationOptions, envValidationSchema } from './config/env.validation';
+import { AccessModule } from './modules/access/access.module';
 import { resolveDbSsl } from './helpers/database.helper';
 
 @Module({
@@ -56,6 +57,7 @@ import { resolveDbSsl } from './helpers/database.helper';
       migrations: [`${__dirname}/**/migrations/*.{ts,js}`],
       ssl: resolveDbSsl(),
     }),
+    AccessModule,
     AuthModule,
     CatalogAccessModule,
     UsersModule,

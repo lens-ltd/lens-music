@@ -5,6 +5,5 @@ export interface AuthenticatedRequest extends Request {
         id: string;
         email: string;
         permissions?: string[];
-        roleName?: string;
     }
 };

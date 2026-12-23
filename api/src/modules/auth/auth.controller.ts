@@ -16,7 +16,7 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
-import { Permissions } from '../../common/decorators/permissions.decorator';
+import { Permissions, Public } from '../../common/decorators/permissions.decorator';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreateUserInvitationDto } from './dto/create-user-invitation.dto';
@@ -36,6 +36,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @Public('signing in')
   async login(@Body() dto: LoginDto) {
     const { user, accessToken } = await this.authService.login(dto);
     const { ...userWithoutPassword } = user as unknown as User;
@@ -48,6 +49,7 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.OK)
+  @Public('open sign-up')
   async register(@Body() dto: RegisterDto) {
     const { error } = validateEmail(dto.email);
     if (error) throw new BadRequestException(error.message);
@@ -71,7 +73,11 @@ export class AuthController {
     const { error } = validateEmail(dto.email);
     if (error) throw new BadRequestException(error.message);
 
-    const invitation = await this.authService.createInvitation(dto.email, user?.id);
+    const invitation = await this.authService.createInvitation(
+      dto.email,
+      user?.id,
+      dto.roleIds ?? [],
+    );
 
     return {
       message: 'Invitation created successfully.',
@@ -86,6 +92,7 @@ export class AuthController {
 
   @Post('invitations/request')
   @HttpCode(HttpStatus.OK)
+  @Public('asking for an invitation')
   async requestInvitation(@Body() dto: RequestUserInvitationDto) {
     const { error } = validateEmail(dto.email);
     if (error) throw new BadRequestException(error.message);
@@ -128,6 +135,7 @@ export class AuthController {
   }
 
   @Get('invitations/:token')
+  @Public('the invitation link is the proof')
   async getInvitation(@Param('token') token: string) {
     const invitation = await this.authService.getInvitationByToken(token);
 
@@ -142,6 +150,7 @@ export class AuthController {
 
   @Post('invitations/:token/complete')
   @HttpCode(HttpStatus.OK)
+  @Public('the invitation link is the proof')
   async completeInvitation(
     @Param('token') token: string,
     @Body() dto: CompleteUserInvitationDto,
@@ -155,6 +164,19 @@ export class AuthController {
     return {
       message: 'Your account has been created successfully!',
       data: { user: userWithoutPassword, accessToken },
+    };
+  }
+
+  /** Who is signed in, the roles they hold and what those allow right now. */
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @Public('any signed-in user reads their own session')
+  async me(@CurrentUser() user: { id: string }) {
+    const me = await this.authService.me(user.id);
+    const { roles, permissions, ...rest } = me;
+    return {
+      message: 'Session fetched successfully.',
+      data: { user: rest, roles, permissions },
     };
   }
 
@@ -205,6 +227,7 @@ export class AuthController {
 
   @Post('password-reset/request')
   @HttpCode(HttpStatus.OK)
+  @Public('forgotten password')
   async requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
     await this.authService.requestPasswordReset(dto.email);
 
@@ -215,6 +238,7 @@ export class AuthController {
   }
 
   @Get('password-reset/:token')
+  @Public('the reset link is the proof')
   async getPasswordReset(@Param('token') token: string) {
     const resetRequest = await this.authService.getPasswordResetByToken(token);
 
@@ -228,6 +252,7 @@ export class AuthController {
 
   @Post('password-reset/confirm')
   @HttpCode(HttpStatus.OK)
+  @Public('the reset link is the proof')
   async confirmPasswordReset(@Body() dto: ConfirmPasswordResetDto) {
     await this.authService.confirmPasswordReset(dto);
 
