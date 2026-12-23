@@ -884,6 +884,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-24 | Security events, alert emails and a tab on the audit page | 1 | done |
 | OPS-5 | API image, one-command local stack, tested in CI | 1 | done |
 | SEC-25 | Encrypted backup, restore check, monthly CI job; storage is the owner's choice | 1 | done |
+| SEC-26 | Endpoint list, data map, secrets, incident steps | 1 | done |
 
 ---
 
