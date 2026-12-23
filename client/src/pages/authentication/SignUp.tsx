@@ -12,6 +12,7 @@ import { validateInputs } from '@/utils/validations.helper';
 import { LuEye, LuEyeOff } from 'react-icons/lu';
 import PhoneField from "@/components/inputs/PhoneField";
 import { phoneRules } from "@/utils/phone.helper";
+import { newPasswordRule, passwordRefusal } from '@/utils/password.helper';
 import { useI18n } from '@/i18n/i18n';
 
 const SignUp = () => {
@@ -25,6 +26,7 @@ const SignUp = () => {
     handleSubmit,
     control,
     watch,
+    setError,
     formState: { errors },
   } = useForm({
     defaultValues: {
@@ -58,6 +60,11 @@ const SignUp = () => {
       }).unwrap();
       setSentTo(email);
     } catch (error) {
+      const refusal = passwordRefusal(error, t);
+      if (refusal) {
+        setError('password', { message: refusal }, { shouldFocus: true });
+        return;
+      }
       toast.error(
         (error as ErrorResponse)?.data?.message ||
           t('auth.signup.failure'),
@@ -133,7 +140,7 @@ const SignUp = () => {
               name="password"
               rules={{
                 required: t('auth.passwordRequired'),
-                minLength: { value: 8, message: t('auth.passwordMin') },
+                validate: newPasswordRule(t, watch('email')),
               }}
               render={({ field }) => (
                 <Input
@@ -141,6 +148,7 @@ const SignUp = () => {
                   required
                   placeholder={t('auth.passwordCreate')}
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   suffixIcon={showPassword ? LuEyeOff : LuEye}
                   suffixIconHandler={(event) => {
                     event.preventDefault();
@@ -157,7 +165,6 @@ const SignUp = () => {
               name="confirmPassword"
               rules={{
                 required: t('auth.passwordConfirmRequired'),
-                minLength: { value: 8, message: t('auth.passwordMin') },
                 validate: (value) => value === watch('password') || t('auth.passwordMismatch'),
               }}
               render={({ field }) => (
@@ -166,6 +173,7 @@ const SignUp = () => {
                   required
                   placeholder={t('auth.passwordConfirmPlaceholder')}
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   suffixIcon={showPassword ? LuEyeOff : LuEye}
                   suffixIconHandler={(event) => {
                     event.preventDefault();

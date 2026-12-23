@@ -8,7 +8,7 @@ import { useI18n } from '@/i18n/i18n';
 import { useChangePasswordMutation } from '@/state/api/apiMutationSlice';
 import { useAppSelector } from '@/state/hooks';
 import { apiErrorMessage } from '@/utils/api-error';
-import { passwordProblem } from '@/utils/password.helper';
+import { newPasswordRule, passwordRefusal } from '@/utils/password.helper';
 
 interface Values {
   currentPassword: string;
@@ -28,7 +28,7 @@ const ChangePasswordForm = ({ onChanged, back, className }: ChangePasswordFormPr
   const { t } = useI18n();
   const email = useAppSelector((state) => state.auth.user?.email);
   const [changePassword, { isLoading }] = useChangePasswordMutation();
-  const { control, handleSubmit, getValues, reset, formState: { errors } } = useForm<Values>({
+  const { control, handleSubmit, getValues, reset, setError, formState: { errors } } = useForm<Values>({
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
 
@@ -39,6 +39,11 @@ const ChangePasswordForm = ({ onChanged, back, className }: ChangePasswordFormPr
       reset();
       onChanged();
     } catch (error) {
+      const refusal = passwordRefusal(error, t);
+      if (refusal) {
+        setError('newPassword', { message: refusal }, { shouldFocus: true });
+        return;
+      }
       toast.error(apiErrorMessage(error, t('auth.change.failure')));
     }
   });
@@ -65,10 +70,7 @@ const ChangePasswordForm = ({ onChanged, back, className }: ChangePasswordFormPr
         name="newPassword"
         rules={{
           required: t('auth.passwordRequired'),
-          validate: (value) => {
-            const problem = passwordProblem(value, email);
-            return problem ? t(`auth.passwordProblem.${problem}`) : true;
-          },
+          validate: newPasswordRule(t, email),
         }}
         render={({ field }) => (
           <Input
