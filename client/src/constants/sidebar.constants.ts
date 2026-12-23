@@ -18,6 +18,7 @@ import {
   LuTextQuote,
   LuUser,
   LuUsers,
+  LuWallet,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -32,6 +33,8 @@ export interface SidebarNavigation {
   alsoMatches?: RegExp;
   /** Shown in a label's workspace only. */
   labelOnly?: boolean;
+  /** Shown to the owners of the workspace only. */
+  ownerOnly?: boolean;
 }
 
 export interface SidebarGroup {
@@ -79,6 +82,13 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
         path: '/lyrics',
         icon: LuTextQuote,
         requiredAnyPermissions: [PERMISSIONS.READ_LYRICS],
+      },
+      {
+        labelKey: 'nav.earnings',
+        path: '/earnings',
+        icon: LuWallet,
+        requiredAnyPermissions: [PERMISSIONS.READ_EARNINGS],
+        ownerOnly: true,
       },
       { labelKey: 'nav.workspace', path: '/workspace', icon: LuSettings },
     ],
@@ -156,7 +166,7 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
 /** Groups and items the user may see; a group with nothing left is dropped. */
 export function getSidebarGroupsForUser(
   permissions: string[] | undefined,
-  { isLabel = false }: { isLabel?: boolean } = {},
+  { isLabel = false, isOwner = false }: { isLabel?: boolean; isOwner?: boolean } = {},
 ): SidebarGroup[] {
   return sidebarGroupsDefinition
     .map((group) => ({
@@ -164,6 +174,7 @@ export function getSidebarGroupsForUser(
       items: group.items.filter(
         (item) =>
           (isLabel || !item.labelOnly) &&
+          (isOwner || !item.ownerOnly) &&
           hasAnyPermission(permissions, item.requiredAnyPermissions),
       ),
     }))

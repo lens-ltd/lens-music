@@ -895,6 +895,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | RPT-1 | Report tables, DSR flat-file parser (RPT-2, unconfirmed until a real file imports), matching | 1 | done |
 | RPT-4 | Upload and review of sales reports, songs without a release, CSV export | 1 | done |
 | MONEY-1 | Ledger, 15% commission with a start date, posting and undoing reports. Includes MONEY-3 | 1 | done |
+| MONEY-4 | Conversion with the rate kept, payout currency per workspace, Earnings page for owners | 1 | done |
 
 ---
 

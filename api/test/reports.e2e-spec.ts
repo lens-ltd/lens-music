@@ -2,6 +2,10 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { gzipSync } from 'zlib';
+import { LedgerAccountKind } from '../src/entities/ledger.entity';
+import { parseDecimal } from '../src/helpers/money';
+import { LedgerService } from '../src/modules/ledger/ledger.service';
+import { UUID } from '../src/types/common.types';
 import { PACKAGE_STORAGE, PackageStorage } from '../src/modules/delivery/packaging/package-storage';
 import { seedDeliveryRoutes } from '../src/seeds/delivery.seeds';
 import { seedPermissions } from '../src/seeds/permission.seeds';
@@ -187,6 +191,53 @@ describe('Sales reports (e2e)', () => {
       await undo(reportId, posting).expect(409);
       await post(reportId).expect(200);
       expect((await balances())['WORKSPACE USD']).toBe('265');
+    });
+
+    describe('for the owner', () => {
+      let workspace: string;
+      const earnings = (path = '', token = artist) =>
+        request(app.getHttpServer()).get(`/api/workspaces/${workspace}/earnings${path}`).set(as(token));
+
+      beforeAll(async () => {
+        [{ id: workspace }] = await dataSource.query(`SELECT workspace_id AS id FROM releases WHERE id = $1`, [live.release]);
+      });
+
+      it('shows the balance and every change of it', async () => {
+        expect((await earnings().expect(200)).body.data).toEqual({
+          payoutCurrency: null, balances: [{ currency: 'USD', amountMinor: '265' }],
+        });
+        const { body } = await earnings('/history?size=2').expect(200);
+        // Posted, undone and posted again, for two releases.
+        expect(body.data.totalCount).toBe(6);
+        expect(body.data.rows[0]).toMatchObject({ kind: 'SALES', currency: 'USD', periodStart: '2026-11-01' });
+        await earnings('', finance).expect(404);
+      });
+
+      it('takes only a currency Lens pays in', async () => {
+        const choose = (payoutCurrency: string) =>
+          request(app.getHttpServer()).patch(`/api/workspaces/${workspace}`).set(as(artist)).send({ payoutCurrency });
+        await choose('ZZZ').expect(400);
+        expect((await choose('RWF').expect(200)).body.data.payoutCurrency).toBe('RWF');
+      });
+
+      it('changes money into another currency and keeps the rate', async () => {
+        const ledger = app.get(LedgerService);
+        await dataSource
+          .transaction(async (manager) => {
+            const accountId = await ledger.accountOf(manager, { kind: LedgerAccountKind.WORKSPACE, id: workspace as UUID });
+            const converted = await ledger.convert(manager, {
+              accountId, from: 'USD', to: 'RWF', amount: 265n, rate: parseDecimal('1452.35') as bigint, actorId: accountId,
+            });
+            expect(converted).toBe(3849n);
+            expect(await ledger.balances(accountId, manager)).toEqual([
+              { currency: 'RWF', amountMinor: '3849' }, { currency: 'USD', amountMinor: '0' },
+            ]);
+            const [kept] = await manager.query(`SELECT from_currency, to_currency, rate FROM ledger_transactions WHERE kind = 'CONVERSION'`);
+            expect(kept).toEqual({ from_currency: 'USD', to_currency: 'RWF', rate: '1452.350000000000' });
+            throw new Error('undo');
+          })
+          .catch((error: Error) => expect(error.message).toBe('undo'));
+      });
     });
 
     it('uses the rate of the day of the sale', async () => {

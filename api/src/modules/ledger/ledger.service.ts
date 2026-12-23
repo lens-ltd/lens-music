@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { LedgerAccountKind, LedgerTransactionKind } from '../../entities/ledger.entity';
+import { convertMinor, formatDecimal } from '../../helpers/money';
 import { UUID } from '../../types/common.types';
 
 export interface NewEntry {
@@ -14,7 +15,7 @@ export interface NewEntry {
 type Holder =
   | { kind: LedgerAccountKind.WORKSPACE; id: UUID }
   | { kind: LedgerAccountKind.PARTNER; id: UUID }
-  | { kind: LedgerAccountKind.LENS_REVENUE };
+  | { kind: LedgerAccountKind.LENS_REVENUE | LedgerAccountKind.EXCHANGE };
 
 /** The only code that writes to the ledger. Balances are added up when asked for, never stored. */
 @Injectable()
@@ -72,6 +73,36 @@ export class LedgerService {
         kept.map(({ trackId }) => trackId ?? null),
       ],
     );
+  }
+
+  /** Changes an amount in an account into another currency. Returns what it became. */
+  async convert(
+    manager: EntityManager,
+    { accountId, from, to, amount, rate, actorId }: {
+      accountId: UUID;
+      from: string;
+      to: string;
+      amount: bigint;
+      /** Trillionths of a whole unit of `to` for one of `from`. */
+      rate: bigint;
+      actorId: UUID;
+    },
+  ): Promise<bigint> {
+    if (from === to || amount <= 0n || rate <= 0n) throw new Error('Nothing to convert');
+    const converted = convertMinor(amount, from, to, rate);
+    const exchange = await this.accountOf(manager, { kind: LedgerAccountKind.EXCHANGE });
+    const [{ id }] = await manager.query(
+      `INSERT INTO ledger_transactions (kind, from_currency, to_currency, rate, created_by_id)
+       VALUES ('${LedgerTransactionKind.CONVERSION}', $1, $2, $3, $4) RETURNING id`,
+      [from, to, formatDecimal(rate), actorId],
+    );
+    await this.write(manager, id, [
+      { accountId, currency: from, amount: -amount },
+      { accountId: exchange, currency: from, amount },
+      { accountId: exchange, currency: to, amount: -converted },
+      { accountId, currency: to, amount: converted },
+    ]);
+    return converted;
   }
 
   /** Adds the opposite of a transaction. Nothing is taken away. */

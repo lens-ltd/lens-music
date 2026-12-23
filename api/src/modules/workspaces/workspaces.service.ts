@@ -86,6 +86,7 @@ export class WorkspacesService {
       defaultLabel: workspace.defaultLabel
         ? { id: workspace.defaultLabel.id, name: workspace.defaultLabel.name }
         : null,
+      payoutCurrency: workspace.payoutCurrency,
       createdAt: workspace.createdAt,
     };
   }
@@ -102,6 +103,7 @@ export class WorkspacesService {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
       ...(dto.type !== undefined ? { type: dto.type } : {}),
       ...(dto.defaultLabelId !== undefined ? { defaultLabelId: dto.defaultLabelId } : {}),
+      ...(dto.payoutCurrency ? { payoutCurrency: dto.payoutCurrency } : {}),
       lastUpdatedById: user.id,
     });
     // The name and type are part of every member's session.

@@ -1,4 +1,4 @@
-import { allocate, currencyDigits, formatDecimal, isCurrency, parseDecimal, roundToWhole, toMinor } from './money';
+import { allocate, convertMinor, currencyDigits, formatDecimal, isCurrency, parseDecimal, roundToWhole, toMinor } from './money';
 
 describe('exact money', () => {
   const minor = (text: string, currency: string) => formatDecimal(toMinor(parseDecimal(text)!, currency));
@@ -30,6 +30,14 @@ describe('exact money', () => {
     expect(allocate(parts('1.2', '1.8'), 3n).map(String)).toEqual(['1', '2']);
     expect(allocate([])).toEqual([]);
     expect(() => allocate(parts('1.2'), 5n)).toThrow('not a rounding');
+  });
+
+  it('converts between currencies with different decimals', () => {
+    const rate = (text: string) => parseDecimal(text)!;
+    // 435.54 dollars at 1,452.35 francs.
+    expect(convertMinor(43554n, 'USD', 'RWF', rate('1452.35'))).toBe(632_557n);
+    expect(convertMinor(1000n, 'RWF', 'USD', rate('0.000688'))).toBe(69n);
+    expect([1n, -1n].map((amount) => convertMinor(amount, 'USD', 'EUR', rate('0.5')))).toEqual([1n, -1n]);
   });
 
   it('rounds a half away from zero', () => {

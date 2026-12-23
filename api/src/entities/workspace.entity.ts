@@ -32,6 +32,10 @@ export class Workspace extends AbstractEntity {
   @JoinColumn({ name: 'default_label_id' })
   defaultLabel?: Label | null;
 
+  /** What its earnings are paid out in (MONEY-4). Null until an owner chooses. */
+  @Column({ name: 'payout_currency', type: 'char', length: 3, nullable: true })
+  payoutCurrency!: string | null;
+
   @OneToMany(() => WorkspaceMember, (member) => member.workspace)
   members?: WorkspaceMember[];
 }

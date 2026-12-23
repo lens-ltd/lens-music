@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateIf } from 'class-validator';
-import { WorkspaceRole, WorkspaceType } from '../../../constants/workspace.constants';
+import { IsEmail, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateIf } from 'class-validator';
+import { PAYOUT_CURRENCIES, WorkspaceRole, WorkspaceType } from '../../../constants/workspace.constants';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -31,6 +31,10 @@ export class UpdateWorkspaceDto {
   @ValidateIf((dto: UpdateWorkspaceDto) => dto.defaultLabelId !== undefined && dto.defaultLabelId !== null)
   @IsUUID()
   defaultLabelId?: string | null;
+
+  @IsOptional()
+  @IsIn(PAYOUT_CURRENCIES)
+  payoutCurrency?: string;
 }
 
 export class AddWorkspaceMemberDto {

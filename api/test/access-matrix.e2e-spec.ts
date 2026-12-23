@@ -221,6 +221,8 @@ const ROWS: Row[] = [
   row('POST releases/:releaseId/takedown-request/approve', ['release'], 'STAFF', { spends: true, butAnswers: [409, 'no takedown was asked for'] }),
   row('POST releases/:releaseId/takedown-request/decline', ['release'], 'STAFF', { spends: true, butAnswers: [409, 'no takedown was asked for'] }),
   row('PATCH delivery-partners/:id', ['partner'], 'STAFF', { body: () => ({ name: 'Manual' }) }),
+  row('GET workspaces/:id/earnings', ['workspace'], 'WORKSPACE_OWNER'),
+  row('GET workspaces/:id/earnings/history', ['workspace'], 'WORKSPACE_OWNER'),
   row('GET reports/:id', ['report'], 'STAFF'),
   row('GET reports/:id/unmatched', ['report'], 'STAFF'),
   row('GET reports/:id/unmatched.csv', ['report'], 'STAFF'),
