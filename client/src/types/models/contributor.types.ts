@@ -23,6 +23,8 @@ export enum ContributorVerificationStatus {
   VERIFIED = 'VERIFIED',
   NOT_VERIFIED = 'NOT_VERIFIED',
   PENDING_VERIFICATION = 'PENDING_VERIFICATION',
+  NEEDS_INFO = 'NEEDS_INFO',
+  REJECTED = 'REJECTED',
 }
 
 export enum ContributorProfileLinkType {
@@ -74,15 +76,12 @@ export interface ContributorManager extends AbstractEntity {
 export interface Contributor extends Person {
   displayName?: string;
   verificationStatus: ContributorVerificationStatus;
-  verifiedById: string;
-  verifiedAt: Date;
   profileLinks?: ContributorProfileLink[];
   status: UserStatus;
   type?: ContributorType;
   ipn?: string;
   ipi?: string;
   isni?: string;
-  verifiedBy: User;
   managers?: ContributorManager[];
   currentUserIsManager?: boolean;
   currentUserCanManage?: boolean;

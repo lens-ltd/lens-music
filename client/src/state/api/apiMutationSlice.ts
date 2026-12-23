@@ -126,9 +126,40 @@ export const apiMutationSlice = createApi({
       }),
 
       requestContributorVerification: builder.mutation({
-        query: (id: string) => ({
+        query: ({ id, ...body }: { id: string; links: string[]; note?: string }) => ({
           url: `/contributors/${id}/request-verification`,
           method: "POST",
+          body,
+        }),
+      }),
+
+      claimVerificationRequest: builder.mutation({
+        query: (id: string) => ({
+          url: `/verification-requests/${id}/claim`,
+          method: "POST",
+        }),
+      }),
+
+      releaseVerificationRequest: builder.mutation({
+        query: (id: string) => ({
+          url: `/verification-requests/${id}/release`,
+          method: "POST",
+        }),
+      }),
+
+      decideVerificationRequest: builder.mutation({
+        query: ({
+          id,
+          ...body
+        }: {
+          id: string;
+          decision: "APPROVED" | "REJECTED" | "NEEDS_INFO";
+          reasonCode: string;
+          note?: string;
+        }) => ({
+          url: `/verification-requests/${id}/decision`,
+          method: "POST",
+          body,
         }),
       }),
 
@@ -202,6 +233,21 @@ export const apiMutationSlice = createApi({
           url: "/auth/password-reset/confirm",
           method: "POST",
           body: { token, password },
+        }),
+      }),
+
+      verifyEmail: builder.mutation<{ message: string }, { token: string }>({
+        query: ({ token }) => ({
+          url: "/auth/email/verify",
+          method: "POST",
+          body: { token },
+        }),
+      }),
+
+      resendEmailVerification: builder.mutation<{ message: string }, void>({
+        query: () => ({
+          url: "/auth/email/resend",
+          method: "POST",
         }),
       }),
 
@@ -368,21 +414,6 @@ export const apiMutationSlice = createApi({
         query: ({ id }) => ({
           url: `/contributors/${id}`,
           method: "DELETE",
-        }),
-      }),
-
-      verifyContributor: builder.mutation({
-        query: ({ id }) => ({
-          url: `/contributors/${id}/verify`,
-          method: "POST",
-        }),
-      }),
-
-      rejectContributor: builder.mutation({
-        query: ({ id, notes }: { id: string; notes?: string }) => ({
-          url: `/contributors/${id}/reject`,
-          method: "POST",
-          body: notes ? { notes } : {},
         }),
       }),
 
@@ -973,9 +1004,14 @@ export const {
   useCompleteInvitationMutation,
   useUpdateProfileMutation,
   useRequestContributorVerificationMutation,
+  useClaimVerificationRequestMutation,
+  useReleaseVerificationRequestMutation,
+  useDecideVerificationRequestMutation,
   useRequestPasswordResetMutation,
   useValidatePasswordResetTokenMutation,
   useConfirmPasswordResetMutation,
+  useVerifyEmailMutation,
+  useResendEmailVerificationMutation,
   useLazyListLabelsQuery,
   useCreateLabelMutation,
   useUpdateLabelMutation,
@@ -992,8 +1028,6 @@ export const {
   useCreateContributorMutation,
   useUpdateContributorMutation,
   useDeleteContributorMutation,
-  useVerifyContributorMutation,
-  useRejectContributorMutation,
   useAssignContributorManagerMutation,
   useUnassignContributorManagerMutation,
   useCreateContributorMembershipMutation,

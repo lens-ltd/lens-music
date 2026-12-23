@@ -1,3 +1,10 @@
+import {
+  VerificationQueueRow,
+  VerificationReasons,
+  VerificationRequest,
+  VerificationRequestDetail,
+  VerificationRequestStatus,
+} from "@/types/models/verification.types";
 import store from "store";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { API_URL } from "@/constants/environments.constants";
@@ -36,6 +43,27 @@ export const apiQuerySlice = createApi({
         void
       >({
         query: () => ({ url: "/auth/me", method: "GET" }),
+      }),
+
+      /** The verifiers' queue: asks to verify a contributor, by status. */
+      fetchVerificationQueue: builder.query<
+        { data: { rows: VerificationQueueRow[]; totalCount: number; totalPages: number } },
+        { page: number; size: number; status: VerificationRequestStatus }
+      >({
+        query: (params) => ({ url: "/verification-requests", method: "GET", params }),
+      }),
+
+      getVerificationRequest: builder.query<{ data: VerificationRequestDetail }, string>({
+        query: (id) => ({ url: `/verification-requests/${id}`, method: "GET" }),
+      }),
+
+      getVerificationReasons: builder.query<{ data: VerificationReasons }, void>({
+        query: () => ({ url: "/verification-requests/reasons", method: "GET" }),
+      }),
+
+      /** Every ask made for one contributor, newest first. */
+      fetchContributorVerificationRequests: builder.query<{ data: VerificationRequest[] }, string>({
+        query: (id) => ({ url: `/contributors/${id}/verification-requests`, method: "GET" }),
       }),
 
       /** Every permission, grouped the way the role editor shows them. */
@@ -126,6 +154,28 @@ export const apiQuerySlice = createApi({
           [key: string]: string | number | undefined;
         }) => ({
           url: "/roles",
+          method: "GET",
+          params: {
+            size,
+            page,
+            ...Object.fromEntries(
+              Object.entries(filters).filter(([, value]) => value !== undefined)
+            ),
+          },
+        }),
+      }),
+
+      fetchAuditLogs: builder.query({
+        query: ({
+          size,
+          page,
+          ...filters
+        }: {
+          size: number;
+          page: number;
+          [key: string]: string | number | undefined;
+        }) => ({
+          url: "/audit-logs",
           method: "GET",
           params: {
             size,
@@ -481,6 +531,10 @@ export const apiQuerySlice = createApi({
 
 export const {
   useGetMeQuery,
+  useFetchVerificationQueueQuery,
+  useGetVerificationRequestQuery,
+  useGetVerificationReasonsQuery,
+  useFetchContributorVerificationRequestsQuery,
   useFetchPermissionAreasQuery,
   useGetDashboardSummaryQuery,
   useLazyFetchInvitationsQuery,
@@ -514,6 +568,7 @@ export const {
   useLazyGetLyricsQuery,
   useLazyFetchRolesQuery,
   useLazyFetchRoleByIdQuery,
+  useFetchAuditLogsQuery,
   useFetchDeliveriesQuery,
   useGetDeliverySummaryQuery,
   useFetchTakedownRequestsQuery,

@@ -12,8 +12,6 @@ import { useFetchContributors } from "@/hooks/contributors/contributor.hooks";
 import { useAppSelector } from "@/state/hooks";
 import { useEffect } from "react";
 import DeleteContributor from "./DeleteContributor";
-import VerifyContributor from "./VerifyContributor";
-import RejectContributor from "./RejectContributor";
 
 import { LuPlus } from 'react-icons/lu';
 import { useI18n } from '@/i18n/i18n';
@@ -25,8 +23,6 @@ const ContributorsPage = () => {
   const {
     contributorsList,
     deleteContributorModal,
-    verifyContributorModal,
-    rejectContributorModal,
   } = useAppSelector((state) => state.contributor);
 
   // FETCH CONTRIBUTORS
@@ -43,11 +39,7 @@ const ContributorsPage = () => {
 
   // FETCH CONTRIBUTORS
   useEffect(() => {
-    if (
-      !deleteContributorModal &&
-      !verifyContributorModal &&
-      !rejectContributorModal
-    ) {
+    if (!deleteContributorModal) {
       fetchContributors({ page, size });
     }
   }, [
@@ -55,8 +47,6 @@ const ContributorsPage = () => {
     page,
     size,
     deleteContributorModal,
-    verifyContributorModal,
-    rejectContributorModal,
   ]);
 
   // COLUMNS
@@ -91,8 +81,6 @@ const ContributorsPage = () => {
         />
       </div>
       <DeleteContributor />
-      <VerifyContributor />
-      <RejectContributor />
     </UserLayout>
   );
 };

@@ -15,6 +15,8 @@ export interface User extends Person {
   releases: Release[];
   status: UserStatus;
   avatarUrl?: string;
+  /** False until a user who signed up themselves confirms their address. */
+  emailVerified?: boolean;
 }
 
 export interface UserRoleSummary {

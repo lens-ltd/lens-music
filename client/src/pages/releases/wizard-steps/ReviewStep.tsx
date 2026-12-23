@@ -2,12 +2,14 @@ import { ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LuCircleAlert } from 'react-icons/lu';
 import { toast } from 'sonner';
+import EmailConfirmationBanner from '@/components/feedbacks/EmailConfirmationBanner';
 import { KeyValueList, KeyValuePair } from '@/components/inputs/KeyValuePair';
 import CoverThumb from '@/components/layout/CoverThumb';
 import SectionCard from '@/components/layout/SectionCard';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { LANGUAGES_LIST } from '@/constants/languages.constants';
+import { useEmailConfirmation } from '@/hooks/auth/useEmailConfirmation';
 import { useI18n } from '@/i18n/i18n';
 import { useSubmitReleaseMutation } from '@/state/api/apiMutationSlice';
 import {
@@ -17,6 +19,7 @@ import {
 } from '@/types/models/release.types';
 import { ReleaseGenreType } from '@/types/models/releaseGenre.types';
 import { ReleaseLabelType } from '@/types/models/releaseLabel.types';
+import { isEmailUnverifiedError } from '@/utils/emailConfirmation.helper';
 import { getApiErrorMessage } from '@/utils/errors.helper';
 import { releaseTypeForTrackCount } from '@/utils/releases.helper';
 import { capitalizeString, formatDate } from '@/utils/strings.helper';
@@ -54,6 +57,7 @@ const ReviewStep = () => {
   const [confirmed, setConfirmed] = useState(false);
   const [serverIssues, setServerIssues] = useState<ReadinessIssue[]>([]);
   const [submitRelease, { isLoading }] = useSubmitReleaseMutation();
+  const { needsConfirmation, refresh: refreshAccount } = useEmailConfirmation();
 
   const tracks = release.tracks ?? [];
   const blockers = blockersIn(issues);
@@ -92,6 +96,8 @@ const ReviewStep = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       toast.error(getApiErrorMessage(error, t('wizard.review.submitFailed')));
+      // The API knows the address is not confirmed; show the notice here too.
+      if (isEmailUnverifiedError(error)) void refreshAccount();
     }
   };
 
@@ -251,11 +257,13 @@ const ReviewStep = () => {
         <span>{t('wizard.review.rights')}</span>
       </label>
 
+      <EmailConfirmationBanner variant="inline" />
+
       <WizardStepFooter
         primary={
           <Button
             type="button"
-            disabled={!confirmed || blocked || isLoading}
+            disabled={!confirmed || blocked || isLoading || needsConfirmation}
             onClick={() => void submit()}
           >
             {isLoading ? t('wizard.review.submitting') : t('wizard.review.submit')}

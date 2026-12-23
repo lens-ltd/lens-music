@@ -7,6 +7,7 @@ import RequestInvitation from "./pages/authentication/RequestInvitation";
 import CompleteInvitation from "./pages/authentication/CompleteInvitation";
 import ForgotPassword from "./pages/authentication/ForgotPassword";
 import ResetPassword from "./pages/authentication/ResetPassword";
+import VerifyEmailPage from "./pages/authentication/VerifyEmailPage";
 import UserDashboard from "./pages/dashboard/UserDashboard";
 import AuthenticatedRoutes from "./outlets/AuthenticatedRoutes";
 import ListLabels from "./pages/labels/ListLabels";
@@ -28,6 +29,7 @@ import RolesPage from "./pages/roles/RolesPage";
 import CreateRolePage from "./pages/roles/CreateRolePage";
 import RoleDetailsPage from "./pages/roles/RoleDetailsPage";
 import EditRolePage from "./pages/roles/EditRolePage";
+import AuditLogPage from "./pages/audit/AuditLogPage";
 import ReleaseWizardPage from "./pages/releases/ReleaseWizardPage";
 import ReleaseDetailsPage from "./pages/releases/ReleaseDetailsPage";
 import ReleaseSubmittedPage from "./pages/releases/ReleaseSubmittedPage";
@@ -50,6 +52,7 @@ import DeliveryDetailsPage from "./pages/delivery/DeliveryDetailsPage";
 import ReleaseReviewPage from "./pages/releases/review/ReleaseReviewPage";
 import ReleaseReviewDetailPage from "./pages/releases/review/ReleaseReviewDetailPage";
 import ContributorVerificationQueuePage from "./pages/contributors/ContributorVerificationQueuePage";
+import VerificationRequestPage from "./pages/contributors/VerificationRequestPage";
 import UserProfilePage from "./pages/profile/UserProfilePage";
 import RequirePermission from "./components/auth/RequirePermission";
 import { PERMISSIONS } from "./constants/permission.constants";
@@ -71,6 +74,11 @@ const routeSeo = {
     title: "Create Account",
     description:
       "Create your Lens Music account and start distributing music, organizing contributors, and managing releases.",
+  },
+  verifyEmail: {
+    title: "Confirm Your Email",
+    description:
+      "Confirm the email address on your Lens Music account so you can submit releases for review.",
   },
   requestInvitation: {
     title: "Request Invitation",
@@ -192,6 +200,11 @@ const routeSeo = {
     description:
       "Review role definitions and access-related configuration inside the Lens Music client.",
   },
+  auditLog: {
+    title: "Audit Log",
+    description:
+      "Review every change made in the Lens Music client, with who made it and when.",
+  },
   users: {
     title: "Users",
     description:
@@ -301,6 +314,10 @@ const Router = () => {
         />
         <Route path="/auth/forgot-password" element={<ForgotPassword />} />
         <Route path="/auth/reset-password/:token" element={<ResetPassword />} />
+        <Route
+          path="/auth/verify-email/:token"
+          element={withSeo(<VerifyEmailPage />, routeSeo.verifyEmail)}
+        />
 
         {/* AUTHENTICATED ROUTES */}
         <Route element={<AuthenticatedRoutes />}>
@@ -384,6 +401,10 @@ const Router = () => {
               element={gated(<ContributorVerificationQueuePage />, routeSeo.contributorVerification, PERMISSIONS.VERIFY_CONTRIBUTOR)}
             />
             <Route
+              path="verification/:id"
+              element={gated(<VerificationRequestPage />, routeSeo.contributorVerification, PERMISSIONS.VERIFY_CONTRIBUTOR)}
+            />
+            <Route
               path="create"
               element={gated(<CreateContributorPage />, routeSeo.createContributor, PERMISSIONS.CREATE_CONTRIBUTOR)}
             />
@@ -447,6 +468,12 @@ const Router = () => {
               element={gated(<EditRolePage />, routeSeo.roles, PERMISSIONS.MANAGE_ROLE)}
             />
           </Route>
+
+          {/* AUDIT LOG ROUTE */}
+          <Route
+            path="/audit-log"
+            element={gated(<AuditLogPage />, routeSeo.auditLog, PERMISSIONS.READ_AUDIT_LOG)}
+          />
 
           {/* PROFILE ROUTE */}
           <Route
