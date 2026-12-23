@@ -340,14 +340,6 @@ export const apiQuerySlice = createApi({
         },
       }),
 
-      // FETCH RELEASE GENRES
-      fetchReleaseGenres: builder.query({
-        query: ({ id }: { id: string }) => ({
-          url: `/releases/${id}/genres`,
-          method: 'GET',
-        }),
-      }),
-
       // GET RELEASE
       getReleaseReadiness: builder.query({
         query: ({ id }: { id: string }) => `/releases/${id}/readiness`,
@@ -713,7 +705,6 @@ export const {
   useFetchReleasesQuery,
   useLazyFetchReleasesQuery,
   useLazyFetchReleaseReviewQueueQuery,
-  useLazyFetchReleaseGenresQuery,
   useLazyGetReleaseQuery,
   useLazyGetReleaseReadinessQuery,
   useLazyGetContributorQuery,

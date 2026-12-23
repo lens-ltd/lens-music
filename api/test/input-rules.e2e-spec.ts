@@ -42,7 +42,7 @@ describe('Input rules (e2e)', () => {
     'releases/x', 'tracks/x', 'lyrics/x', 'labels/x', 'contributors/x', 'stores/x', 'releases/x/deals', 'releases/x/labels',
     'releases/x/related-releases', 'releases/x/territory-details', 'tracks/x/rights-controllers', 'users/x', 'roles/x',
     `tracks/${randomUUID()}/audio/x/url`, 'tracks?releaseId=x', 'lyrics?trackId=x', 'release-contributors?releaseId=x',
-    'track-contributors?trackId=x', 'release-navigation-flows?releaseId=x', 'contributor-memberships?parentContributorId=x',
+    'track-contributors?trackId=x', 'contributor-memberships?parentContributorId=x',
     'genres?parentId=x', 'releases?artistId=x',
   ])('answers 400 to a malformed id: %s', async (path) => {
     const { status, text } = await http().get(`/api/${path}`).set(bearer(admin.token));

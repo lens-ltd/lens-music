@@ -12,7 +12,6 @@ import { AbstractEntity } from "./abstract.entity";
 import type { User } from "./user.entity";
 import { UUID } from "../types/common.types";
 import { Track } from "./track.entity";
-import { ReleaseNavigationFlow } from "./release-navigation-flow.entity";
 import { ReleaseGenre } from "./release-genre.entity";
 import { ReleaseStore } from "./release-store.entity";
 import { ReleaseLabel } from "./release-label.entity";
@@ -218,13 +217,6 @@ export class Release extends AbstractEntity {
   // TRACKS
   @OneToMany(() => Track, (track) => track.release)
   tracks!: Track[];
-
-  // RELEASE NAVIGATION FLOWS
-  @OneToMany(
-    () => ReleaseNavigationFlow,
-    (releaseNavigationFlow) => releaseNavigationFlow.release,
-  )
-  releaseNavigationFlows!: ReleaseNavigationFlow[];
 
   // RELEASE GENRES
   @OneToMany(() => ReleaseGenre, (releaseGenre) => releaseGenre.release)

@@ -133,8 +133,6 @@ const setup = (release: Release) => {
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
-    {} as never,
     emailService as never,
     { wantsEmail: async () => true } as never,
     catalogAccess as never,
@@ -386,18 +384,6 @@ describe('ReleaseService review transitions', () => {
     await expect(
       service.rejectRelease(RELEASE_ID, { reasonCode: 'OTHER', reviewNotes: 'No' }, USER),
     ).rejects.toBeInstanceOf(NotFoundException);
-  });
-
-  it('demotes a VALIDATED release to DRAFT when it is edited', async () => {
-    const release = buildValidRelease();
-    release.status = ReleaseStatus.VALIDATED;
-    const { service, releaseRepository } = setup(release);
-
-    await service.updateTerritories(RELEASE_ID, { territories: ['RW'] } as never, USER);
-
-    expect(releaseRepository.save).toHaveBeenCalledWith(
-      expect.objectContaining({ status: ReleaseStatus.DRAFT, territories: ['RW'] }),
-    );
   });
 
   const LOCKED = [

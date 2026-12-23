@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-223 endpoints: 15 public, 132 signed in, 76 staff.
+214 endpoints: 15 public, 123 signed in, 76 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -103,16 +103,9 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `POST /api/release-contributors/bulk` | Signed in | `UPDATE_RELEASE` |
 | `GET /api/release-contributors` | Signed in | `READ_RELEASE` |
 | `POST /api/release-contributors` | Signed in | `UPDATE_RELEASE` |
-| `PATCH /api/release-navigation-flows/:id/complete` | Signed in | `UPDATE_RELEASE` |
-| `GET /api/release-navigation-flows` | Signed in | `READ_RELEASE` |
-| `POST /api/release-navigation-flows` | Signed in | `UPDATE_RELEASE` |
 | `POST /api/releases/:id/approve` | Staff | `APPROVE_RELEASE` |
 | `POST /api/releases/:id/cover-art` | Signed in | `UPDATE_RELEASE` |
-| `DELETE /api/releases/:id/genres` | Signed in | `UPDATE_RELEASE` |
-| `GET /api/releases/:id/genres` | Signed in | `READ_RELEASE` |
-| `POST /api/releases/:id/genres` | Signed in | `UPDATE_RELEASE` |
 | `GET /api/releases/:id/history` | Signed in | `READ_RELEASE` |
-| `PATCH /api/releases/:id/overview` | Signed in | `UPDATE_RELEASE` |
 | `GET /api/releases/:id/readiness` | Signed in | `READ_RELEASE` |
 | `POST /api/releases/:id/reject` | Staff | `REJECT_RELEASE` |
 | `POST /api/releases/:id/review/claim` | Staff | `REVIEW_RELEASE` |
@@ -124,7 +117,6 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `GET /api/releases/:id/stores` | Signed in | `READ_RELEASE` |
 | `POST /api/releases/:id/stores` | Signed in | `ASSIGN_RELEASE_STORE` |
 | `POST /api/releases/:id/submit` | Signed in | `UPDATE_RELEASE` |
-| `PATCH /api/releases/:id/territories` | Signed in | `UPDATE_RELEASE` |
 | `POST /api/releases/:id/validate` | Signed in | `UPDATE_RELEASE` |
 | `POST /api/releases/:id/workspace` | Staff | `MANAGE_ALL_RELEASES` |
 | `DELETE /api/releases/:id` | Signed in | `DELETE_RELEASE` |
@@ -175,7 +167,6 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `GET /api/security-events` | Staff | `READ_AUDIT_LOG` |
 | `POST /api/splits/:shareId/answer` | Signed in | any signed-in user; only what was sent to their own address |
 | `GET /api/splits` | Signed in | any signed-in user; only what was sent to their own address |
-| `GET /api/static-release-navigation` | Signed in | `READ_RELEASE` |
 | `GET /api/store-routes` | Staff | `READ_DELIVERY` |
 | `GET /api/stores/:id` | Signed in | `READ_STORE` |
 | `PATCH /api/stores/:id` | Staff | `UPDATE_STORE` |
