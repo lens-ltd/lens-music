@@ -1,4 +1,4 @@
-# The API as it runs on a server: compiled code, no build tools, not root.
+# The API as it runs on a server: compiled code, no development packages, not root.
 FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
