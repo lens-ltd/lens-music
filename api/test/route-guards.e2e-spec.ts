@@ -13,10 +13,15 @@ import { JwtAuthGuard } from '../src/common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../src/common/guards/permissions.guard';
 import { PERMISSION_AREAS, PERMISSIONS } from '../src/constants/permission.constants';
 import { SYSTEM_ROLES } from '../src/constants/system-roles.constants';
+import { readFileSync, writeFileSync } from 'fs';
+import { join } from 'path';
 import { createTestApp } from './utils/create-test-app';
+
+const INVENTORY = join(__dirname, '../../docs/security/api-inventory.md');
 
 interface Route {
   name: string;
+  address: string;
   permissions: string[];
   publicReason?: string;
   guards: unknown[];
@@ -78,6 +83,7 @@ describe('Route guards (e2e)', () => {
         return [
           {
             name: `${RequestMethod[method]} ${Reflect.getMetadata(PATH_METADATA, metatype)}/${Reflect.getMetadata(PATH_METADATA, handler)} (${metatype.name}.${methodName})`,
+            address: `${RequestMethod[method]} /api/${[metatype, handler].map((part) => String(Reflect.getMetadata(PATH_METADATA, part)).replace(/^\/|\/$/g, '')).filter(Boolean).join('/')}`,
             permissions: [
               ...(reflector.getAllAndOverride<string[]>(PERMISSIONS_KEY, targets) ?? []),
               ...(reflector.getAllAndOverride<string[]>(ANY_PERMISSION_KEY, targets) ?? []),
@@ -179,6 +185,36 @@ describe('Route guards (e2e)', () => {
       });
     });
     expect(unlimited).toEqual([]);
+  });
+
+  it('matches the written list of endpoints', () => {
+    // Run with UPDATE_MATRIX=1 to write it again.
+    const artist = SYSTEM_ROLES.find(({ name }) => name === 'ARTIST')?.permissions as string[];
+    const kindOf = ({ guards, permissions }: Route) => {
+      if (!guards.includes(JwtAuthGuard)) return 'Public';
+      return permissions.every((permission) => artist.includes(permission)) ? 'Signed in' : 'Staff';
+    };
+    const kinds = routes.map((route) => ({ route, kind: kindOf(route) }));
+    const text = [
+      '# Every endpoint',
+      '',
+      'Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that test with `UPDATE_MATRIX=1`.',
+      '',
+      '- **Public**: no account is needed. The reason is beside it.',
+      '- **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.',
+      '- **Staff**: it needs a permission that artists do not have.',
+      '',
+      `${routes.length} endpoints: ${['Public', 'Signed in', 'Staff'].map((kind) => `${kinds.filter((item) => item.kind === kind).length} ${kind.toLowerCase()}`).join(', ')}.`,
+      '',
+      '| Endpoint | Who | Permission, or why none |',
+      '|---|---|---|',
+      ...kinds
+        .map(({ route, kind }) => `| \`${route.address}\` | ${kind} | ${route.publicReason ?? route.permissions.map((name) => `\`${name}\``).join(', ')} |`)
+        .sort((a, b) => (a.split(' ')[2] < b.split(' ')[2] ? -1 : a.split(' ')[2] > b.split(' ')[2] ? 1 : a < b ? -1 : 1)),
+      '',
+    ].join('\n');
+    if (process.env.UPDATE_MATRIX) writeFileSync(INVENTORY, text);
+    expect(readFileSync(INVENTORY, 'utf8')).toBe(text);
   });
 
   it('puts every permission in exactly one area of the role editor', () => {
