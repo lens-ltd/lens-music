@@ -47,6 +47,7 @@ const SECTION_KEYS: Record<string, string> = {
   contributors: 'nav.contributors',
   labels: 'nav.labels',
   lyrics: 'nav.lyrics',
+  tracks: 'nav.tracks',
   stores: 'nav.stores',
   reports: 'nav.reports',
   earnings: 'nav.earnings',

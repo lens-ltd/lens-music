@@ -4,6 +4,7 @@ import Combobox from '@/components/inputs/Combobox';
 import Button from '@/components/inputs/Button';
 import Input from '@/components/inputs/Input';
 import Modal from '@/components/modals/Modal';
+import SearchField from '@/components/table/SearchField';
 import Table from '@/components/table/Table';
 import { COUNTRIES_LIST } from '@/constants/countries.constants';
 import { PERMISSIONS } from '@/constants/permission.constants';
@@ -24,7 +25,7 @@ import { AppDispatch, RootState } from '@/state/store';
 import { Label } from '@/types/models/label.types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { ErrorResponse } from 'react-router-dom';
+import { ErrorResponse, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { LuPlus } from 'react-icons/lu';
@@ -89,10 +90,21 @@ const ListLabels = () => {
   const [createLabel, { isLoading: isCreatingLabel }] = useCreateLabelMutation();
   const [updateLabel, { isLoading: isUpdatingLabel }] = useUpdateLabelMutation();
 
+  // The search is in the address, so the palette can open a label here.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchKey = searchParams.get('search') ?? '';
+  const search = useCallback(
+    (value: string) => {
+      setSearchParams(value ? { search: value } : {}, { replace: true });
+      dispatch(setLabelPage(0));
+    },
+    [dispatch, setSearchParams],
+  );
+
   // FETCH LABELS
   useEffect(() => {
-    fetchLabels({ size, page });
-  }, [fetchLabels, page, size]);
+    fetchLabels({ size, page, searchKey: searchKey || undefined });
+  }, [fetchLabels, page, searchKey, size]);
 
   // HANDLE FETCH LABELS RESPONSE
   useEffect(() => {
@@ -145,7 +157,7 @@ const ListLabels = () => {
   };
 
   const refreshLabels = async () => {
-    await fetchLabels({ size, page });
+    await fetchLabels({ size, page, searchKey: searchKey || undefined });
   };
 
   const handleSaveLabel = async () => {
@@ -213,6 +225,7 @@ const ListLabels = () => {
         }
       />
       <div className="flex w-full flex-col gap-4">
+        <SearchField value={searchKey} onChange={search} label={t('pages.labels.search')} />
         <Table
           columns={labelColumns}
           data={labelsList}
@@ -223,7 +236,7 @@ const ListLabels = () => {
           totalPages={totalPages}
           setPage={setLabelPage}
           setSize={setLabelSize}
-          noDataMessage={t('pages.labels.empty')}
+          noDataMessage={t(searchKey ? 'table.noMatch' : 'pages.labels.empty')}
         />
       </div>
 

@@ -13,6 +13,7 @@ import VerifyEmailPage from "./pages/authentication/VerifyEmailPage";
 import UserDashboard from "./pages/dashboard/UserDashboard";
 import AuthenticatedRoutes from "./outlets/AuthenticatedRoutes";
 import ListLabels from "./pages/labels/ListLabels";
+import TracksPage from "./pages/tracks/TracksPage";
 import ReleasesPage from "./pages/releases/ReleasesPage";
 import LandingPage from "./pages/landing/LandingPage";
 import ListLyrics from "./pages/lyrics/ListLyrics";
@@ -214,6 +215,10 @@ const routeSeo = {
     title: "Contributor Details",
     description:
       "View contributor identity, profile links, verification status, and related memberships in Lens Music.",
+  },
+  tracks: {
+    title: "Tracks",
+    description: "Every track of your releases, by title, release or ISRC.",
   },
   lyrics: {
     title: "Lyrics",
@@ -490,6 +495,8 @@ const Router = () => {
               element={gated(<ContributorDetailsPage />, routeSeo.contributorDetails, PERMISSIONS.READ_CONTRIBUTOR)}
             />
           </Route>
+
+          <Route path="/tracks" element={gated(<TracksPage />, routeSeo.tracks, PERMISSIONS.READ_TRACK)} />
 
           {/* LYRICS ROUTES */}
           <Route path="/lyrics">

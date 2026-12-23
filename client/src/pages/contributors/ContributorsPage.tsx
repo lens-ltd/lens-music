@@ -1,6 +1,7 @@
 import { PERMISSIONS } from '@/constants/permission.constants';
 import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
+import SearchField from '@/components/table/SearchField';
 import Button from "@/components/inputs/Button";
 import Table from "@/components/table/Table";
 import UserLayout from "@/containers/UserLayout";
@@ -10,7 +11,7 @@ import {
 } from "@/hooks/contributors/columns.contributors";
 import { useFetchContributors } from "@/hooks/contributors/contributor.hooks";
 import { useAppSelector } from "@/state/hooks";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import DeleteContributor from "./DeleteContributor";
 
 import { LuPlus } from 'react-icons/lu';
@@ -37,15 +38,25 @@ const ContributorsPage = () => {
     setSize,
   } = useFetchContributors();
 
+  const [searchKey, setSearchKey] = useState('');
+  const search = useCallback(
+    (value: string) => {
+      setSearchKey(value);
+      setPage(0);
+    },
+    [setPage],
+  );
+
   // FETCH CONTRIBUTORS
   useEffect(() => {
     if (!deleteContributorModal) {
-      fetchContributors({ page, size });
+      fetchContributors({ page, size, searchKey: searchKey || undefined });
     }
   }, [
     fetchContributors,
     page,
     size,
+    searchKey,
     deleteContributorModal,
   ]);
 
@@ -66,6 +77,7 @@ const ContributorsPage = () => {
         }
       />
       <div className="flex w-full flex-col gap-4">
+        <SearchField value={searchKey} onChange={search} label={t('pages.contributors.search')} />
         <Table
           data={contributorsList}
           columns={contributorColumns}
@@ -77,7 +89,7 @@ const ContributorsPage = () => {
           setPage={setPage}
           setSize={setSize}
           rowClassName={contributorRowClassName}
-          noDataMessage={t('pages.contributors.empty')}
+          noDataMessage={t(searchKey ? 'table.noMatch' : 'pages.contributors.empty')}
         />
       </div>
       <DeleteContributor />

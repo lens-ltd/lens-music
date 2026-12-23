@@ -11,6 +11,7 @@ import {
   LuHouse,
   LuMail,
   LuMicVocal,
+  LuMusic,
   LuScrollText,
   LuSend,
   LuSettings,
@@ -72,6 +73,12 @@ const sidebarGroupsDefinition: SidebarGroup[] = [
         icon: LuMicVocal,
         requiredAnyPermissions: [PERMISSIONS.READ_CONTRIBUTOR],
         labelOnly: true,
+      },
+      {
+        labelKey: 'nav.tracks',
+        path: '/tracks',
+        icon: LuMusic,
+        requiredAnyPermissions: [PERMISSIONS.READ_TRACK],
       },
       {
         labelKey: 'nav.labels',

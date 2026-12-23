@@ -1,7 +1,7 @@
 import Button from '@/components/inputs/Button';
 import Select from '@/components/inputs/Select';
 import PageHeader from '@/components/layout/PageHeader';
-import DebouncedInput from '@/components/table/DebouncedInput';
+import SearchField from '@/components/table/SearchField';
 import Table from '@/components/table/Table';
 import { PERMISSIONS } from '@/constants/permission.constants';
 import UserLayout from '@/containers/UserLayout';
@@ -30,8 +30,8 @@ const ListLyrics = () => {
     { refetchOnMountOrArgChange: true },
   );
 
-  const search = useCallback((value: string | number) => {
-    setSearchKey(String(value).trim());
+  const search = useCallback((value: string) => {
+    setSearchKey(value);
     setPage(0);
   }, []);
 
@@ -84,9 +84,7 @@ const ListLyrics = () => {
       <PageHeader title={t('nav.lyrics')} description={t('pages.lyrics.description')} />
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="w-full sm:max-w-[320px]" role="group" aria-label={t('pages.lyrics.search')}>
-            <DebouncedInput value={searchKey} onChange={search} debounce={400} placeholder={t('pages.lyrics.search')} />
-          </div>
+          <SearchField value={searchKey} onChange={search} label={t('pages.lyrics.search')} />
           <div className="w-full sm:max-w-[240px]" role="group" aria-label={t('pages.lyrics.filter')}>
             <Select
               placeholder={t('pages.lyrics.filter.all')}

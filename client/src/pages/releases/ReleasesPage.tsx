@@ -1,12 +1,13 @@
 import { PERMISSIONS } from '@/constants/permission.constants';
 import { useCan } from '@/hooks/auth/useCan';
 import PageHeader from '@/components/layout/PageHeader';
+import SearchField from '@/components/table/SearchField';
 import Table from '@/components/table/Table';
 import { useReleaseColumns } from '@/hooks/releases/columns.releases';
 import UserLayout from '@/containers/UserLayout';
 import { useStartRelease } from '@/hooks/releases/useStartRelease';
 import { RootState } from '@/state/store';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Select from '@/components/inputs/Select';
@@ -40,14 +41,30 @@ const ReleasesPage = () => {
         searchParams.get('digitalReleaseDateFrom') || undefined,
       digitalReleaseDateTo:
         searchParams.get('digitalReleaseDateTo') || undefined,
+      searchKey: searchParams.get('search') || undefined,
       artistId: actingAs?.id,
     }),
     [searchParams, actingAs?.id],
   );
   const hasFilters = Boolean(
-    filters.status ||
+    filters.searchKey ||
+      filters.status ||
       filters.digitalReleaseDateFrom ||
       filters.digitalReleaseDateTo,
+  );
+
+  const search = useCallback(
+    (value: string) =>
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (value) next.set('search', value);
+          else next.delete('search');
+          return next;
+        },
+        { replace: true },
+      ),
+    [setSearchParams],
   );
 
   // FETCH RELEASES
@@ -89,6 +106,11 @@ const ReleasesPage = () => {
       <ActingAsNotice />
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-end gap-3">
+          <SearchField
+            value={filters.searchKey ?? ''}
+            onChange={search}
+            label={t('pages.releases.search')}
+          />
           <div className="w-full max-w-[220px]" role="group" aria-label={t('table.status')}>
             <Select
               value={filters.status ?? ''}
