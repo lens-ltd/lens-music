@@ -2,6 +2,8 @@ require('dotenv').config();
 
 const { createHash } = require('crypto');
 const { Client } = require('pg');
+require('ts-node/register/transpile-only');
+const { resolveDbSsl } = require('../helpers/database.helper');
 
 // Resolved at runtime: the seeded Admin (ADMIN_EMAIL) owns every imported row.
 const OWNER_EMAIL = (process.env.ADMIN_EMAIL || 'info@lens.rw').toLowerCase();
@@ -161,7 +163,7 @@ async function recordImportedDelivery(client, releaseId, deliveredDate) {
 }
 
 async function main() {
-  const ssl = String(process.env.DB_SSL || '').toLowerCase() === 'true' ? { rejectUnauthorized: false } : false;
+  const ssl = resolveDbSsl();
   const client = new Client({
     host: process.env.DB_HOST, port: Number(process.env.DB_PORT), user: process.env.DB_USER,
     password: process.env.DB_PASSWORD, database: process.env.DB_NAME, ssl,

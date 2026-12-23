@@ -19,6 +19,26 @@ E2E_DB_HOST=localhost E2E_DB_USER=$USER npm run test:e2e
 
 Outgoing email is stubbed in e2e runs (`test/utils/create-test-app.ts`).
 
+## Database logins
+
+The running API needs to read and write rows, not to change tables. `scripts/db-roles.sql` sets up two logins for that:
+
+| Login | Used by | Can |
+|---|---|---|
+| `lens_migrator` | the deploy step `npm run migration:run` | own and change every table |
+| `lens_app` | the running API | read and write rows; only add to and read the audit log; run its job queue |
+
+To switch a database over:
+
+1. Back it up, then run the script as the login that owns the tables now: `psql "<address>" -v ON_ERROR_STOP=1 -1 -f api/scripts/db-roles.sql`.
+2. Give both logins a password with `\password lens_migrator` and `\password lens_app`.
+3. Add a deploy step that runs `npm run migration:run` with `DB_USER=lens_migrator`, before the new API starts.
+4. Set `DB_USER=lens_app`, its password and `DB_MIGRATE_ON_BOOT=false` on the API. It then refuses to start when a migration is missing.
+
+On an empty database, run the script before the first migration and again after it. The e2e suite runs with these same rights.
+
+**Certificate.** Set `DB_SSL_CA` to your database provider's certificate: its text, or the path of its file. In production a certificate that cannot be checked is refused. `DB_SSL_ALLOW_UNVERIFIED=true` accepts any, with a warning at every start.
+
 ## Limits and proxies
 
 - Every caller is limited to 300 requests a minute. Sign-in, sign-up, email links and uploads have lower limits, all listed in `src/modules/rate-limit/rate-limits.ts`. A refused request gets 429 with `Retry-After`.

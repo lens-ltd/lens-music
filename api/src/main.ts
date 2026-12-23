@@ -5,6 +5,8 @@ import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
+import { DataSource } from 'typeorm';
+import { requireMigrated, warnAboutUnverifiedDb } from './helpers/database.helper';
 import logger from './utils/logger';
 
 const bootLogger = logger.child({ module: 'main' });
@@ -23,7 +25,9 @@ async function bootstrap() {
   try {
     bootLogger.info('Bootstrapping Nest application');
 
+    warnAboutUnverifiedDb();
     const app = await NestFactory.create(AppModule);
+    await requireMigrated(app.get(DataSource));
 
     configureApp(app);
 

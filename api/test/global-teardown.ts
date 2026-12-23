@@ -9,6 +9,7 @@ export default async function globalTeardown(): Promise<void> {
     const client = new Client({ ...server, database: adminDatabase });
     await client.connect();
     await client.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
+    for (const role of process.env.E2E_CREATED_ROLES?.split(',') ?? []) await client.query(`DROP ROLE IF EXISTS "${role}"`);
     await client.end();
   }
 

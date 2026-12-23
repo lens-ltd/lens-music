@@ -32,7 +32,7 @@ import { envValidationOptions, envValidationSchema } from './config/env.validati
 import { AccessModule } from './modules/access/access.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module';
-import { resolveDbSsl } from './helpers/database.helper';
+import { migratesOnBoot, resolveDbSsl } from './helpers/database.helper';
 
 @Module({
   imports: [
@@ -54,9 +54,10 @@ import { resolveDbSsl } from './helpers/database.helper';
       username: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
-      // Schema changes go through migrations (OPS-1); pending ones run at boot.
+      // Schema changes go through migrations (OPS-1); pending ones run at boot
+      // until a deploy step does that (SEC-21).
       synchronize: false,
-      migrationsRun: true,
+      migrationsRun: migratesOnBoot(),
       autoLoadEntities: true,
       entities: [`${__dirname}/**/entities/*.{ts,js}`],
       migrations: [`${__dirname}/**/migrations/*.{ts,js}`],
