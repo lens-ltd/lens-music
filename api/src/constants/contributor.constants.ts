@@ -53,6 +53,8 @@ export enum VerificationRequestStatus {
     NEEDS_INFO = 'NEEDS_INFO',
     APPROVED = 'APPROVED',
     REJECTED = 'REJECTED',
+    /** Was approved, and no longer holds: see `IDENTITY_CHANGED`. */
+    CLOSED = 'CLOSED',
 }
 
 /** The contributor status each request status means. */
@@ -61,9 +63,20 @@ export const CONTRIBUTOR_STATUS_OF_REQUEST: Record<VerificationRequestStatus, Co
     [VerificationRequestStatus.NEEDS_INFO]: ContributorVerificationStatus.NEEDS_INFO,
     [VerificationRequestStatus.APPROVED]: ContributorVerificationStatus.VERIFIED,
     [VerificationRequestStatus.REJECTED]: ContributorVerificationStatus.REJECTED,
+    [VerificationRequestStatus.CLOSED]: ContributorVerificationStatus.NOT_VERIFIED,
 };
 
-export type VerificationDecision = Exclude<VerificationRequestStatus, VerificationRequestStatus.PENDING>;
+/** What a reviewer can decide. A request is closed by the system only. */
+export type VerificationDecision = Exclude<
+    VerificationRequestStatus,
+    VerificationRequestStatus.PENDING | VerificationRequestStatus.CLOSED
+>;
+
+/** What a verification is about. Changing any of these on a verified contributor ends it. */
+export const VERIFIED_IDENTITY_FIELDS = ['name', 'displayName', 'type', 'isni', 'ipi', 'ipn'] as const;
+
+/** Why an approved request was closed. */
+export const IDENTITY_CHANGED = 'IDENTITY_CHANGED';
 
 /**
  * The reasons a reviewer can give (VER-3). A fixed list, so decisions can be

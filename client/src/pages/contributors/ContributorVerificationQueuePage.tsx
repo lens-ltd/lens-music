@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { heldByMe, heldByOther } from './verification.helpers';
 
-const STATUSES: VerificationRequestStatus[] = ['PENDING', 'NEEDS_INFO', 'APPROVED', 'REJECTED'];
+const STATUSES: VerificationRequestStatus[] = ['PENDING', 'NEEDS_INFO', 'APPROVED', 'REJECTED', 'CLOSED'];
 
 /** The verifiers' queue: asks to verify a contributor, oldest first. */
 const ContributorVerificationQueuePage = () => {

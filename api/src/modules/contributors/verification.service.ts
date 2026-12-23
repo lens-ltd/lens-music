@@ -12,6 +12,7 @@ import { AuthUser } from '../../common/decorators/current-user.decorator';
 import {
   CONTRIBUTOR_STATUS_OF_REQUEST,
   ContributorVerificationStatus,
+  IDENTITY_CHANGED,
   VERIFICATION_CLAIM_MINUTES,
   VERIFICATION_REASONS,
   VerificationRequestStatus,
@@ -66,6 +67,26 @@ export class VerificationService {
         : ContributorVerificationStatus.NOT_VERIFIED,
       ...(actorId ? { lastUpdatedById: actorId } : {}),
     });
+  }
+
+  /**
+   * Ends a verification because the contributor is no longer who was checked.
+   * Runs inside the transaction that saves the new identity. Releases already
+   * approved are not touched.
+   */
+  async closeForNewIdentity(manager: EntityManager, contributorId: UUID, actorId: UUID): Promise<void> {
+    await manager.getRepository(ContributorVerificationRequest).update(
+      { contributorId, status: VerificationRequestStatus.APPROVED },
+      {
+        status: VerificationRequestStatus.CLOSED,
+        reasonCode: IDENTITY_CHANGED,
+        reasonNote: null,
+        reviewedById: actorId,
+        reviewedAt: new Date(),
+        lastUpdatedById: actorId,
+      },
+    );
+    await this.syncContributor(manager, contributorId, actorId);
   }
 
   private claimIsLive(request: Pick<ContributorVerificationRequest, 'claimedById' | 'claimedAt'>) {

@@ -24,6 +24,7 @@ import { ContributorService } from "./contributors.service";
 import { CreateContributorDto } from "./dto/create-contributor.dto";
 import { UpdateContributorDto } from "./dto/update-contributor.dto";
 import { AssignContributorManagerDto } from "./dto/assign-contributor-manager.dto";
+import { Audited } from "../audit/audited.decorator";
 import { UUID } from "../../types/common.types";
 import { ContributorVerificationStatus } from "../../constants/contributor.constants";
 
@@ -129,6 +130,7 @@ export class ContributorsController {
 
   @Patch(":id")
   @Permissions(PERMISSIONS.UPDATE_CONTRIBUTOR)
+  @Audited("contributor")
   async update(
     @Param("id") id: string,
     @Body() dto: UpdateContributorDto,
