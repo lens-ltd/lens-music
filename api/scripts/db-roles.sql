@@ -67,6 +67,10 @@ BEGIN
   IF to_regclass('public.audit_logs') IS NOT NULL THEN
     REVOKE UPDATE, DELETE ON public.audit_logs FROM lens_app;
   END IF;
+  -- Security events are added and, after 12 months, deleted. Never changed.
+  IF to_regclass('public.security_events') IS NOT NULL THEN
+    REVOKE UPDATE ON public.security_events FROM lens_app;
+  END IF;
   -- Which migrations ran is for the migrator to write.
   IF to_regclass('public.migrations') IS NOT NULL THEN
     REVOKE INSERT, UPDATE, DELETE ON public.migrations FROM lens_app;

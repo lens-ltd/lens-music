@@ -6,6 +6,8 @@ import { Session, SessionEndReason } from '../../entities/session.entity';
 import { UUID } from '../../types/common.types';
 import { AuditService } from '../audit/audit.service';
 import { SecurityNoticesService } from '../email/security-notices.service';
+import { SecurityEventKind } from '../../entities/security-event.entity';
+import { SecurityEventsService } from '../security/security-events.service';
 import { JOB_QUEUE, JobQueue } from '../queue/job-queue';
 import { PermissionResolver } from './permission-resolver.service';
 
@@ -59,6 +61,7 @@ export class SessionsService implements OnModuleInit {
     private readonly audit: AuditService,
     private readonly notices: SecurityNoticesService,
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
+    private readonly events: SecurityEventsService,
   ) {}
 
   onModuleInit() {
@@ -126,6 +129,7 @@ export class SessionsService implements OnModuleInit {
       this.resolver.invalidateUser(session.userId);
       const email = (await this.resolver.resolve(session.userId))?.email;
       await this.notices.send(email, 'SESSION_REUSED', client.userAgent);
+      await this.events.record({ kind: SecurityEventKind.SESSION_REUSED, subjectId: session.userId, ip: client.ip });
       await this.audit.record({
         actorId: session.userId,
         actorEmail: email ?? null,

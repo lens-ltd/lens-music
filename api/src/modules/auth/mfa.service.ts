@@ -12,6 +12,8 @@ import { stepOfCode, toBase32, totpAddress } from '../../helpers/totp.helper';
 import { UUID } from '../../types/common.types';
 import { PermissionResolver } from '../access/permission-resolver.service';
 import { SecurityNoticesService } from '../email/security-notices.service';
+import { SecurityEventKind } from '../../entities/security-event.entity';
+import { SecurityEventsService } from '../security/security-events.service';
 import { SignInAttemptsService } from './sign-in-attempts.service';
 
 const RECOVERY_CODES = 10;
@@ -34,6 +36,7 @@ export class MfaService {
     private readonly resolver: PermissionResolver,
     private readonly attempts: SignInAttemptsService,
     private readonly notices: SecurityNoticesService,
+    private readonly events: SecurityEventsService,
   ) {}
 
   isOn(userId: UUID): Promise<boolean> {
@@ -124,7 +127,10 @@ export class MfaService {
   async assertCode(userId: UUID, given: string, ip?: string): Promise<void> {
     const code = tidy(given);
     const attempt = await this.attempts.begin(`mfa:${userId}`, ip);
-    if (attempt.refused || !(await this.spend(userId, code))) throw this.codeRefused();
+    if (attempt.refused || !(await this.spend(userId, code))) {
+      await this.attempts.failed(attempt);
+      throw this.codeRefused();
+    }
     await this.attempts.succeeded(attempt.id);
   }
 
@@ -171,6 +177,7 @@ export class MfaService {
 
   private async changed(userId: UUID, event: 'MFA_ON' | 'MFA_OFF', userAgent?: string): Promise<void> {
     this.resolver.invalidateUser(userId);
+    await this.events.record({ kind: SecurityEventKind.MFA_CHANGED, actorId: userId, details: { change: event } });
     await this.notices.send((await this.resolver.resolve(userId))?.email, event, userAgent);
   }
 }

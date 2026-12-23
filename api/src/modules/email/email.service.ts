@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { renderAccountExistsEmail } from './templates/account-exists-email.template';
 import { renderInvitationEmail } from './templates/invitation-email.template';
 import { renderSecurityNoticeEmail, SecurityEvent, securityNoticeSubject } from './templates/security-notice-email.template';
+import { renderSecurityAlertEmail, SecurityAlertRule, securityAlertSubject } from './templates/security-alert-email.template';
 import { renderWelcomeEmail } from './templates/welcome-email.template';
 import { renderPasswordResetEmail } from './templates/password-reset-email.template';
 import {
@@ -125,6 +126,14 @@ export class EmailService {
       to,
       subject: securityNoticeSubject(notice.event),
       html: renderSecurityNoticeEmail({ ...notice, logoUrl: this.logoUrl, appUrl: this.appUrl }),
+    });
+  }
+
+  async sendSecurityAlertEmail({ to, rule, count }: { to: string; rule: SecurityAlertRule; count: number }) {
+    return this.sendEmail({
+      to,
+      subject: securityAlertSubject(rule),
+      html: renderSecurityAlertEmail({ rule, count, logoUrl: this.logoUrl, appUrl: this.appUrl }),
     });
   }
 

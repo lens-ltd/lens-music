@@ -57,6 +57,16 @@ export class DeliveryQueryService {
     private readonly stores: Repository<Store>,
   ) {}
 
+  /** How many audio files a package of the release holds. */
+  async audioFileCount(releaseId: string): Promise<number> {
+    const [{ count }]: Array<{ count: number }> = await this.releases.query(
+      `SELECT count(*)::int AS "count" FROM "tracks" t
+        WHERE t."release_id" = $1 AND EXISTS (SELECT 1 FROM "audio_files" a WHERE a."track_id" = t."id")`,
+      [releaseId],
+    );
+    return count;
+  }
+
   async list(query: ListDeliveriesQueryDto) {
     const { take, skip } = getPagination({ page: query.page, size: query.size });
     const builder = this.deliveries

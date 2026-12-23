@@ -1,3 +1,4 @@
+import { UUID } from '../../types/common.types';
 import {
   BadGatewayException,
   ForbiddenException,
@@ -355,7 +356,10 @@ export class AuthService implements OnModuleInit {
 
     // Always one comparison, so an address without an account takes as long.
     const matches = await comparePasswordsEvenly(password, user?.password || (await this.unusedHash));
-    if (attempt.refused || !user?.password || !matches) throw this.signInFailed();
+    if (attempt.refused || !user?.password || !matches) {
+      await this.attempts.failed(attempt);
+      throw this.signInFailed();
+    }
     // To say "confirm your address first" would tell a stranger who signed up
     // with it that it had no account. The sign-in page says it to everyone.
     if (await this.isUnfinishedSignUp(user)) throw this.signInFailed();
@@ -737,7 +741,7 @@ export class AuthService implements OnModuleInit {
   } & SessionClient): Promise<SignedIn> {
     this.assertGoodPassword(password, (await this.getInvitationByToken(token)).email);
     const hashedPassword = await hashPassword(password);
-    const user = await this.dataSource.transaction(async (manager) => {
+    const { user, joined } = await this.dataSource.transaction(async (manager) => {
       const invitationRepository = manager.getRepository(UserInvitation);
       const invitation = await invitationRepository.findOne({
         where: { tokenHash: this.hashToken(token) },
@@ -755,12 +759,13 @@ export class AuthService implements OnModuleInit {
         throw new ValidationError('This invitation is no longer valid', 'AUTH SERVICE');
       }
 
+      const roleIds = await this.signupRoleIds(manager, invitation.roleIds ?? []);
       const createdUser = await this.createUserWithRoles(manager, {
         email: invitation.email,
         name,
         phoneNumber,
         password: hashedPassword,
-        roleIds: await this.signupRoleIds(manager, invitation.roleIds ?? []),
+        roleIds,
         assignedById: invitation.createdById,
         // The invitation link reached this address, which proves it.
         emailVerified: true,
@@ -771,8 +776,15 @@ export class AuthService implements OnModuleInit {
       invitation.tokenHash = null;
       await invitationRepository.save(invitation);
       await this.workspaceMembership.joinInvited(createdUser.id, manager);
-      return createdUser;
+      const joined = {
+        actorId: (invitation.createdById ?? null) as UUID | null,
+        subjectId: createdUser.id,
+        given: await this.roleGrants.permissionsOfRoles(roleIds as UUID[], manager),
+        details: { added: roleIds, removed: [] },
+      };
+      return { user: createdUser, joined };
     });
+    await this.roleGrants.recordChange(joined);
 
     this.sendWelcomeEmailSafely(user.email!, user.name);
 

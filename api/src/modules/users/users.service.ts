@@ -1,3 +1,5 @@
+import { SecurityEventKind } from '../../entities/security-event.entity';
+import { SecurityEventsService } from '../security/security-events.service';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, ILike, In, IsNull, Not, Repository } from 'typeorm';
@@ -51,6 +53,7 @@ export class UserService {
     private readonly sessions: SessionsService,
     private readonly notices: SecurityNoticesService,
     private readonly roleGrants: RoleGrantService,
+    private readonly events: SecurityEventsService,
   ) {}
 
   async findUserByEmail(email: string): Promise<User | null> {
@@ -220,7 +223,7 @@ export class UserService {
     const wanted = [...new Set(roleIds)];
     const changed = await this.dataSource.transaction(async (manager) => {
       const target = await manager.getRepository(User).findOne({ where: { id } });
-      if (!target) return false;
+      if (!target) return null;
 
       if (actorId === id) {
         throw new ForbiddenException('You cannot change your own roles');
@@ -241,9 +244,10 @@ export class UserService {
       const removed = current.filter((roleId) => !wanted.includes(roleId));
 
       const actorPermissions = await this.roleGrants.actorPermissions(actorId, manager);
+      const given = await this.roleGrants.permissionsOfRoles(added, manager);
       this.roleGrants.assertCovers(
         actorPermissions,
-        await this.roleGrants.permissionsOfRoles(added, manager),
+        given,
         'You cannot give a role that grants permissions you do not hold',
       );
       this.roleGrants.assertCovers(
@@ -263,9 +267,14 @@ export class UserService {
       if (removed.length > 0) {
         await this.roleGrants.assertSomeoneCanStillGrant(manager);
       }
-      return true;
+      return { added, removed, given };
     });
     if (!changed) return null;
+
+    const { added, removed, given } = changed;
+    if (added.length > 0 || removed.length > 0) {
+      await this.roleGrants.recordChange({ actorId, subjectId: id, given, details: { added, removed } });
+    }
 
     this.resolver.invalidateUser(id);
     return this.getUserDetails(id);
@@ -332,6 +341,9 @@ export class UserService {
     if (email === null) return null;
 
     this.resolver.invalidateUser(id);
+    await this.events.record({
+      kind: SecurityEventKind.MFA_CHANGED, actorId, subjectId: id, details: { change: 'MFA_RESET' },
+    });
     await this.notices.send(email, 'MFA_RESET');
     return this.getUserDetails(id);
   }

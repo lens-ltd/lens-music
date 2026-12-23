@@ -1,3 +1,4 @@
+import type { SecurityEvent, SecurityEventKind } from '@/types/models/securityEvent.types';
 import { ReleaseHistoryStep, ReleaseReview } from "@/types/models/releaseReview.types";
 import {
   VerificationQueueRow,
@@ -221,6 +222,13 @@ export const apiQuerySlice = createApi({
             ),
           },
         }),
+      }),
+
+      fetchSecurityEvents: builder.query<
+        { data: { rows: SecurityEvent[]; totalCount: number; totalPages: number } },
+        { page: number; size: number; kind?: SecurityEventKind; from?: string; to?: string }
+      >({
+        query: (params) => ({ url: "/security-events", method: "GET", params }),
       }),
 
       fetchRoleById: builder.query({
@@ -639,6 +647,7 @@ export const {
   useLazyFetchRolesQuery,
   useLazyFetchRoleByIdQuery,
   useFetchAuditLogsQuery,
+  useFetchSecurityEventsQuery,
   useFetchDeliveriesQuery,
   useGetDeliverySummaryQuery,
   useFetchTakedownRequestsQuery,

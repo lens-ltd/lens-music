@@ -1,8 +1,10 @@
 import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-import { PERMISSIONS } from '../../constants/permission.constants';
+import { PERMISSIONS, PRIVILEGED_PERMISSIONS } from '../../constants/permission.constants';
 import { UserStatus } from '../../constants/user.constants';
 import { UUID } from '../../types/common.types';
+import { SecurityEventKind } from '../../entities/security-event.entity';
+import { SecurityEventsService } from '../security/security-events.service';
 import { PermissionResolver } from './permission-resolver.service';
 
 /**
@@ -16,7 +18,27 @@ import { PermissionResolver } from './permission-resolver.service';
  */
 @Injectable()
 export class RoleGrantService {
-  constructor(private readonly resolver: PermissionResolver) {}
+  constructor(
+    private readonly resolver: PermissionResolver,
+    private readonly events: SecurityEventsService,
+  ) {}
+
+  /** Tells the security log about access that was given or taken, once it is saved. */
+  async recordChange(change: {
+    actorId: UUID | null;
+    /** The user, or none when a role itself changed. */
+    subjectId?: UUID;
+    /** The permissions that were given. */
+    given: string[];
+    details: Record<string, unknown>;
+  }): Promise<void> {
+    await this.events.record({
+      kind: SecurityEventKind.ROLE_CHANGED,
+      actorId: change.actorId,
+      subjectId: change.subjectId,
+      details: { ...change.details, privileged: change.given.some((name) => PRIVILEGED_PERMISSIONS.has(name)) },
+    });
+  }
 
   /** The actor's permissions, read fresh inside the transaction. */
   async actorPermissions(actorId: UUID, manager: EntityManager): Promise<Set<string>> {
