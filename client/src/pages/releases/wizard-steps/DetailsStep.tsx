@@ -408,21 +408,23 @@ const DetailsStep = () => {
           <fieldset data-field="releaseDate" className="sm:col-span-2">
             <legend className="field-label">{t('wizard.details.releaseDate')}</legend>
             <div className="flex flex-col gap-2">
-              <label className="flex cursor-pointer items-center gap-2 type-body text-(--ink)">
-                <input
-                  type="radio"
-                  name="release-date"
-                  className="size-4 accent-(--signal)"
-                  checked={form.releaseAsap}
-                  onChange={() => save({ releaseAsap: true })}
-                />
-                {t('wizard.details.asap')}
-                {earliest && (
-                  <span className="type-meta">
-                    {t('wizard.details.asapHint', { date: formatDate(earliest, 'D MMM YYYY') })}
-                  </span>
-                )}
-              </label>
+              {!release.revisionOfId && (
+                <label className="flex cursor-pointer items-center gap-2 type-body text-(--ink)">
+                  <input
+                    type="radio"
+                    name="release-date"
+                    className="size-4 accent-(--signal)"
+                    checked={form.releaseAsap}
+                    onChange={() => save({ releaseAsap: true })}
+                  />
+                  {t('wizard.details.asap')}
+                  {earliest && (
+                    <span className="type-meta">
+                      {t('wizard.details.asapHint', { date: formatDate(earliest, 'D MMM YYYY') })}
+                    </span>
+                  )}
+                </label>
+              )}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <label className="flex cursor-pointer items-center gap-2 type-body text-(--ink)">
                   <input

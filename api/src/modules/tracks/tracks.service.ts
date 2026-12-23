@@ -1,3 +1,4 @@
+import { FIXED_ON_STORES } from '../catalog-access/catalog-access.service';
 import {
   BadRequestException,
   ConflictException,
@@ -380,6 +381,10 @@ export class TrackService {
       return this.normalizeTrackStringFields(track);
     }
 
+    const isMoved = (['isrc', 'discNumber', 'trackNumber'] as const).some(
+      (field) => normalizedDto[field] !== undefined && (normalizedDto[field] || null) !== (track[field] || null),
+    );
+    if (track.revisionOfId && isMoved) throw new ConflictException(FIXED_ON_STORES);
     Object.assign(track, normalizedDto);
     track.status = TrackStatus.DRAFT;
 

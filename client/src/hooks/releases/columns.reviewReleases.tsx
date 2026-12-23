@@ -18,12 +18,17 @@ export const useReviewReleaseColumns = () => {
         cell: ({ row }) => (
           <span className="flex min-w-40 items-center gap-3">
             <CoverThumb url={row.original.coverArtUrl} />
-            <Link
-              to={`/releases/${row.original.id}/review`}
-              className="truncate text-(--ink) underline-offset-4 hover:underline"
-            >
-              {row.original.title}
-            </Link>
+            <span className="min-w-0">
+              <Link
+                to={`/releases/${row.original.id}/review`}
+                className="block truncate text-(--ink) underline-offset-4 hover:underline"
+              >
+                {row.original.title}
+              </Link>
+              {row.original.revisionOfId && (
+                <span className="block type-meta">{t('releaseChange.queue')}</span>
+              )}
+            </span>
           </span>
         ),
       },

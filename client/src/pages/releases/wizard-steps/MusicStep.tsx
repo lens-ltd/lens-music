@@ -256,6 +256,8 @@ const MusicStep = () => {
   const [removing, setRemoving] = useState<Track | null>(null);
 
   const tracks = release.tracks ?? [];
+  // Stores have these recordings already.
+  const isFixed = Boolean(release.revisionOfId);
   const coverIssues = issues.filter((issue) => issue.field === 'coverArt' && release.coverArtUrl);
 
   const onCover = async ([file]: File[]) => {
@@ -317,18 +319,20 @@ const MusicStep = () => {
       <SectionCard
         variant="open"
         title={t('wizard.music.title')}
-        description={t('wizard.music.description')}
+        description={t(isFixed ? 'releaseChange.music' : 'wizard.music.description')}
       >
         <div className="flex flex-col gap-3">
-          <DropZone
-            field="tracks"
-            accept={AUDIO_ACCEPT}
-            multiple
-            onFiles={uploads.add}
-            icon={<LuMusic className="size-5" />}
-            title={t('wizard.music.drop')}
-            hint={t('wizard.music.dropHint')}
-          />
+          {!isFixed && (
+            <DropZone
+              field="tracks"
+              accept={AUDIO_ACCEPT}
+              multiple
+              onFiles={uploads.add}
+              icon={<LuMusic className="size-5" />}
+              title={t('wizard.music.drop')}
+              hint={t('wizard.music.dropHint')}
+            />
+          )}
 
           {(tracks.length > 0 || uploads.items.length > 0) && (
             <ul className="flex flex-col divide-y divide-(--line) rounded-md border border-(--line) bg-(--paper)">
@@ -349,7 +353,7 @@ const MusicStep = () => {
                   <span className="shrink-0 type-meta tabular-nums">
                     {formatDuration(primaryAudioOf(track)?.durationMs)}
                   </span>
-                  <div className="flex shrink-0 items-center">
+                  <div className={cn('flex shrink-0 items-center', isFixed && 'hidden')}>
                     <button
                       type="button"
                       className={iconButton}

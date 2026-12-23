@@ -39,7 +39,7 @@ export class ReleaseTracksController {
     @Param('releaseId', ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(releaseId as UUID, user);
+    await this.catalogAccess.assertCanWriteRelease(releaseId as UUID, user, { touchesRecordings: true });
     return {
       message: 'Upload signature generated',
       data: await this.trackService.getReleaseUploadSignature(releaseId as UUID),
@@ -54,7 +54,7 @@ export class ReleaseTracksController {
     @Body() dto: BulkCreateTracksDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(releaseId as UUID, user);
+    await this.catalogAccess.assertCanWriteRelease(releaseId as UUID, user, { touchesRecordings: true });
     const tracks = await this.trackService.createTracksFromUploads(
       releaseId as UUID,
       dto,

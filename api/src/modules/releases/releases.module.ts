@@ -18,6 +18,7 @@ import { IdentifiersModule } from '../identifiers/identifiers.module';
 import { DeliveryModule } from '../delivery/delivery.module';
 import { ReleaseDefaultsService } from './release-defaults.service';
 import { ReleaseReadinessService } from './release-readiness.service';
+import { ReleaseRevisionService } from './release-revision.service';
 import { ReleaseSaveService } from './release-save.service';
 
 @Module({
@@ -45,6 +46,7 @@ import { ReleaseSaveService } from './release-save.service';
     ReleaseDefaultsService,
     ReleaseReadinessService,
     ReleaseSaveService,
+    ReleaseRevisionService,
   ],
   exports: [ReleaseDefaultsService, ReleaseReadinessService],
 })

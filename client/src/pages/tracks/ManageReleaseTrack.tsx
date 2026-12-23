@@ -450,6 +450,7 @@ const ManageReleaseTrack = () => {
         <TrackDetailsForm
           control={control}
           saveState={detailState}
+          isFixed={Boolean(track?.revisionOfId)}
           onPersistField={persistFieldUpdate}
         />
 
@@ -505,7 +506,10 @@ const ManageReleaseTrack = () => {
           onDelete={setLyricsToDelete}
         />
 
-        {trackId && <TrackSplitsPanel trackId={trackId} workspaceId={release?.workspaceId} />}
+        {/* A split is agreed on the song itself, not on a draft of changes to it. */}
+        {trackId && track && !track.revisionOfId && (
+          <TrackSplitsPanel trackId={trackId} workspaceId={release?.workspaceId} />
+        )}
 
         {can(PERMISSIONS.MANAGE_ALL_RELEASES) ? (
           <TrackAdminSettings

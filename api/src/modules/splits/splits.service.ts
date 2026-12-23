@@ -44,6 +44,7 @@ export class SplitsService {
     if (!canInWorkspace(user, track.release.workspaceId, 'MANAGE')) {
       throw new ForbiddenException('Only an owner of this workspace can see or change its splits');
     }
+    if (track.revisionOfId) throw new ConflictException('Change the split on the release itself');
     return track;
   }
 

@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-219 endpoints: 15 public, 128 signed in, 76 staff.
+221 endpoints: 15 public, 130 signed in, 76 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -116,6 +116,8 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `POST /api/releases/:id/review/claim` | Staff | `REVIEW_RELEASE` |
 | `POST /api/releases/:id/review/release` | Staff | `REVIEW_RELEASE` |
 | `GET /api/releases/:id/review` | Staff | `REVIEW_RELEASE` |
+| `GET /api/releases/:id/revision` | Signed in | `READ_RELEASE` |
+| `POST /api/releases/:id/revision` | Signed in | `UPDATE_RELEASE` |
 | `DELETE /api/releases/:id/stores/:releaseStoreId` | Signed in | `ASSIGN_RELEASE_STORE` |
 | `GET /api/releases/:id/stores` | Signed in | `READ_RELEASE` |
 | `POST /api/releases/:id/stores` | Signed in | `ASSIGN_RELEASE_STORE` |

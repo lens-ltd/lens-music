@@ -1,4 +1,5 @@
 import { ReleaseReviewService } from './release-review.service';
+import { ReleaseRevisionService } from './release-revision.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -17,6 +18,7 @@ export class ReleaseQueryService {
     @InjectRepository(Release)
     private readonly releaseRepository: Repository<Release>,
     private readonly review: ReleaseReviewService,
+    private readonly revisions: ReleaseRevisionService,
   ) {}
 
   async fetchAllReleases({
@@ -52,6 +54,8 @@ export class ReleaseQueryService {
       .take(take)
       .skip(skip);
 
+    // A change to a live release is reached from that release.
+    query.andWhere('release.revisionOfId IS NULL');
     if (workspaceId) {
       query.andWhere('release.workspaceId = :workspaceId', { workspaceId });
     }
@@ -160,6 +164,8 @@ export class ReleaseQueryService {
         createdBy: PersonRef | null;
         mainArtist: string | null;
         mainArtists: { contributorId: UUID; name: string }[];
+        openRevision: { id: UUID; status: ReleaseStatus } | null;
+        fixedStoreIds?: UUID[];
       })
     | null
   > {
@@ -189,6 +195,8 @@ export class ReleaseQueryService {
     }));
     return Object.assign(withCreator(release, options), {
       mainArtists,
+      ...(release.revisionOfId && { fixedStoreIds: await this.revisions.storesOf(release.revisionOfId) }),
+      openRevision: release.revisionOfId ? null : await this.revisions.openFor(id),
       mainArtist: mainArtists[0]?.name ?? null,
     });
   }

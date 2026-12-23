@@ -44,6 +44,18 @@ export const isReleaseEditable = (status?: ReleaseStatus | string): boolean =>
 export const isReleaseDeletable = (status?: ReleaseStatus | string): boolean =>
   status === ReleaseStatus.DRAFT;
 
+/** Stores have it, so it is changed through a copy that is reviewed first. */
+export const isReleaseOnStores = (status?: ReleaseStatus | string): boolean =>
+  status === ReleaseStatus.DELIVERED || status === ReleaseStatus.LIVE;
+
+/** One difference between a change and the release it is about. */
+export interface ReleaseChange {
+  field: string;
+  track: string | null;
+  before: string | string[] | null;
+  after: string | string[] | null;
+}
+
 export enum ReleaseTerritoryMode {
   WORLDWIDE = 'WORLDWIDE',
   INCLUDE = 'INCLUDE',
@@ -103,6 +115,12 @@ export interface ReleaseRightsLine {
 
 export interface Release extends AbstractEntity {
   title: string;
+  /** Set on a draft of changes to a release that stores have. */
+  revisionOfId?: string | null;
+  /** The change that is open for this release; sent with a single release only. */
+  openRevision?: { id: string; status: ReleaseStatus } | null;
+  /** On a change: the stores that have the release, which it cannot leave. */
+  fixedStoreIds?: string[];
   /** First primary artist; sent by the list endpoint only. */
   mainArtist?: string | null;
   upc?: string;

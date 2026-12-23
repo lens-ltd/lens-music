@@ -1,6 +1,6 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { AudioFile } from '../../entities/audio-file.entity';
 import { Track } from '../../entities/track.entity';
 import { UUID } from '../../types/common.types';
@@ -42,7 +42,9 @@ export class DeletedAudioService implements OnModuleInit {
     if (!track?.deletedAt || track.deletedAt.getTime() > due) return;
 
     for (const file of await this.audioFiles.find({ where: { trackId } })) {
-      if (file.cloudinaryPublicId) await this.storage.removeAudio(file.cloudinaryPublicId);
+      // A change to a live release names the same file as the release does.
+      const isShared = await this.audioFiles.exist({ where: { cloudinaryPublicId: file.cloudinaryPublicId, trackId: Not(trackId) } });
+      if (file.cloudinaryPublicId && !isShared) await this.storage.removeAudio(file.cloudinaryPublicId);
       await this.audioFiles.delete(file.id);
     }
   }

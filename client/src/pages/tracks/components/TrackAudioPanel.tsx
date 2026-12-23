@@ -49,7 +49,7 @@ const TrackAudioPanel = ({
     <SectionCard
       variant="open"
       title={t("pages.tracks.audio.title")}
-      description={t("pages.tracks.audio.description")}
+      description={track?.revisionOfId ? undefined : t("pages.tracks.audio.description")}
       action={
         primaryAudio && onSyncLyrics ? (
           <Button
@@ -82,30 +82,36 @@ const TrackAudioPanel = ({
         />
       </KeyValueList>
 
-      <fieldset className="mt-4 border-none p-0">
-        <Input
-          type="file"
-          required
-          label={
-            track?.audioFiles?.length
-              ? t("pages.tracks.audio.replace")
-              : t("pages.tracks.audio.upload")
-          }
-          accept={AUDIO_ACCEPT}
-          onChange={(event) => void onAudioUpload(event)}
-          readOnly={isUploadingAudio}
-        />
-        <TrackUploadProgress
-          progress={uploadProgress}
-          phase={uploadPhase}
-          isUploading={isUploadingAudio}
-          isComplete={isUploadComplete}
-          fileName={uploadFileName}
-        />
-        {isDeletingAudio && (
-          <p className="mt-2 type-meta">{t("pages.tracks.audio.updating")}</p>
-        )}
-      </fieldset>
+      {track?.revisionOfId ? (
+        <p className="mt-4 type-body text-(--muted)">
+          {t("releaseChange.audioFixed")}
+        </p>
+      ) : (
+        <fieldset className="mt-4 border-none p-0">
+          <Input
+            type="file"
+            required
+            label={
+              track?.audioFiles?.length
+                ? t("pages.tracks.audio.replace")
+                : t("pages.tracks.audio.upload")
+            }
+            accept={AUDIO_ACCEPT}
+            onChange={(event) => void onAudioUpload(event)}
+            readOnly={isUploadingAudio}
+          />
+          <TrackUploadProgress
+            progress={uploadProgress}
+            phase={uploadPhase}
+            isUploading={isUploadingAudio}
+            isComplete={isUploadComplete}
+            fileName={uploadFileName}
+          />
+          {isDeletingAudio && (
+            <p className="mt-2 type-meta">{t("pages.tracks.audio.updating")}</p>
+          )}
+        </fieldset>
+      )}
 
       {track?.audioFiles?.length ? (
         <ul className="mt-4 flex list-none flex-col gap-2 p-0">
@@ -132,19 +138,21 @@ const TrackAudioPanel = ({
                 </p>
                 <AudioPlayer trackId={track.id} audioFileId={audioFile.id} title={track.title} />
               </div>
-              <button
-                type="button"
-                aria-label={t("pages.tracks.audio.remove", {
-                  file: audioFile.fileType,
-                })}
-                className={iconButtonDangerClassName}
-                onClick={(e) => {
-                  e.preventDefault();
-                  void onDeleteAudio(audioFile.id);
-                }}
-              >
-                <LuTrash2 className="size-4" aria-hidden="true" />
-              </button>
+              {!track.revisionOfId && (
+                <button
+                  type="button"
+                  aria-label={t("pages.tracks.audio.remove", {
+                    file: audioFile.fileType,
+                  })}
+                  className={iconButtonDangerClassName}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void onDeleteAudio(audioFile.id);
+                  }}
+                >
+                  <LuTrash2 className="size-4" aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>

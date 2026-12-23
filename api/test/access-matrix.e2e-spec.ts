@@ -105,6 +105,10 @@ const ROWS: Row[] = [
   row('POST releases/:id/validate', ['release'], 'EDIT'),
   row('POST releases/:id/submit', ['release'], 'EDIT', { body: () => ({ rightsConfirmed: true }), butAnswers: INCOMPLETE }),
   row('GET releases/:id/history', ['release'], 'READ'),
+  row('POST releases/:id/revision', ['release'], 'EDIT', {
+    given: ({ release }) => `UPDATE "releases" SET "status" = 'LIVE' WHERE "id" = '${release}'`,
+  }),
+  row('GET releases/:id/revision', ['release'], 'READ', { butAnswers: [404, 'the release is not a change', /not a change/] }),
   row('DELETE releases/:id', ['release'], 'EDIT', { spends: true }),
   row('POST releases/:id/workspace', ['release'], 'STAFF', { body: (w) => ({ workspaceId: w.workspace }) }),
   row('GET releases/:id/stores', ['release'], 'READ'),

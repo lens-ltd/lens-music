@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import {
   DELIVERY_JOB,
@@ -154,7 +154,11 @@ export class DeliveryService {
    */
   private async planTakedown(releaseId: UUID): Promise<DeliveryPlan> {
     const reached = await this.releaseStores.find({
-      where: { releaseId, deliveryStatus: In([...REACHED_STORE_STATUSES]) },
+      where: [
+        { releaseId, deliveryStatus: In([...REACHED_STORE_STATUSES]) },
+        // It was sent once, even if an update since is waiting or failed.
+        { releaseId, ddexMessageSentAt: Not(IsNull()), deliveryStatus: Not(ReleaseDeliveryStatus.TAKEN_DOWN) },
+      ],
     });
     const deliveryIds = [...new Set(reached.map((item) => item.deliveryId).filter(Boolean))];
     if (deliveryIds.length === 0) return { groups: [], unrouted: [] };
@@ -414,7 +418,7 @@ export class DeliveryService {
   async deliverRelease(releaseId: UUID, actor: AuthUser): Promise<Delivery[]> {
     const release = await this.releases.findOne({ where: { id: releaseId } });
     if (!release) throw new NotFoundException('Release not found');
-    if (!DELIVERABLE_STATUSES.includes(release.status)) {
+    if (release.revisionOfId || !DELIVERABLE_STATUSES.includes(release.status)) {
       throw new ConflictException('Only an approved release can be delivered');
     }
     const deliveries = await this.enqueueForRelease(releaseId, 'RELEASE', actor);
@@ -500,7 +504,14 @@ export class DeliveryService {
             storeId: In(delivery.storeIds),
             deliveryId: delivery.id,
           },
-          { deliveryStatus: ReleaseDeliveryStatus.PENDING, deliveryMessage: null as never },
+          {
+            // Without the update, stores keep what they had.
+            deliveryStatus: () =>
+              delivery.type === DeliveryType.UPDATE
+                ? `CASE WHEN "live_at" IS NOT NULL THEN 'LIVE' WHEN "ddex_message_sent_at" IS NOT NULL THEN 'DELIVERED' ELSE 'PENDING' END::release_stores_delivery_status_enum`
+                : `'PENDING'`,
+            deliveryMessage: null as never,
+          },
         );
       }
       await recordDeliveryEvent(manager, {

@@ -62,7 +62,11 @@ export function primaryAudioOf(track: { audioFiles?: AudioFile[] }): AudioFile |
   return files.find((file) => file.isPrimary) ?? files[0];
 }
 
-type LoadedRelease = Release & { mainArtistCount: number };
+type LoadedRelease = Release & {
+  mainArtistCount: number;
+  /** The date stores have, when this is a change to a release. It may well be in the past. */
+  dateOnStores?: string | null;
+};
 
 /**
  * What the artist still has to provide, from the same rules that gate
@@ -160,7 +164,8 @@ export function evaluateArtistRules(
   }
 
   const todayIso = toIsoDate(options.today);
-  if (!release.releaseAsap) {
+  const isDateOnStores = Boolean(release.dateOnStores) && release.digitalReleaseDate === release.dateOnStores;
+  if (!release.releaseAsap && !isDateOnStores) {
     if (!release.digitalReleaseDate) {
       add('details', 'releaseDate', 'releaseDate.missing', 'Choose a release date, or release as soon as possible.');
     } else if (release.digitalReleaseDate <= todayIso) {
@@ -268,7 +273,10 @@ export class ReleaseReadinessService {
     const mainArtistCount = await manager.getRepository(ReleaseContributor).count({
       where: { releaseId, role: ContributorRole.PRIMARY_ARTIST },
     });
-    return Object.assign(release, { mainArtistCount });
+    const live = release.revisionOfId
+      ? await manager.getRepository(Release).findOne({ where: { id: release.revisionOfId } })
+      : null;
+    return Object.assign(release, { mainArtistCount, dateOnStores: live?.digitalReleaseDate });
   }
 
   async evaluate(

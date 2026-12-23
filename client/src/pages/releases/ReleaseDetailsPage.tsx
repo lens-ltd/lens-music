@@ -1,3 +1,5 @@
+import { PERMISSIONS } from '@/constants/permission.constants';
+import { useCan } from '@/hooks/auth/useCan';
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import StatusBadge from "@/components/feedbacks/StatusBadge";
@@ -13,7 +15,7 @@ import { useGetRelease } from "@/hooks/releases/release.hooks";
 import { useI18n } from "@/i18n/i18n";
 import { useAppSelector } from "@/state/hooks";
 import { UUID } from "@/types/common.types";
-import { isReleaseEditable } from "@/types/models/release.types";
+import { isReleaseEditable, isReleaseOnStores } from "@/types/models/release.types";
 import { ReleaseContributor } from "@/types/models/releaseContributor.types";
 import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import PreviewContributorsSection from "./wizard-steps/preview/PreviewContributorsSection";
@@ -21,6 +23,8 @@ import PreviewLabelsSection from "./wizard-steps/preview/PreviewLabelsSection";
 import PreviewRelatedReleasesSection from "./wizard-steps/preview/PreviewRelatedReleasesSection";
 import PreviewStoresSection from "./wizard-steps/preview/PreviewStoresSection";
 import PreviewTerritoriesSection from "./wizard-steps/preview/PreviewTerritoriesSection";
+import ReleaseChangesSection from "./ReleaseChangesSection";
+import StartReleaseChange from "./StartReleaseChange";
 import ReleaseHistorySection from "./ReleaseHistorySection";
 import PreviewTracksSection from "./wizard-steps/preview/PreviewTracksSection";
 import ReleaseDeliveryPanel from "./ReleaseDeliveryPanel";
@@ -32,6 +36,7 @@ import ReleaseDeliveryPanel from "./ReleaseDeliveryPanel";
  */
 const ReleaseDetailsPage = () => {
   const { t } = useI18n();
+  const can = useCan();
   const { id } = useParams<{ id: UUID }>();
   const { release } = useAppSelector((state) => state.release);
   const { getRelease, isFetching } = useGetRelease();
@@ -53,6 +58,8 @@ const ReleaseDetailsPage = () => {
   useFollowWorkspace(current?.workspaceId);
   const isNotFound = !id || (!isFetching && !current);
   const editable = isReleaseEditable(current?.status);
+  const canChange =
+    isReleaseOnStores(current?.status) && can(PERMISSIONS.UPDATE_RELEASE);
   const releaseContributors: ReleaseContributor[] =
     releaseContributorsData?.data ?? [];
 
@@ -130,6 +137,8 @@ const ReleaseDetailsPage = () => {
           >
             {t("action.continueEditing")}
           </Link>
+        ) : canChange && current ? (
+          <StartReleaseChange release={current} />
         ) : undefined
       }
     >
@@ -183,6 +192,8 @@ const ReleaseDetailsPage = () => {
                   </aside>
                 )}
 
+                {current.revisionOfId && <ReleaseChangesSection changeId={current.id} />}
+
                 <PreviewTracksSection
                   tracks={current.tracks ?? []}
                   releaseId={current.id}
@@ -233,7 +244,9 @@ const ReleaseDetailsPage = () => {
                 {t(
                   editable
                     ? "pages.releaseDetails.description.editable"
-                    : "pages.releaseDetails.description.locked",
+                    : isReleaseOnStores(current.status)
+                      ? "pages.releaseDetails.description.onStores"
+                      : "pages.releaseDetails.description.locked",
                 )}
               </p>
               <dl className="mt-4 flex flex-col gap-2.5">

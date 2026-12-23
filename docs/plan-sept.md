@@ -899,6 +899,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | MONEY-5 | Splits per track, accepted by every payee, used when reports are posted | 1 | done |
 | MONEY-7 | Requests, approval by a second person with two-step codes, manual provider. Off until PAYOUTS_ENABLED=true | 1 | done |
 | ACCT-6 | Own data as JSON; deletion after 14 days with password and two-step code, records kept under a placeholder | 1 | done |
+| LIFE-5 | A copy that is edited and reviewed, then written over the release and sent as an update; recordings and codes stay | 1 | done |
 
 ---
 

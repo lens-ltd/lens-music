@@ -257,6 +257,7 @@ const ReleaseSetupRail = () => {
             stores={stores}
             autoAddNewStores={form.autoAddNewStores}
             storeIds={form.storeIds}
+            fixedStoreIds={release.fixedStoreIds}
             onChange={save}
           />
         </SetupRow>
@@ -374,56 +375,58 @@ const ReleaseSetupRail = () => {
           </button>
         </SetupRow>
 
-        <SetupRow
-          label={t('wizard.codes.label')}
-          field="upc"
-          toggle={{
-            checked: ownCodes,
-            onChange: (on) => {
-              setOwnCodes(on);
-              if (!on && form.upc) save({ upc: null });
-            },
-          }}
-          open={ownCodes}
-        >
-          <p className="mb-2 type-meta">{t('wizard.codes.hint')}</p>
-          <div className="flex flex-col gap-2.5">
-            <div>
-              <FieldLabel htmlFor="wizard-upc">{t('wizard.codes.upc')}</FieldLabel>
-              <Input
-                id="wizard-upc"
-                inputMode="numeric"
-                maxLength={13}
-                defaultValue={form.upc ?? ''}
-                placeholder={t('wizard.codes.upcPlaceholder')}
-                onChange={(event) => {
-                  const digits = event.target.value.replace(/\D/g, '');
-                  // Saved once it is a whole code, or cleared.
-                  if (digits.length === 0) save({ upc: null });
-                  else if (digits.length === 12 || digits.length === 13) save({ upc: digits });
-                }}
-              />
-            </div>
-            {(release.tracks ?? []).map((track) => (
-              <div key={track.id} data-field={`tracks.${track.id}.isrc`}>
-                <FieldLabel htmlFor={`wizard-isrc-${track.id}`}>
-                  {t('wizard.codes.isrc', { track: track.title || String(track.trackNumber) })}
-                </FieldLabel>
+        {!release.revisionOfId && (
+          <SetupRow
+            label={t('wizard.codes.label')}
+            field="upc"
+            toggle={{
+              checked: ownCodes,
+              onChange: (on) => {
+                setOwnCodes(on);
+                if (!on && form.upc) save({ upc: null });
+              },
+            }}
+            open={ownCodes}
+          >
+            <p className="mb-2 type-meta">{t('wizard.codes.hint')}</p>
+            <div className="flex flex-col gap-2.5">
+              <div>
+                <FieldLabel htmlFor="wizard-upc">{t('wizard.codes.upc')}</FieldLabel>
                 <Input
-                  id={`wizard-isrc-${track.id}`}
-                  maxLength={15}
-                  defaultValue={track.isrc ?? ''}
-                  placeholder="AA-XXX-26-00001"
-                  onBlur={(event) => {
-                    if ((event.target.value.trim() || '') !== (track.isrc ?? '')) {
-                      void saveIsrc(track.id, event.target.value);
-                    }
+                  id="wizard-upc"
+                  inputMode="numeric"
+                  maxLength={13}
+                  defaultValue={form.upc ?? ''}
+                  placeholder={t('wizard.codes.upcPlaceholder')}
+                  onChange={(event) => {
+                    const digits = event.target.value.replace(/\D/g, '');
+                    // Saved once it is a whole code, or cleared.
+                    if (digits.length === 0) save({ upc: null });
+                    else if (digits.length === 12 || digits.length === 13) save({ upc: digits });
                   }}
                 />
               </div>
-            ))}
-          </div>
-        </SetupRow>
+              {(release.tracks ?? []).map((track) => (
+                <div key={track.id} data-field={`tracks.${track.id}.isrc`}>
+                  <FieldLabel htmlFor={`wizard-isrc-${track.id}`}>
+                    {t('wizard.codes.isrc', { track: track.title || String(track.trackNumber) })}
+                  </FieldLabel>
+                  <Input
+                    id={`wizard-isrc-${track.id}`}
+                    maxLength={15}
+                    defaultValue={track.isrc ?? ''}
+                    placeholder="AA-XXX-26-00001"
+                    onBlur={(event) => {
+                      if ((event.target.value.trim() || '') !== (track.isrc ?? '')) {
+                        void saveIsrc(track.id, event.target.value);
+                      }
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </SetupRow>
+        )}
 
         <SetupRow
           label={t('wizard.more.label')}

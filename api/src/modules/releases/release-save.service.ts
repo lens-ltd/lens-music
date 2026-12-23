@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { EntityManager, In } from 'typeorm';
 import { ContributorRole } from '../../constants/contributor.constants';
 import { ReleaseLabelType } from '../../constants/release-label.constants';
@@ -22,10 +22,11 @@ import {
   isValidIso639Language,
 } from '../../helpers/releases.helper';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
-import { CatalogAccessService } from '../catalog-access/catalog-access.service';
+import { CatalogAccessService, FIXED_ON_STORES } from '../catalog-access/catalog-access.service';
 import { UUID } from '../../types/common.types';
 import { IdentifiersService } from '../identifiers/identifiers.service';
 import { SaveReleaseDto } from './dto/save-release.dto';
+import { ReleaseRevisionService } from './release-revision.service';
 import { transition } from './release-transitions';
 
 const has = <K extends keyof SaveReleaseDto>(dto: SaveReleaseDto, key: K): boolean =>
@@ -42,7 +43,10 @@ const text = (value: string | null | undefined): string | undefined =>
  */
 @Injectable()
 export class ReleaseSaveService {
-  constructor(private readonly catalogAccess: CatalogAccessService) {}
+  constructor(
+    private readonly catalogAccess: CatalogAccessService,
+    private readonly revisions: ReleaseRevisionService,
+  ) {}
 
   async save(
     release: Release,
@@ -51,7 +55,14 @@ export class ReleaseSaveService {
     manager: EntityManager,
   ): Promise<void> {
     const userId = user.id;
+    const { upc, grid, releaseAsap } = release;
     this.applyOverview(release, dto);
+    if (release.revisionOfId) {
+      if ((release.upc || null) !== (upc || null) || (release.grid || null) !== (grid || null)) {
+        throw new ConflictException(FIXED_ON_STORES);
+      }
+      if (release.releaseAsap && !releaseAsap) throw new ConflictException('This release already has a date');
+    }
     this.applyScope(release, dto);
 
     // A change after validation sends the release back to draft to be checked again.
@@ -75,6 +86,7 @@ export class ReleaseSaveService {
       await this.setGenre(release.id, ReleaseGenreType.SECONDARY, dto.secondaryGenreId, manager);
     }
     if (has(dto, 'storeIds') && !release.autoAddNewStores) {
+      if (release.revisionOfId) await this.revisions.assertKeepsStores(manager, release, dto.storeIds ?? []);
       await this.replaceStores(release.id, dto.storeIds ?? [], userId, manager);
     }
     if (has(dto, 'primaryLabelId') || dto.primaryLabelId === null) {

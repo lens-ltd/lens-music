@@ -64,6 +64,7 @@ import {
   ReleaseReadiness,
   ReleaseReadinessService,
 } from './release-readiness.service';
+import { ReleaseRevisionService } from './release-revision.service';
 import { ReleaseSaveService } from './release-save.service';
 import { CreateDraftReleaseDto, SaveReleaseDto } from './dto/save-release.dto';
 import { ARTIST_AGREEMENT_VERSION } from '../../constants/release.constants';
@@ -112,6 +113,7 @@ export class ReleaseService {
     private readonly identifiers: IdentifiersService,
     private readonly delivery: DeliveryService,
     private readonly review: ReleaseReviewService,
+    private readonly revisions: ReleaseRevisionService,
   ) { }
 
   private readonly logger = new Logger(ReleaseService.name);
@@ -180,6 +182,7 @@ export class ReleaseService {
     user: AuthUser,
   ): Promise<Release> {
     const release = await this.getAuthorizedRelease(id, user);
+    if (release.revisionOfId) throw new ConflictException('Open this change in the editor');
 
     release.title = dto.title.trim();
     release.type = dto.type;
@@ -425,6 +428,7 @@ export class ReleaseService {
     release: Release,
     decision: Pick<Parameters<typeof recordStatusChange>[1], 'to' | 'reasonCode' | 'note' | 'checklist'>,
     user: AuthUser,
+    andThen?: (manager: EntityManager) => Promise<void>,
   ): Promise<Release> {
     return this.dataSource.transaction(async (manager) => {
       const releases = manager.getRepository(Release);
@@ -436,6 +440,7 @@ export class ReleaseService {
         actorId: user?.id,
         ...decision,
       });
+      await andThen?.(manager);
       return saved;
     });
   }
@@ -492,12 +497,15 @@ export class ReleaseService {
       release,
       { to: ReleaseStatus.APPROVED, checklist },
       user,
+      release.revisionOfId
+        ? (manager) => this.revisions.apply(manager, release, { actorId: user.id, checklist })
+        : undefined,
     );
     // Approval queues the deliveries and returns; the work runs in jobs. A
     // release that cannot be queued stays approved and is delivered by hand.
     try {
-      const deliveries = await this.delivery.enqueueForRelease(savedRelease.id, 'RELEASE', user);
-      if (deliveries.length > 0) savedRelease.status = ReleaseStatus.DELIVERING;
+      const deliveries = await this.delivery.enqueueForRelease(savedRelease.revisionOfId ?? savedRelease.id, 'RELEASE', user);
+      if (deliveries.length > 0 && !savedRelease.revisionOfId) savedRelease.status = ReleaseStatus.DELIVERING;
     } catch (error) {
       this.logger.error(
         `Release ${savedRelease.id} was approved but its delivery could not be queued: ${
@@ -559,7 +567,8 @@ export class ReleaseService {
         releaseTitle: release.title,
         outcome,
         reviewNotes: reasonText ? `${reasonText}. ${release.reviewNotes ?? ''}`.trim() : release.reviewNotes,
-        releaseId: release.id,
+        // An approved change is part of the release now.
+        releaseId: outcome === 'APPROVED' ? release.revisionOfId ?? release.id : release.id,
       });
     } catch (error) {
       this.logger.warn(
