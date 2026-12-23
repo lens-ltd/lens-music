@@ -133,6 +133,11 @@ export interface Release extends AbstractEntity {
   submittedAt?: string;
   submittedById?: string;
   reviewNotes?: string;
+  /** Why it was sent back; one of the review reasons. */
+  reviewReasonCode?: string | null;
+  /** Sent by the review queue only. */
+  reviewClaimedBy?: { id: string; name: string } | null;
+  artistsVerified?: boolean | null;
   reviewedAt?: string;
   reviewedById?: string;
   reviewedBy?: User | null;

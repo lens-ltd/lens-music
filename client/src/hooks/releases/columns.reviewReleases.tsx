@@ -1,32 +1,15 @@
 import { useMemo } from "react";
-import {
-  setApproveReleaseModal,
-  setRejectReleaseModal,
-  setSelectedRelease,
-} from "@/state/features/releaseSlice";
-import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { Release } from "@/types/models/release.types";
-import { ColumnDef, Row } from "@tanstack/react-table";
+import { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
 import { capitalizeString, formatDate } from "@/utils/strings.helper";
 import CoverThumb from "@/components/layout/CoverThumb";
 import { useI18n } from "@/i18n/i18n";
-import CustomPopover from "@/components/inputs/CustomPopover";
-import TableActionButton from "@/components/inputs/TableActionButton";
-import { ellipsisHClassName } from "@/constants/input.constants";
-import { PERMISSIONS } from "@/constants/permission.constants";
 
-import { LuCircleCheck, LuCircleX, LuEllipsis, LuInfo } from 'react-icons/lu';
+import ContributorVerification from "@/pages/contributors/ContributorVerification";
 
 export const useReviewReleaseColumns = () => {
-  const dispatch = useAppDispatch();
   const { t } = useI18n();
-  const { user } = useAppSelector((state) => state.auth);
-  const permissions = user?.permissions ?? [];
-
-  const canApprove = permissions.includes(PERMISSIONS.APPROVE_RELEASE);
-  const canReject = permissions.includes(PERMISSIONS.REJECT_RELEASE);
-
   const reviewReleaseColumns = useMemo<ColumnDef<Release>[]>(
     () => [
       {
@@ -87,59 +70,30 @@ export const useReviewReleaseColumns = () => {
         },
       },
       {
-        header: () => <span className="sr-only">{t('table.actions')}</span>,
-        accessorKey: "actions",
-        cell: ({ row }: { row: Row<Release> }) => {
-          return (
-            <CustomPopover
-              trigger={
-                <button type="button" className={ellipsisHClassName} aria-label={t('action.more')}><LuEllipsis className="size-4" aria-hidden="true" /></button>
-              }
-            >
-              <menu className="m-0 flex w-full flex-col gap-0.5 p-0">
-                <TableActionButton
-                  icon={LuInfo}
-                  to={`/releases/${row?.original?.id}/review`}
-                >
-                  {t('pages.review.open')}
-                </TableActionButton>
-                {canApprove && (
-                  <TableActionButton
-                    icon={LuCircleCheck}
-                    iconClassName="text-(--success) type-body"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (row?.original?.id) {
-                        dispatch(setSelectedRelease(row.original));
-                        dispatch(setApproveReleaseModal(true));
-                      }
-                    }}
-                  >
-                    {t('pages.review.approve')}
-                  </TableActionButton>
-                )}
-                {canReject && (
-                  <TableActionButton
-                    icon={LuCircleX}
-                    iconClassName="text-(--danger) type-body"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (row?.original?.id) {
-                        dispatch(setSelectedRelease(row.original));
-                        dispatch(setRejectReleaseModal(true));
-                      }
-                    }}
-                  >
-                    {t('pages.review.requestChanges')}
-                  </TableActionButton>
-                )}
-              </menu>
-            </CustomPopover>
-          );
-        },
+        header: t('pages.review.artists'),
+        accessorKey: "artistsVerified",
+        cell: ({ row }) => (
+          <ContributorVerification
+            status={
+              row.original.artistsVerified == null
+                ? undefined
+                : row.original.artistsVerified
+                  ? "VERIFIED"
+                  : "NOT_VERIFIED"
+            }
+          />
+        ),
+      },
+      {
+        header: t('pages.review.reviewer'),
+        accessorKey: "reviewClaimedBy",
+        cell: ({ row }) =>
+          row.original.reviewClaimedBy?.name ?? (
+            <span className="text-(--muted)">{t('pages.verification.unclaimed')}</span>
+          ),
       },
     ],
-    [dispatch, canApprove, canReject, t]
+    [t]
   );
 
   return { reviewReleaseColumns };

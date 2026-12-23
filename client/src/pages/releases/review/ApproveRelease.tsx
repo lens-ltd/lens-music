@@ -9,15 +9,17 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
+import { apiErrorMessage } from "@/utils/api-error";
 
-const ApproveRelease = () => {
+/** Confirms an approval once the reviewer has gone through the checklist. */
+const ApproveRelease = ({ checklist }: { checklist: string[] }) => {
   const dispatch = useAppDispatch();
   const { t } = useI18n();
   const { approveReleaseModal, selectedRelease } = useAppSelector(
     (state) => state.release,
   );
 
-  const { approveRelease, isLoading, data, isSuccess, reset } =
+  const { approveRelease, isLoading, data, isSuccess, error, reset } =
     useApproveRelease();
 
   const closeModal = useCallback(() => {
@@ -32,6 +34,12 @@ const ApproveRelease = () => {
       closeModal();
     }
   }, [isSuccess, data, reset, closeModal, t]);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(apiErrorMessage(error, t('pages.review.approve.failed')));
+    }
+  }, [error, t]);
 
   return (
     <Modal
@@ -59,7 +67,7 @@ const ApproveRelease = () => {
             onClick={(e) => {
               e.preventDefault();
               if (selectedRelease?.id) {
-                approveRelease({ id: selectedRelease.id });
+                approveRelease({ id: selectedRelease.id, checklist });
               }
             }}
           >

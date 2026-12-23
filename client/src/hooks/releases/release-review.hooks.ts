@@ -50,16 +50,16 @@ export const useFetchReleaseReviewQueue = () => {
 
 // APPROVE RELEASE
 export const useApproveRelease = () => {
-  const [approveRelease, { isLoading, data, isSuccess, reset }] =
+  const [approveRelease, { isLoading, data, isSuccess, error, reset }] =
     useApproveReleaseMutation();
 
-  return { approveRelease, isLoading, data, isSuccess, reset };
+  return { approveRelease, isLoading, data, isSuccess, error, reset };
 };
 
 // REJECT RELEASE
 export const useRejectRelease = () => {
-  const [rejectRelease, { isLoading, data, isSuccess, reset }] =
+  const [rejectRelease, { isLoading, data, isSuccess, error, reset }] =
     useRejectReleaseMutation();
 
-  return { rejectRelease, isLoading, data, isSuccess, reset };
+  return { rejectRelease, isLoading, data, isSuccess, error, reset };
 };
