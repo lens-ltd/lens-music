@@ -33,6 +33,7 @@ const RULES = [
   { id: 'old-font', why: 'Google Sans is the only family', pattern: /DM Sans/g },
   { id: 'form-width-cap', why: 'forms and editor columns fill the page, up to its 1280px limit', pattern: /\bw-full max-w-(\[720px\]|180|2xl|3xl)(?![\w-])/g, files: /src\/pages\/.*\.tsx$/ },
   { id: 'right-aligned-actions', why: 'end a form or modal with ActionRow: Cancel far left, main action far right', pattern: /<footer[^>]*justify-end/g },
+  { id: 'old-domain', why: 'the domain is lens.rw; use CONTACT_EMAIL', pattern: /lensmusic\.rw/g },
   { id: 'hex-colour', why: 'use a colour token from index.css', pattern: /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b(?![\w-])/g, files: /\.tsx$/ },
 ];
 

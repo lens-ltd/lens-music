@@ -1,3 +1,5 @@
+import ContactEmail from '@/components/text/ContactEmail';
+import { CONTACT_EMAIL } from '@/constants/contact.constants';
 import { Link } from 'react-router-dom';
 import { LuArrowLeft } from 'react-icons/lu';
 import PublicFooter from '@/components/layout/PublicFooter';
@@ -6,10 +8,9 @@ import PublicNavbar from '@/components/layout/PublicNavbar';
 type LegalKind = 'privacy' | 'terms' | 'artist';
 type LegalSection = { title: string; paragraphs: string[] };
 
-const documents: Record<LegalKind, { title: string; sections: LegalSection[]; email: string }> = {
+const documents: Record<LegalKind, { title: string; sections: LegalSection[] }> = {
   privacy: {
     title: 'Politique de confidentialité',
-    email: 'privacy@lensmusic.rw',
     sections: [
       { title: '1. Introduction', paragraphs: [
         'Lens Music (« nous », « notre » ou « nos ») protège la confidentialité des personnes qui utilisent sa plateforme de distribution musicale. La présente politique explique les données que nous collectons, leur utilisation, leur partage et les choix dont vous disposez.',
@@ -33,7 +34,7 @@ const documents: Record<LegalKind, { title: string; sections: LegalSection[]; em
       ] },
       { title: '6. Vos droits et vos choix', paragraphs: [
         'Sous réserve de la loi applicable, vous pouvez demander l’accès, la rectification, la suppression ou la portabilité de vos données, vous opposer à certains traitements et retirer un consentement. Certaines informations peuvent être conservées pour respecter nos obligations contractuelles, comptables ou légales.',
-        'Adressez vos demandes à privacy@lensmusic.rw. Nous pouvons vérifier votre identité avant d’y répondre.',
+        `Adressez vos demandes à ${CONTACT_EMAIL}. Nous pouvons vérifier votre identité avant d’y répondre.`,
       ] },
       { title: '7. Conservation des données', paragraphs: [
         'Nous conservons les informations pendant la durée nécessaire à la fourniture des services, au règlement des paiements, à la résolution des litiges et au respect des obligations légales. À l’issue de cette durée, elles sont supprimées ou anonymisées de manière raisonnable.',
@@ -54,7 +55,6 @@ const documents: Record<LegalKind, { title: string; sections: LegalSection[]; em
   },
   terms: {
     title: "Conditions d'utilisation",
-    email: 'legal@lensmusic.rw',
     sections: [
       { title: '1. Acceptation des conditions', paragraphs: [
         "Les présentes conditions constituent un accord juridiquement contraignant entre vous et Lens Music concernant l'accès à la plateforme et son utilisation. En utilisant nos services, vous acceptez ces conditions. Dans le cas contraire, vous ne devez pas utiliser Lens Music.",
@@ -109,7 +109,6 @@ const documents: Record<LegalKind, { title: string; sections: LegalSection[]; em
   },
   artist: {
     title: 'Accord artiste',
-    email: 'legal@lensmusic.rw',
     sections: [
       { title: '1. Introduction', paragraphs: [
         'Le présent accord encadre la distribution par Lens Music des enregistrements et contenus associés que vous nous confiez. Il complète les Conditions d’utilisation et prend effet lorsque vous acceptez l’accord ou soumettez une sortie.',
@@ -195,7 +194,7 @@ export default function FrenchLegalDocument({ kind }: { kind: LegalKind }) {
           ))}
           <section className="mb-10 rounded-(--radius-card) bg-(--surface) p-6">
             <p className="mb-2"><strong>Lens Music</strong></p>
-            <p className="mb-2">E-mail : {document.email}</p>
+            <p className="mb-2">E-mail : <ContactEmail /></p>
             <p>Kigali, Rwanda</p>
           </section>
         </div>

@@ -1,3 +1,4 @@
+import ContactEmail from '@/components/text/ContactEmail';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LuArrowLeft } from 'react-icons/lu';
@@ -168,7 +169,7 @@ export default function PrivacyPolicy() {
               <li><strong>Opt-Out:</strong> Unsubscribe from marketing communications at any time</li>
             </ul>
             <p className="mb-4 leading-relaxed" >
-              To exercise these rights, please contact us at privacy@lensmusic.rw.
+              To exercise these rights, please contact us at <ContactEmail />.
             </p>
           </section>
 
@@ -220,7 +221,7 @@ export default function PrivacyPolicy() {
                 <strong>Lens Music</strong>
               </p>
               <p className="mb-2" >
-                Email: privacy@lensmusic.rw
+                Email: <ContactEmail />
               </p>
               <p className="mb-2" >
                 Address: Kigali, Rwanda

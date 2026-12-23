@@ -850,6 +850,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | done (#24) |
 | UI-24 | Forms and editor columns fill the page (decision of 2026-12-23, replaces the 720px cap) | 1 | done |
 | UI-25 | Cancel or Back and the main action at opposite ends of one shared `ActionRow` | 1 | done |
+| UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
 
