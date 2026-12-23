@@ -12,7 +12,7 @@ import { Permission } from '../../entities/permission.entity';
 import { RolePermission } from '../../entities/role-permission.entity';
 import { PERMISSION_AREAS, PERMISSIONS } from '../../constants/permission.constants';
 import { UUID } from '../../types/common.types';
-import { getPagination, getPagingData } from '../../helpers/pagination.helper';
+import { escapeLike, getPagination, getPagingData } from '../../helpers/pagination.helper';
 import { PermissionResolver } from '../access/permission-resolver.service';
 import { RoleGrantService } from '../access/role-grant.service';
 import { CreateRoleDto, UpdateRoleDto } from './dto/create-role.dto';
@@ -154,14 +154,14 @@ export class RolesService {
   async fetchRoles({
     size,
     page,
-    filters,
+    name,
   }: {
     size: number;
     page: number;
-    filters?: Record<string, string>;
+    name?: string;
   }) {
     const condition: FindOptionsWhere<Role> = {};
-    if (filters?.name) condition.name = ILike(`%${filters.name}%`);
+    if (name) condition.name = ILike(`%${escapeLike(name)}%`);
 
     const { take, skip } = getPagination({ size, page });
     const [roles, count] = await this.roleRepository.findAndCount({

@@ -22,6 +22,7 @@ import {
 import { ContributorMembershipService } from "./contributor-membership.service";
 import { CreateContributorMembershipDto } from "./dto/create-contributor-membership.dto";
 import { UUID } from "../../types/common.types";
+import { ListMembershipsQueryDto } from "./dto/list-contributors-query.dto";
 
 @Controller("contributor-memberships")
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -56,15 +57,12 @@ export class ContributorMembershipsController {
   @Permissions(PERMISSIONS.READ_CONTRIBUTOR)
   async findAll(
     @CurrentUser() user: AuthUser,
-    @Query("size") size = "10",
-    @Query("page") page = "0",
-    @Query("parentContributorId", new ParseUUIDPipe({ optional: true })) parentContributorId?: UUID,
-    @Query("memberContributorId", new ParseUUIDPipe({ optional: true })) memberContributorId?: UUID,
+    @Query() { size, page, parentContributorId, memberContributorId }: ListMembershipsQueryDto,
   ) {
     const data =
       await this.contributorMembershipService.fetchContributorMemberships({
-        size: Number(size),
-        page: Number(page),
+        size,
+        page,
         filters:
           parentContributorId || memberContributorId
             ? { parentContributorId, memberContributorId }

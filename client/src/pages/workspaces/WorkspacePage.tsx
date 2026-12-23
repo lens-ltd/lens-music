@@ -1,6 +1,7 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import Button from '@/components/inputs/Button';
+import Combobox from '@/components/inputs/Combobox';
 import Input from '@/components/inputs/Input';
 import { KeyValueList, KeyValuePair } from '@/components/inputs/KeyValuePair';
 import Select from '@/components/inputs/Select';
@@ -9,13 +10,16 @@ import SectionCard from '@/components/layout/SectionCard';
 import { PERMISSIONS } from '@/constants/permission.constants';
 import UserLayout from '@/containers/UserLayout';
 import { useCan } from '@/hooks/auth/useCan';
+import { useLabelOptions } from '@/hooks/labels/labelOptions.hooks';
 import { useWorkspace } from '@/hooks/workspaces/useWorkspace';
 import { useI18n } from '@/i18n/i18n';
 import { useUpdateWorkspaceMutation } from '@/state/api/apiMutationSlice';
-import { useGetWorkspaceQuery, useLazyFetchLabelsQuery } from '@/state/api/apiQuerySlice';
+import { useGetWorkspaceQuery } from '@/state/api/apiQuerySlice';
 import { WORKSPACE_TYPES, type WorkspaceDetail, type WorkspaceType } from '@/types/models/workspace.types';
 import { apiErrorMessage } from '@/utils/api-error';
 import WorkspaceMembers from './WorkspaceMembers';
+
+const NO_LABEL = '__none__';
 
 const SettingsForm = ({ workspace }: { workspace: WorkspaceDetail }) => {
   const { t } = useI18n();
@@ -24,25 +28,15 @@ const SettingsForm = ({ workspace }: { workspace: WorkspaceDetail }) => {
   const [name, setName] = useState(workspace.name);
   const [type, setType] = useState<WorkspaceType>(workspace.type);
   const [defaultLabelId, setDefaultLabelId] = useState(workspace.defaultLabel?.id ?? '');
-  const [labels, setLabels] = useState<Array<{ id: string; name: string }>>(
-    workspace.defaultLabel ? [workspace.defaultLabel] : [],
-  );
+  const labels = useLabelOptions({
+    isActive: readsLabels,
+    workspaceId: workspace.id,
+    selected: workspace.defaultLabel
+      ? { value: workspace.defaultLabel.id, label: workspace.defaultLabel.name }
+      : undefined,
+  });
   const [error, setError] = useState<string>();
   const [updateWorkspace, { isLoading }] = useUpdateWorkspaceMutation();
-  const [fetchLabels] = useLazyFetchLabelsQuery();
-
-  useEffect(() => {
-    if (!readsLabels) return;
-    void fetchLabels({ size: 100, page: 0 })
-      .unwrap()
-      .then((response) => {
-        const own = (response?.data?.rows ?? []).filter(
-          (label: { workspaceId?: string }) => label.workspaceId === workspace.id,
-        );
-        setLabels(own);
-      })
-      .catch(() => undefined);
-  }, [fetchLabels, readsLabels, workspace.id]);
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -88,16 +82,18 @@ const SettingsForm = ({ workspace }: { workspace: WorkspaceDetail }) => {
         />
         <p className="field-help">{t(`workspaces.typeHint.${type}`)}</p>
       </div>
-      {labels.length > 0 && (
+      {(labels.hasOptions || defaultLabelId) && (
         <div className="flex flex-col gap-1.5">
-          <Select
+          <Combobox
             label={t('workspaces.defaultLabel')}
-            value={defaultLabelId}
+            value={defaultLabelId || NO_LABEL}
             options={[
-              { value: '', label: t('workspaces.noDefaultLabel') },
-              ...labels.map((label) => ({ value: label.id, label: label.name })),
+              { value: NO_LABEL, label: t('workspaces.noDefaultLabel') },
+              ...labels.options,
             ]}
-            onChange={setDefaultLabelId}
+            onSearchChange={labels.onSearchChange}
+            triggerLabel={labels.labelOf(defaultLabelId)}
+            onChange={(value) => setDefaultLabelId(value === NO_LABEL ? '' : value)}
           />
           <p className="field-help">{t('workspaces.defaultLabelHint')}</p>
         </div>

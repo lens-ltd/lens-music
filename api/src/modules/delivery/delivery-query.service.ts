@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { DeliveryStatus } from '../../constants/delivery.constants';
 import { ReleaseStatus } from '../../constants/release.constants';
 import { ReleaseDeliveryStatus } from '../../constants/store.constants';
@@ -9,7 +9,7 @@ import { DeliveryEvent } from '../../entities/delivery-event.entity';
 import { Release } from '../../entities/release.entity';
 import { ReleaseStore } from '../../entities/release-store.entity';
 import { Store } from '../../entities/store.entity';
-import { getPagination, getPagingData } from '../../helpers/pagination.helper';
+import { MAX_PAGE_SIZE, getPagination, getPagingData } from '../../helpers/pagination.helper';
 import { UUID } from '../../types/common.types';
 import { ListDeliveriesQueryDto } from './dto/delivery.dto';
 
@@ -98,7 +98,7 @@ export class DeliveryQueryService {
     return getPagingData({
       data: await builder.getManyAndCount(),
       size: take,
-      page: query.page ?? 0,
+      page: query.page,
     });
   }
 
@@ -272,23 +272,23 @@ export class DeliveryQueryService {
   /** Releases whose owner asked for a takedown that nobody has decided yet. */
   async takedownRequests() {
     const releases = await this.releases.find({
-      where: { status: In([...TAKEDOWN_FROM]) },
+      where: { status: In([...TAKEDOWN_FROM]), takedownRequestedAt: Not(IsNull()) },
       relations: { createdBy: true },
+      // Longest waiting first; the rest follow once these are decided.
       order: { takedownRequestedAt: 'ASC' },
+      take: MAX_PAGE_SIZE,
     });
-    return releases
-      .filter((release) => release.takedownRequestedAt)
-      .map((release) => ({
-        releaseId: release.id,
-        title: release.title,
-        upc: release.upc ?? null,
-        status: release.status,
-        coverArtUrl: release.coverArtUrl ?? null,
-        requestedAt: release.takedownRequestedAt,
-        requestedById: release.takedownRequestedById ?? null,
-        reason: release.takedownReason ?? null,
-        owner: release.createdBy ? { id: release.createdBy.id, name: release.createdBy.name } : null,
-      }));
+    return releases.map((release) => ({
+      releaseId: release.id,
+      title: release.title,
+      upc: release.upc ?? null,
+      status: release.status,
+      coverArtUrl: release.coverArtUrl ?? null,
+      requestedAt: release.takedownRequestedAt,
+      requestedById: release.takedownRequestedById ?? null,
+      reason: release.takedownReason ?? null,
+      owner: release.createdBy ? { id: release.createdBy.id, name: release.createdBy.name } : null,
+    }));
   }
 }
 

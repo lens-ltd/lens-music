@@ -156,15 +156,18 @@ export const apiQuerySlice = createApi({
         query: ({
           size,
           page,
+          searchKey,
         }: {
           size: number;
           page: number;
+          searchKey?: string;
         }) => ({
           url: "/users",
           method: "GET",
           params: {
             size,
             page,
+            ...(searchKey ? { searchKey } : {}),
           },
         }),
       }),
@@ -625,6 +628,7 @@ export const {
   useLazyFetchReleaseContributorsQuery,
   useLazyFetchStoresQuery,
   useLazyGetStoreQuery,
+  useGetLabelQuery,
   useLazyGetLabelQuery,
   useLazyFetchReleaseStoresQuery,
   useLazyFetchReleaseLabelsQuery,

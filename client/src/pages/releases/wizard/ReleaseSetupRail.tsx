@@ -4,14 +4,14 @@ import DatePicker from '@/components/inputs/DatePicker';
 import Modal from '@/components/modals/Modal';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { useLabelOptions } from '@/hooks/labels/labelOptions.hooks';
 import { useI18n } from '@/i18n/i18n';
 import { cn } from '@/lib/utils';
 import { useUpdateTrackMutation } from '@/state/api/apiMutationSlice';
 import {
-  useLazyFetchLabelsQuery,
+  useGetLabelQuery,
   useLazyFetchStoresQuery,
 } from '@/state/api/apiQuerySlice';
-import { Label } from '@/types/models/label.types';
 import { ReleaseRightsLine, ReleaseTerritoryMode } from '@/types/models/release.types';
 import { Store } from '@/types/models/store.types';
 import { getApiErrorMessage } from '@/utils/errors.helper';
@@ -179,9 +179,8 @@ const ReleaseSetupRail = () => {
   const [open, setOpen] = useState<string | null>(null);
   const [modal, setModal] = useState<'labels' | 'related' | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
-  const [labels, setLabels] = useState<Label[]>([]);
+  const labels = useLabelOptions();
   const [fetchStores] = useLazyFetchStoresQuery();
-  const [fetchLabels] = useLazyFetchLabelsQuery();
   const [updateTrack] = useUpdateTrackMutation();
 
   const hasOwnCodes = Boolean(form.upc) || (release.tracks ?? []).some((track) => track.isrc);
@@ -197,15 +196,17 @@ const ReleaseSetupRail = () => {
       .unwrap()
       .then((response) => setStores(response?.data ?? []))
       .catch(() => undefined);
-    void fetchLabels({ size: 100, page: 0 })
-      .unwrap()
-      .then((response) => setLabels(response?.data?.rows ?? []))
-      .catch(() => undefined);
-  }, [fetchLabels, fetchStores]);
+  }, [fetchStores]);
 
   const toggleRow = (name: string) => (next: boolean) => setOpen(next ? name : null);
 
-  const label = labels.find((item) => item.id === form.primaryLabelId);
+  // The chosen label may not be among the first ones the list holds.
+  const seenLabel = labels.labelOf(form.primaryLabelId);
+  const { data: chosenLabel } = useGetLabelQuery(
+    { id: form.primaryLabelId ?? '' },
+    { skip: !form.primaryLabelId || Boolean(seenLabel) || labels.isLoading },
+  );
+  const labelName = seenLabel ?? (form.primaryLabelId ? chosenLabel?.data?.name : undefined);
   const mainArtist = release.mainArtists?.[0]?.name;
   const releaseDate = form.releaseAsap
     ? readiness?.earliestReleaseDate
@@ -213,9 +214,9 @@ const ReleaseSetupRail = () => {
   const defaultLine = useMemo<ReleaseRightsLine>(
     () => ({
       year: releaseDate ? new Date(releaseDate).getFullYear() : new Date().getFullYear(),
-      owner: label?.name || mainArtist || t('wizard.rights.ownerFallback'),
+      owner: labelName || mainArtist || t('wizard.rights.ownerFallback'),
     }),
-    [label?.name, mainArtist, releaseDate, t],
+    [labelName, mainArtist, releaseDate, t],
   );
   const rightsSummary = `${form.pLine?.year ?? defaultLine.year} ${form.pLine?.owner ?? defaultLine.owner}`;
 
@@ -345,7 +346,7 @@ const ReleaseSetupRail = () => {
 
         <SetupRow
           label={t('wizard.label.label')}
-          value={label?.name ?? t('wizard.label.none')}
+          value={labelName ?? t('wizard.label.none')}
           field="label"
           open={open === 'label'}
           onOpenChange={toggleRow('label')}
@@ -356,8 +357,10 @@ const ReleaseSetupRail = () => {
             value={form.primaryLabelId ?? NO_LABEL}
             options={[
               { label: t('wizard.label.none'), value: NO_LABEL },
-              ...labels.map((item) => ({ label: item.name, value: item.id })),
+              ...labels.options,
             ]}
+            onSearchChange={labels.onSearchChange}
+            triggerLabel={form.primaryLabelId ? labelName : undefined}
             onChange={(value) =>
               save({ primaryLabelId: !value || value === NO_LABEL ? null : value })
             }

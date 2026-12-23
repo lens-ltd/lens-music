@@ -89,7 +89,7 @@ export class TrackContributorsController {
   @Get()
   @Permissions(PERMISSIONS.READ_TRACK)
   async findByTrackId(
-    @Query("trackId", new ParseUUIDPipe({ optional: true })) trackId: string,
+    @Query("trackId", ParseUUIDPipe) trackId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadTrack(trackId, user);

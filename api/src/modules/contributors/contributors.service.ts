@@ -12,6 +12,7 @@ import { Contributor } from "../../entities/contributor.entity";
 import { ContributorManager } from "../../entities/contributor-manager.entity";
 import { User } from "../../entities/user.entity";
 import {
+  MAX_PAGE_SIZE,
   getPagination,
   getPagingData,
   Pagination,
@@ -248,6 +249,7 @@ export class ContributorService {
       where: { contributorId },
       relations: { user: true },
       order: { createdAt: "DESC" },
+      take: MAX_PAGE_SIZE,
     });
   }
 

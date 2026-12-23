@@ -198,8 +198,8 @@ export class AuthController {
   @Permissions(PERMISSIONS.READ_INVITATION)
   async listInvitations(@Query() query: ListInvitationsQueryDto) {
     const data = await this.authService.listInvitations({
-      page: query.page ?? 0,
-      size: query.size ?? 10,
+      page: query.page,
+      size: query.size,
       status: query.status,
     });
     return {

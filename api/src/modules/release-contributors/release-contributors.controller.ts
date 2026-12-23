@@ -98,7 +98,7 @@ export class ReleaseContributorsController {
   @Get()
   @Permissions(PERMISSIONS.READ_RELEASE)
   async findByReleaseId(
-    @Query("releaseId", new ParseUUIDPipe({ optional: true })) releaseId: string,
+    @Query("releaseId", ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(releaseId, user);

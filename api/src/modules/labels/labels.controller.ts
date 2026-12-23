@@ -24,6 +24,7 @@ import { UpdateLabelDto } from './dto/update-label.dto';
 import { activeWorkspaceId } from '../../common/workspace-scope';
 import { UUID } from '../../types/common.types';
 import { CatalogAccessService } from '../catalog-access/catalog-access.service';
+import { SearchQueryDto } from '../../common/dto/pagination-query.dto';
 
 @Controller('labels')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -74,14 +75,12 @@ export class LabelsController {
   @Permissions(PERMISSIONS.READ_LABEL)
   async fetchLabels(
     @CurrentUser() user: AuthUser,
-    @Query('size') size = '10',
-    @Query('page') page = '0',
-    @Query('searchKey') searchKey?: string,
+    @Query() query: SearchQueryDto,
   ) {
     const labels = await this.labelService.fetchLabels({
-      size: Number(size),
-      page: Number(page),
-      searchKey,
+      size: query.size,
+      page: query.page,
+      searchKey: query.searchKey,
       workspaceId: this.catalogAccess.listScope(user),
     });
     return { message: 'Labels returned successfully', data: labels };

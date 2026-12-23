@@ -19,6 +19,7 @@ import { PERMISSIONS } from '../../constants/permission.constants';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreateRoleDto, SetRolePermissionsDto, UpdateRoleDto } from './dto/create-role.dto';
 import { Audited } from '../audit/audited.decorator';
+import { ListRolesQueryDto } from './dto/list-roles-query.dto';
 
 @Controller('roles')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -36,14 +37,12 @@ export class RolesController {
   @Get()
   @Permissions(PERMISSIONS.READ_ROLE)
   async fetchRoles(
-    @Query('size') size = '10',
-    @Query('page') page = '0',
-    @Query() query: Record<string, string>,
+    @Query() query: ListRolesQueryDto,
   ) {
     const roles = await this.rolesService.fetchRoles({
-      size: Number(size),
-      page: Number(page),
-      filters: query,
+      size: query.size,
+      page: query.page,
+      name: query.name,
     });
 
     return { message: 'Roles returned successfully', data: roles };

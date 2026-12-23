@@ -49,6 +49,27 @@ describe('Input rules (e2e)', () => {
     expect({ status, isDatabaseText: text.includes('invalid input syntax') }).toEqual({ status: 400, isDatabaseText: false });
   });
 
+  it.each([
+    'releases', 'releases/review/queue', 'tracks', 'lyrics', 'labels', 'contributors', 'contributor-memberships', 'users', 'roles',
+    'auth/invitations', 'audit-logs', 'deliveries', 'verification-requests',
+  ])('gives at most 100 rows of a list: %s', async (path) => {
+    const ask = (query: string) => http().get(`/api/${path}?${query}`).set(bearer(admin.token));
+    await ask('size=1000000').expect(400);
+    await ask('size=0').expect(400);
+    await ask('page=-1').expect(400);
+    await ask('size=x').expect(400);
+    const { body } = await ask('size=100&page=0').expect(200);
+    expect(body.data.rows.length).toBeLessThanOrEqual(100);
+    await ask('').expect(200);
+  });
+
+  it('finds an account by name or email', async () => {
+    const { body } = await http().get('/api/users?searchKey=INPUT-ART').set(bearer(admin.token)).expect(200);
+    expect(body.data.rows.map((user: { email: string }) => user.email)).toEqual(['input-artist@example.com']);
+    const all = await http().get('/api/users?searchKey=%25').set(bearer(admin.token)).expect(200);
+    expect(all.body.data.rows).toEqual([]);
+  });
+
   it.each(['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,x', 'ftp://example.com/a', `https://example.com/${'a'.repeat(2050)}`, 'not a link', 'spotify:javascript:x'])(
     'refuses a profile link that is not a web address: %s',
     async (url) => {

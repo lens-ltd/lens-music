@@ -4,6 +4,7 @@ import PhoneField from "@/components/inputs/PhoneField";
 import SectionCard from "@/components/layout/SectionCard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { COUNTRIES_LIST } from "@/constants/countries.constants";
+import type { useServerOptions } from "@/hooks/common/serverOptions.hooks";
 import { useI18n } from "@/i18n/i18n";
 import {
   ContributorProfileLinkType,
@@ -27,7 +28,7 @@ interface ContributorFormFieldsProps {
   errors: FieldErrors<ContributorFormValues>;
   belongsToGroup: boolean;
   onBelongsToGroupChange: (belongs: boolean) => void;
-  parentContributorOptions: { label: string; value: string }[];
+  groups: ReturnType<typeof useServerOptions>;
 }
 
 const gridClassName = "grid w-full grid-cols-1 gap-4 sm:grid-cols-2";
@@ -38,7 +39,7 @@ const ContributorFormFields = ({
   errors,
   belongsToGroup,
   onBelongsToGroupChange,
-  parentContributorOptions,
+  groups,
 }: ContributorFormFieldsProps) => {
   const { t } = useI18n();
 
@@ -237,7 +238,9 @@ const ContributorFormFields = ({
                     "pages.contributors.form.parentGroupPlaceholder",
                   )}
                   {...field}
-                  options={parentContributorOptions}
+                  options={groups.options}
+                  onSearchChange={groups.onSearchChange}
+                  triggerLabel={groups.labelOf(field.value)}
                   errorMessage={errors?.parentContributorId?.message}
                 />
               )}

@@ -1,18 +1,9 @@
-import { Transform } from 'class-transformer';
-import {
-  IsDateString,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsUUID } from 'class-validator';
+import { PaginationQueryDto, SearchQueryDto } from '../../../common/dto/pagination-query.dto';
 import { ReleaseStatus } from '../../../constants/release.constants';
 
-export class ListReleasesQueryDto {
+/** `searchKey` matches the release title or UPC. */
+export class ListReleasesQueryDto extends SearchQueryDto {
   @IsOptional()
   @IsUUID()
   createdById?: string;
@@ -21,19 +12,6 @@ export class ListReleasesQueryDto {
   @IsOptional()
   @IsUUID()
   artistId?: string;
-
-  @IsOptional()
-  @Transform(({ value }) => Number(value))
-  @IsInt()
-  @Min(0)
-  @Max(100_000)
-  page = 0;
-
-  @IsOptional()
-  @Transform(({ value }) => Number(value))
-  @IsInt()
-  @Min(1)
-  size = 10;
 
   @IsOptional()
   @IsEnum(ReleaseStatus)
@@ -46,10 +24,10 @@ export class ListReleasesQueryDto {
   @IsOptional()
   @IsDateString()
   digitalReleaseDateTo?: string;
+}
 
-  /** Matches the release title or UPC. */
+export class ReviewQueueQueryDto extends PaginationQueryDto {
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  searchKey?: string;
+  @IsEnum(ReleaseStatus)
+  status?: ReleaseStatus;
 }

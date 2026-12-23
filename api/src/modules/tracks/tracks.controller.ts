@@ -37,6 +37,7 @@ import { TrackService } from "./tracks.service";
 import { TrackQueryService } from "./tracks-query.service";
 import { UUID } from "../../types/common.types";
 import { CatalogAccessService } from "../catalog-access/catalog-access.service";
+import { ListTracksQueryDto } from "./dto/list-tracks-query.dto";
 @Controller("tracks")
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class TracksController {
@@ -203,17 +204,15 @@ export class TracksController {
   @Permissions(PERMISSIONS.READ_TRACK)
   async fetchTracks(
     @CurrentUser() user: AuthUser,
-    @Query("size") size = "10",
-    @Query("page") page = "0",
-    @Query("releaseId", new ParseUUIDPipe({ optional: true })) releaseId?: string,
+    @Query() { size, page, releaseId }: ListTracksQueryDto,
   ) {
     if (releaseId) {
       await this.catalogAccess.assertCanReadRelease(releaseId, user);
     }
     const tracks = await this.trackQueryService.fetchAllTracks({
-      size: Number(size),
-      page: Number(page),
-      releaseId: releaseId as UUID,
+      size,
+      page,
+      releaseId,
       // One release's tracks follow that release's workspace, checked above.
       workspaceId: releaseId ? undefined : this.catalogAccess.listScope(user),
     });

@@ -54,6 +54,7 @@ export class ContributorMembershipService {
       .createQueryBuilder("membership")
       .leftJoinAndSelect("membership.memberContributor", "member")
       .leftJoinAndSelect("membership.parentContributor", "parent")
+      .orderBy("membership.createdAt", "DESC")
       .take(take)
       .skip(skip);
     if (filters?.parentContributorId) {
