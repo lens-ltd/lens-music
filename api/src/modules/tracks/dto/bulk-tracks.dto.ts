@@ -13,12 +13,14 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { MAX_URL_LENGTH } from '../../../common/validation/fields';
 import { MAX_MASTER_BYTES } from '../../uploads/upload-limits';
 
 const TOO_LARGE = 'The audio file is larger than 2 GB';
 
 export class UploadedAudioDto {
   @IsUrl()
+  @MaxLength(MAX_URL_LENGTH)
   secureUrl!: string;
 
   @IsString() @IsNotEmpty() @MaxLength(512)

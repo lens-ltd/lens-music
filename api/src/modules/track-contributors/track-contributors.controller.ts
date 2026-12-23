@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   CurrentUser,
@@ -70,7 +71,7 @@ export class TrackContributorsController {
   @Patch(":id")
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async update(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateTrackContributorDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -88,7 +89,7 @@ export class TrackContributorsController {
   @Get()
   @Permissions(PERMISSIONS.READ_TRACK)
   async findByTrackId(
-    @Query("trackId") trackId: string,
+    @Query("trackId", new ParseUUIDPipe({ optional: true })) trackId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadTrack(trackId, user);
@@ -104,7 +105,7 @@ export class TrackContributorsController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async delete(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteTrackContributor(id, user);

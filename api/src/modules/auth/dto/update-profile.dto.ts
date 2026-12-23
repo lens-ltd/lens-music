@@ -1,4 +1,5 @@
-import { IsEmail, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
+import { MAX_PASSWORD_LENGTH } from '../../../common/validation/fields';
 import { PersonName } from '../../../helpers/person-name.helper';
 import { PhoneNumberField } from '../../../helpers/phone.helper';
 
@@ -16,9 +17,11 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   country?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(MAX_PASSWORD_LENGTH)
   currentPassword?: string;
 }

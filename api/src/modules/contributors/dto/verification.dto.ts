@@ -6,11 +6,11 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUrl,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { HttpUrl } from '../../../common/validation/fields';
 import { VerificationRequestStatus } from '../../../constants/contributor.constants';
 
 export class RequestVerificationDto {
@@ -18,8 +18,7 @@ export class RequestVerificationDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsUrl({ require_protocol: true, protocols: ['http', 'https'] }, { each: true })
-  @MaxLength(500, { each: true })
+  @HttpUrl({ each: true })
   links?: string[];
 
   @IsOptional()
@@ -50,7 +49,7 @@ export class DecideVerificationDto {
 }
 
 export class VerificationQueueQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100_000) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) size?: number;
   @IsOptional() @IsIn(Object.values(VerificationRequestStatus)) status?: VerificationRequestStatus;
 }

@@ -8,7 +8,7 @@ import { PERMISSIONS } from '../../constants/permission.constants';
 import { AuditService } from './audit.service';
 
 export class AuditLogQueryDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(100_000) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) size?: number;
   @IsOptional() @IsUUID() actorId?: string;
   @IsOptional() @IsString() @MaxLength(60) entityType?: string;

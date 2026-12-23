@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   CurrentUser,
@@ -36,7 +37,7 @@ export class TrackRightsControllersController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async create(
-    @Param("trackId") trackId: string,
+    @Param("trackId", ParseUUIDPipe) trackId: string,
     @Body() dto: CreateTrackRightsControllerDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -55,7 +56,7 @@ export class TrackRightsControllersController {
   @Get()
   @Permissions(PERMISSIONS.READ_TRACK)
   async findByTrackId(
-    @Param("trackId") trackId: string,
+    @Param("trackId", ParseUUIDPipe) trackId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadTrack(trackId, user);
@@ -71,8 +72,8 @@ export class TrackRightsControllersController {
   @Patch(":trcId")
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async update(
-    @Param("trackId") trackId: string,
-    @Param("trcId") trcId: string,
+    @Param("trackId", ParseUUIDPipe) trackId: string,
+    @Param("trcId", ParseUUIDPipe) trcId: string,
     @Body() dto: UpdateTrackRightsControllerDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -92,8 +93,8 @@ export class TrackRightsControllersController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async delete(
-    @Param("trackId") trackId: string,
-    @Param("trcId") trcId: string,
+    @Param("trackId", ParseUUIDPipe) trackId: string,
+    @Param("trcId", ParseUUIDPipe) trcId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteTrack(trackId, user);

@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class ListUsersQueryDto {
   @IsOptional()
@@ -10,6 +10,7 @@ export class ListUsersQueryDto {
   })
   @IsInt()
   @Min(0)
+  @Max(100_000)
   page = 0;
 
   @IsOptional()

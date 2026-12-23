@@ -11,6 +11,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { LabelService } from './labels.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -46,7 +47,7 @@ export class LabelsController {
   @Patch(':id')
   @Permissions(PERMISSIONS.MANAGE_LABEL)
   async updateLabel(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateLabelDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -62,7 +63,7 @@ export class LabelsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Permissions(PERMISSIONS.MANAGE_LABEL)
   async deleteLabel(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteLabel(id, user);
@@ -88,7 +89,7 @@ export class LabelsController {
 
   @Get(':id')
   @Permissions(PERMISSIONS.READ_LABEL)
-  async getLabel(@Param('id') id: UUID, @CurrentUser() user: AuthUser) {
+  async getLabel(@Param('id', ParseUUIDPipe) id: UUID, @CurrentUser() user: AuthUser) {
     await this.catalogAccess.assertCanReadLabel(id, user);
     const label = await this.labelService.getLabelById(id);
     if (!label) throw new NotFoundException('Label not found');

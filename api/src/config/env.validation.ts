@@ -33,6 +33,9 @@ export const envValidationSchema = Joi.object({
   MFA_ENCRYPTION_KEY: Joi.string().optional().allow(''),
   // How many proxies are in front of the API (SEC-1).
   TRUST_PROXY_HOPS: Joi.number().integer().min(0).max(10).optional(),
+  // Answer 400 to a field the API does not know, instead of dropping it (SEC-4).
+  // Turn on once the log shows no "Unknown fields in a request".
+  REFUSE_UNKNOWN_FIELDS: Joi.string().valid('true', 'false').optional().allow(''),
   LOGO_URL: Joi.string().uri().optional().allow(''),
 
   CLOUDINARY_CLOUD_NAME: requiredInProduction,

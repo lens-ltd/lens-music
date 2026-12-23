@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import { LyricsService } from "./lyrics.service";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
@@ -44,7 +45,7 @@ export class LyricsController {
     @CurrentUser() user: AuthUser,
     @Query("size") size = "10",
     @Query("page") page = "0",
-    @Query("trackId") trackId?: UUID,
+    @Query("trackId", new ParseUUIDPipe({ optional: true })) trackId?: UUID,
   ) {
     if (trackId) {
       await this.catalogAccess.assertCanReadTrack(trackId, user);
@@ -65,7 +66,7 @@ export class LyricsController {
   @Get(":id")
   @Permissions(PERMISSIONS.READ_LYRICS)
   async getLyricsById(
-    @Param("id") id: UUID,
+    @Param("id", ParseUUIDPipe) id: UUID,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadLyrics(id, user);
@@ -75,7 +76,7 @@ export class LyricsController {
   @Patch(":id")
   @Permissions(PERMISSIONS.UPDATE_LYRICS)
   async updateLyrics(
-    @Param("id") id: UUID,
+    @Param("id", ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateLyricsDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -86,7 +87,7 @@ export class LyricsController {
   @Delete(":id")
   @Permissions(PERMISSIONS.DELETE_LYRICS)
   async deleteLyrics(
-    @Param("id") id: UUID,
+    @Param("id", ParseUUIDPipe) id: UUID,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteLyrics(id, user);

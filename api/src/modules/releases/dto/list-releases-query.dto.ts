@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  Max,
   Min,
 } from 'class-validator';
 import { ReleaseStatus } from '../../../constants/release.constants';
@@ -25,6 +26,7 @@ export class ListReleasesQueryDto {
   @Transform(({ value }) => Number(value))
   @IsInt()
   @Min(0)
+  @Max(100_000)
   page = 0;
 
   @IsOptional()

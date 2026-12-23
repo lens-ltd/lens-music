@@ -319,7 +319,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions(PERMISSIONS.REVOKE_INVITATION)
   @Audited('invitation')
-  async revokeInvitation(@Param('id') id: string) {
+  async revokeInvitation(@Param('id', ParseUUIDPipe) id: string) {
     const invitation = await this.authService.revokeInvitation(id);
     return {
       message: 'Invitation revoked.',
@@ -332,7 +332,7 @@ export class AuthController {
   @Permissions(PERMISSIONS.APPROVE_INVITATION)
   @Audited('invitation')
   async approveInvitation(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: { id: string },
   ) {
     const invitation = await this.authService.approveInvitation(id, user?.id);

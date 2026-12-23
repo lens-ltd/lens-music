@@ -71,7 +71,7 @@ export class TracksController {
   @Patch(":id")
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async updateTrack(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateTrackDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -83,7 +83,7 @@ export class TracksController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async validateTrack(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteTrack(id, user);
@@ -94,7 +94,7 @@ export class TracksController {
   @RateLimit("upload")
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async getAudioUploadSignature(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteTrack(id, user);
@@ -133,7 +133,7 @@ export class TracksController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async registerAudio(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: RegisterAudioDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -153,7 +153,7 @@ export class TracksController {
   @UseInterceptors(RemoveTemporaryFile, FileInterceptor("file", AUDIO_UPLOAD))
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async uploadAudio(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentUser() user: AuthUser,
   ) {
@@ -170,8 +170,8 @@ export class TracksController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_TRACK)
   async deleteAudio(
-    @Param("id") id: string,
-    @Param("audioFileId") audioFileId: string,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("audioFileId", ParseUUIDPipe) audioFileId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteTrack(id, user);
@@ -182,7 +182,7 @@ export class TracksController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.DELETE_TRACK)
   async deleteTrack(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteTrack(id, user);
@@ -192,7 +192,7 @@ export class TracksController {
   @Get(":id")
   @Permissions(PERMISSIONS.READ_TRACK)
   async getTrackById(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadTrack(id, user);
@@ -205,7 +205,7 @@ export class TracksController {
     @CurrentUser() user: AuthUser,
     @Query("size") size = "10",
     @Query("page") page = "0",
-    @Query("releaseId") releaseId?: string,
+    @Query("releaseId", new ParseUUIDPipe({ optional: true })) releaseId?: string,
   ) {
     if (releaseId) {
       await this.catalogAccess.assertCanReadRelease(releaseId, user);

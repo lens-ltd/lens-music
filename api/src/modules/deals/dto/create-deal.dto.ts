@@ -1,5 +1,4 @@
 import {
-  IsArray,
   IsBoolean,
   IsDateString,
   IsEnum,
@@ -9,6 +8,7 @@ import {
   IsUUID,
   MaxLength,
 } from "class-validator";
+import { DecimalText, TerritoryList } from "../../../common/validation/fields";
 import { UUID } from "../../../types/common.types";
 import {
   CommercialModelType,
@@ -29,13 +29,11 @@ export class CreateDealDto {
   @IsEnum(UseType)
   useType!: UseType;
 
-  @IsArray()
-  @IsString({ each: true })
+  @TerritoryList()
   territories!: string[];
 
   @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
+  @TerritoryList()
   excludedTerritories?: string[];
 
   @IsNotEmpty()
@@ -56,6 +54,7 @@ export class CreateDealDto {
 
   @IsOptional()
   @IsString()
+  @DecimalText(10, 4)
   priceAmount?: string;
 
   @IsOptional()

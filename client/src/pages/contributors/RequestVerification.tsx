@@ -9,7 +9,8 @@ import { apiErrorMessage } from '@/utils/api-error';
 import { useEffect, useState } from 'react';
 import { LuPlus, LuX } from 'react-icons/lu';
 import { toast } from 'sonner';
-import { cleanLinks, isHttpUrl } from './verification.helpers';
+import { completeWebAddress, isHttpUrl } from '@/utils/webAddress.helper';
+import { cleanLinks } from './verification.helpers';
 
 const MAX_LINKS = 10;
 
@@ -110,7 +111,7 @@ const RequestVerification = ({
                   )
                 }
                 errorMessage={
-                  showErrors && link.trim() && !isHttpUrl(link)
+                  showErrors && link.trim() && !isHttpUrl(completeWebAddress(link))
                     ? t('pages.verification.request.linkInvalid')
                     : undefined
                 }

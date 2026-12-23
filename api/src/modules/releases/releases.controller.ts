@@ -66,7 +66,7 @@ export class ReleasesController {
   @Patch(":id/overview")
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async updateReleaseOverview(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateReleaseOverviewDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -76,7 +76,7 @@ export class ReleasesController {
   @Patch(":id/territories")
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async updateReleaseTerritories(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateReleaseTerritoriesDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -94,7 +94,7 @@ export class ReleasesController {
   )
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async uploadReleaseCoverArt(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentUser() user: AuthUser,
   ) {
@@ -107,7 +107,7 @@ export class ReleasesController {
   @Post(":id/genres")
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async upsertReleaseGenre(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpsertReleaseGenreDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -117,7 +117,7 @@ export class ReleasesController {
   @Get(":id/genres")
   @Permissions(PERMISSIONS.READ_RELEASE)
   async getReleaseGenres(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     const releaseGenres = await this.releaseService.getReleaseGenres(id, user);
@@ -127,7 +127,7 @@ export class ReleasesController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async deleteReleaseGenre(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Query("type") type: ReleaseGenreType,
     @CurrentUser() user: AuthUser,
   ) {
@@ -137,7 +137,7 @@ export class ReleasesController {
   @Get(":id/readiness")
   @Permissions(PERMISSIONS.READ_RELEASE)
   async getReleaseReadiness(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     const data = await this.releaseService.getReadiness(id, user);
@@ -147,7 +147,7 @@ export class ReleasesController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async validateRelease(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     const result = await this.releaseService.validateRelease(id, user);
@@ -158,7 +158,7 @@ export class ReleasesController {
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   @Audited('release')
   async submitRelease(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: SubmitReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -226,7 +226,7 @@ export class ReleasesController {
   @Permissions(PERMISSIONS.APPROVE_RELEASE)
   @Audited('release')
   async approveRelease(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: ApproveReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -238,7 +238,7 @@ export class ReleasesController {
   @Permissions(PERMISSIONS.REJECT_RELEASE)
   @Audited('release')
   async rejectRelease(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: RejectReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -267,7 +267,7 @@ export class ReleasesController {
   @Get(":id")
   @Permissions(PERMISSIONS.READ_RELEASE)
   async getReleaseById(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(id, user);
@@ -280,7 +280,7 @@ export class ReleasesController {
   @Patch(":id")
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async saveRelease(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: SaveReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -292,7 +292,7 @@ export class ReleasesController {
   @Permissions(PERMISSIONS.DELETE_RELEASE)
   @Audited('release')
   async deleteRelease(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.releaseService.deleteRelease(id, user);

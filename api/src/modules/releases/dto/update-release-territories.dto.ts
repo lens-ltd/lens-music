@@ -1,9 +1,5 @@
 import { Transform } from 'class-transformer';
-import {
-  IsArray,
-  IsIn,
-  IsString,
-} from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsString } from 'class-validator';
 import { countriesList } from '../../../constants/location.constant';
 
 const COUNTRY_CODES = countriesList.map((country) => country.code);
@@ -19,5 +15,6 @@ export class UpdateReleaseTerritoriesDto {
   })
   @IsString({ each: true })
   @IsIn(COUNTRY_CODES, { each: true, message: 'Each territory must be a valid ISO alpha-2 country code' })
+  @ArrayMaxSize(260)
   territories!: string[];
 }

@@ -41,6 +41,7 @@ import {
   socialProfileFields,
   storeProfileFields,
 } from "./contributorForm";
+import { isHttpUrl } from "@/utils/webAddress.helper";
 import { getContributorName } from "./contributorForm";
 import UnassignContributorManager from "./UnassignContributorManager";
 
@@ -504,7 +505,7 @@ const ContributorDetailsPage = () => {
         }}
         contributorId={id}
         contributorName={name || t("pages.contributors.thisContributor")}
-        defaultLinks={(contributorDetails?.profileLinks ?? []).flatMap((link) => (link.url ? [link.url] : []))}
+        defaultLinks={(contributorDetails?.profileLinks ?? []).flatMap((link) => (link.url && isHttpUrl(link.url) ? [link.url] : []))}
         reviewerNote={latestRequest?.status === "NEEDS_INFO" ? latestRequest.reasonNote : undefined}
       />
     </UserLayout>
