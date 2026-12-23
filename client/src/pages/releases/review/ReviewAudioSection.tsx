@@ -1,3 +1,4 @@
+import AudioPlayer from '@/components/audio/AudioPlayer';
 import SectionCard from '@/components/layout/SectionCard';
 import { useI18n } from '@/i18n/i18n';
 import { Track } from '@/types/models/track.types';
@@ -31,13 +32,11 @@ const ReviewAudioSection = ({ tracks }: { tracks: Track[] }) => {
                   {track.trackNumber}. {title}
                 </span>
                 {file ? (
-                  <audio
-                    controls
-                    preload="none"
-                    src={file.storagePath}
-                    aria-label={t('pages.review.listen.player', { title })}
-                    className="w-full"
-                    onPlay={(event) => stopOthers(event.currentTarget)}
+                  <AudioPlayer
+                    trackId={track.id}
+                    audioFileId={file.id}
+                    title={title}
+                    onPlay={stopOthers}
                   />
                 ) : (
                   <span className="type-caption text-(--danger)">{t('pages.review.listen.missing')}</span>

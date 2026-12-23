@@ -245,7 +245,7 @@ export class DdexPackageBuilder {
   /** Streams a master or the cover to disk, hashing it on the way. */
   private async download(url: string, path: string): Promise<Downloaded> {
     if (!isOwnCloudinaryUrl(url, this.config.get<string>('CLOUDINARY_CLOUD_NAME'))) {
-      throw new DeliveryBlockedError('A file is not in Lens storage', 'packaging', [url]);
+      throw new DeliveryBlockedError('A file is not in Lens storage', 'packaging', [url.split('?')[0].replace(/\/s--[\w-]+--/, '')]);
     }
     const response = await fetch(url, { redirect: 'error' });
     if (!response.ok || !response.body) {

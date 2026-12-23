@@ -1,5 +1,5 @@
+import AudioPlayer from "@/components/audio/AudioPlayer";
 import SectionCard from "@/components/layout/SectionCard";
-import ExternalLink from "@/components/ui/ExternalLink";
 import { useI18n } from "@/i18n/i18n";
 import { Track } from "@/types/models/track.types";
 import { formatDuration } from "./trackForm.helpers";
@@ -22,7 +22,7 @@ const TrackAudioSummary = ({ track }: TrackAudioSummaryProps) => {
           {audioFiles.map((audioFile) => (
             <li
               key={audioFile.id}
-              className="min-w-0 space-y-1 rounded-md bg-(--surface) p-3"
+              className="min-w-0 space-y-2 rounded-md bg-(--surface) p-3"
             >
               <p className="type-body text-(--ink)">
                 {audioFile.fileType}
@@ -39,11 +39,7 @@ const TrackAudioSummary = ({ track }: TrackAudioSummaryProps) => {
                   ? `${Math.round(audioFile.fileSizeBytes / 1024 / 1024)} MB`
                   : t("pages.tracks.audio.sizeUnknown")}
               </p>
-              {audioFile.storagePath && (
-                <ExternalLink href={audioFile.storagePath} className="type-body">
-                  {t("pages.tracks.audio.open")}
-                </ExternalLink>
-              )}
+              <AudioPlayer trackId={track.id} audioFileId={audioFile.id} title={track.title} />
             </li>
           ))}
         </ul>

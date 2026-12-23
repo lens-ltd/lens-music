@@ -37,7 +37,9 @@ import { BulkCreateTracksDto } from "./dto/bulk-tracks.dto";
 import { transition } from "../releases/release-transitions";
 import { DeletedAudioService } from "./deleted-audio.service";
 import { AudioProbeService } from "./audio-probe.service";
-import { isOwnCloudinaryUrl, titleFromFilename } from "./track-audio.helpers";
+import { createAudioLink } from "./audio-link";
+import { parseAudioUrl, storedAudioUrl } from "../uploads/audio-location";
+import { titleFromFilename } from "./track-audio.helpers";
 
 @Injectable()
 export class TrackService {
@@ -57,14 +59,14 @@ export class TrackService {
   ) {}
 
   /** Refuses a file that is not in this release's own upload folder. */
-  private assertOwnUpload(secureUrl: string, publicId: string, folder: string) {
-    if (
-      !isOwnCloudinaryUrl(secureUrl, process.env.CLOUDINARY_CLOUD_NAME) ||
-      !publicId.startsWith(`${folder}/`) ||
-      !decodeURIComponent(new URL(secureUrl).pathname).includes(publicId)
-    ) {
+  /** The address to keep for an upload, once it is known to be this folder's. */
+  private ownUpload(secureUrl: string, publicId: string, folders: string[]): string {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const location = parseAudioUrl(secureUrl, cloudName);
+    if (location?.publicId !== publicId || !folders.some((folder) => publicId.startsWith(`${folder}/`))) {
       throw new BadRequestException("This file was not uploaded for this release");
     }
+    return storedAudioUrl(location, cloudName as string);
   }
 
   /** A signature that lets the browser upload audio for this release. */
@@ -86,7 +88,7 @@ export class TrackService {
     userId: UUID,
   ): Promise<Track[]> {
     for (const file of dto.files) {
-      this.assertOwnUpload(file.secureUrl, file.publicId, `releases/${releaseId}/audio`);
+      this.ownUpload(file.secureUrl, file.publicId, [`releases/${releaseId}/audio`]);
     }
 
     const created = await this.trackRepository.manager.transaction(async (manager) => {
@@ -141,7 +143,7 @@ export class TrackService {
           manager.getRepository(AudioFile).create({
             trackId: track.id,
             fileType: AudioFileType.ORIGINAL,
-            storagePath: file.secureUrl,
+            storagePath: this.ownUpload(file.secureUrl, file.publicId, [`releases/${releaseId}/audio`]),
             cloudinaryPublicId: file.publicId,
             fileSizeBytes: file.bytes,
             originalFilename: file.originalFilename,
@@ -602,7 +604,7 @@ export class TrackService {
     const audioFile = this.audioFileRepository.create({
       trackId,
       fileType: AudioFileType.ORIGINAL,
-      storagePath: uploadResult.secureUrl,
+      storagePath: uploadResult.location,
       cloudinaryPublicId: uploadResult.publicId,
       fileSizeBytes: uploadResult.bytes,
       checksumSha256,
@@ -658,16 +660,10 @@ export class TrackService {
       throw new NotFoundException("Track not found");
     }
 
-    // Either this track's own folder or its release's.
-    try {
-      this.assertOwnUpload(dto.secureUrl, dto.publicId, `tracks/${trackId}/audio`);
-    } catch {
-      this.assertOwnUpload(
-        dto.secureUrl,
-        dto.publicId,
-        `releases/${track.releaseId}/audio`,
-      );
-    }
+    const storagePath = this.ownUpload(dto.secureUrl, dto.publicId, [
+      `tracks/${trackId}/audio`,
+      `releases/${track.releaseId}/audio`,
+    ]);
 
     const previousAudioFiles = await this.audioFileRepository.find({
       where: { trackId },
@@ -686,7 +682,7 @@ export class TrackService {
     const audioFile = this.audioFileRepository.create({
       trackId,
       fileType: AudioFileType.ORIGINAL,
-      storagePath: dto.secureUrl,
+      storagePath,
       cloudinaryPublicId: dto.publicId,
       fileSizeBytes: dto.bytes,
       // What the browser measured is not kept: the server reads the file.
@@ -711,6 +707,13 @@ export class TrackService {
     await this.pendingUploads.registered([dto.publicId]);
     await this.audioProbe.enqueue(saved.id);
     return saved;
+  }
+
+  /** A link to listen to one of this track's files (SEC-9). */
+  async getAudioLink(trackId: UUID, audioFileId: UUID): Promise<{ path: string; expiresAt: string }> {
+    const exists = await this.audioFileRepository.exist({ where: { id: audioFileId, trackId } });
+    if (!exists) throw new NotFoundException("Audio file not found");
+    return createAudioLink(audioFileId);
   }
 
   async deleteAudio(trackId: UUID, audioFileId: UUID): Promise<void> {

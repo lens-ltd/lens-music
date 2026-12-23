@@ -398,6 +398,15 @@ export const apiQuerySlice = createApi({
         },
       }),
 
+      /** A link to listen to one file, good for 10 minutes. Never reused. */
+      getAudioLink: builder.query<
+        { data: { path: string; expiresAt: string } },
+        { trackId: string; audioFileId: string }
+      >({
+        query: ({ trackId, audioFileId }) => `/tracks/${trackId}/audio/${audioFileId}/url`,
+        keepUnusedDataFor: 0,
+      }),
+
       // GET TRACK
       getTrack: builder.query({
         query: ({ id }) => `/tracks/${id}`,
@@ -598,6 +607,7 @@ export const {
   useLazyFetchContributorManagersQuery,
   useLazyFetchContributorMembershipsQuery,
   useLazyFetchTracksQuery,
+  useLazyGetAudioLinkQuery,
   useLazyGetTrackQuery,
   useLazyFetchReleaseDealsQuery,
   useLazyFetchTrackRightsControllersQuery,

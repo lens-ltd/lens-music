@@ -1,3 +1,4 @@
+import AudioPlayer from "@/components/audio/AudioPlayer";
 import { AUDIO_ACCEPT } from "@/pages/releases/wizard/wizard.helpers";
 import Input from "@/components/inputs/Input";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
@@ -14,7 +15,6 @@ import Button from "@/components/inputs/Button";
 import { LuAlignLeft, LuTrash2 } from 'react-icons/lu';
 import { iconButtonDangerClassName } from '@/constants/input.constants';
 
-import ExternalLink from '@/components/ui/ExternalLink';
 type TrackAudioPanelProps = {
   track?: Track;
   isUploadingAudio: boolean;
@@ -114,7 +114,7 @@ const TrackAudioPanel = ({
               key={audioFile.id}
               className="flex items-start justify-between gap-3 rounded-md bg-(--surface) p-3"
             >
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 flex-1 space-y-2">
                 <p className="type-body text-(--ink)">
                   {audioFile.fileType}
                   {audioFile.isPrimary ? (
@@ -130,9 +130,7 @@ const TrackAudioPanel = ({
                     ? `${Math.round(audioFile.fileSizeBytes / 1024 / 1024)} MB`
                     : t("pages.tracks.audio.sizeUnknown")}
                 </p>
-                <ExternalLink href={audioFile.storagePath} className="type-body">
-                  {t("pages.tracks.audio.open")}
-                </ExternalLink>
+                <AudioPlayer trackId={track.id} audioFileId={audioFile.id} title={track.title} />
               </div>
               <button
                 type="button"

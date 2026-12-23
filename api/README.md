@@ -37,4 +37,12 @@ npm run phones:backfill            # dry run: lists what would change
 npm run phones:backfill -- --apply # writes the changes
 ```
 
+Audio uploaded before private storage existed is moved with a script. Run it
+once, after the new API is live. It can be stopped and started again.
+
+```bash
+npm run audio:make-private            # dry run: counts the files
+npm run audio:make-private -- --apply # moves them
+```
+
 Local numbers without a calling code are read as Rwandan. Values that still can't be parsed are left unchanged and logged, so they can be fixed by hand.

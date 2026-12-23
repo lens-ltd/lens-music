@@ -10,14 +10,14 @@ export const PACKAGE_STORAGE = Symbol('PACKAGE_STORAGE');
 
 /**
  * Where built packages are kept, under `Delivery.packageKey`. Callers only
- * know keys, so the engine behind it can change (disk today, private object
- * storage once SEC-9 lands).
+ * know keys, so the engine behind it can change: `DELIVERY_PACKAGE_STORAGE`
+ * picks the local disk or private object storage.
  */
 export interface PackageStorage {
   /** Stores the file at `path` under `key` and returns its size. */
   save(key: string, path: string): Promise<{ key: string; sizeBytes: number }>;
   /** The stored package, or null when it is no longer kept. */
-  open(key: string): Promise<{ stream: Readable; sizeBytes: number } | null>;
+  open(key: string): Promise<{ stream: Readable; sizeBytes: number | null } | null>;
   remove(key: string): Promise<void>;
 }
 

@@ -5,6 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { v2 as cloudinary } from 'cloudinary';
+import { AudioLocation, parseAudioUrl, storedAudioUrl } from './audio-location';
 import { audioTypeOf, readHead } from './file-type';
 
 export interface UploadAudioInput {
@@ -13,7 +14,8 @@ export interface UploadAudioInput {
 }
 
 export interface UploadedAudioResult {
-  secureUrl: string;
+  /** The address to keep, without its signature. */
+  location: string;
   publicId: string;
   originalName: string;
   bytes: number;
@@ -64,7 +66,39 @@ export class CloudinaryAudioUploaderService {
       api_key: this.apiKey,
       api_secret: this.apiSecret,
     });
-    await cloudinary.uploader.destroy(publicId, { resource_type: 'video' });
+    // Files from before private storage are still public until they are moved.
+    for (const type of ['authenticated', 'upload'] as const) {
+      await cloudinary.uploader.destroy(publicId, { resource_type: 'video', type, invalidate: true });
+    }
+  }
+
+  /**
+   * Moves a public file into private storage, and clears the copies its old
+   * address left in caches. Safe to repeat: a file already moved is found there.
+   */
+  async makePrivate(publicId: string): Promise<AudioLocation> {
+    this.validateConfiguration();
+    cloudinary.config({
+      cloud_name: this.cloudName,
+      api_key: this.apiKey,
+      api_secret: this.apiSecret,
+    });
+    const moved = await cloudinary.uploader
+      .rename(publicId, publicId, {
+        resource_type: 'video',
+        type: 'upload',
+        to_type: 'authenticated',
+        invalidate: true,
+      })
+      .catch((error: { http_code?: number }) => {
+        if (error?.http_code !== 404) throw error;
+        return cloudinary.api.resource(publicId, { resource_type: 'video', type: 'authenticated' });
+      });
+    const location = parseAudioUrl(moved.secure_url, this.cloudName);
+    if (location?.type !== 'authenticated' || location.publicId !== publicId) {
+      throw new Error('Storage did not confirm the move');
+    }
+    return location;
   }
 
   /**
@@ -79,6 +113,7 @@ export class CloudinaryAudioUploaderService {
       overwrite: 'false',
       public_id: publicId,
       timestamp: String(Math.round(Date.now() / 1000)),
+      type: 'authenticated',
     };
     return {
       signature: cloudinary.utils.api_sign_request(params, this.apiSecret!),
@@ -103,10 +138,14 @@ export class CloudinaryAudioUploaderService {
       const result = await cloudinary.uploader.upload(file.path, {
         folder,
         resource_type: 'video',
+        type: 'authenticated',
       });
 
+      const location = parseAudioUrl(result.secure_url, this.cloudName);
+      if (!location) throw new Error('Storage gave no address for the file');
+
       return {
-        secureUrl: result.secure_url,
+        location: storedAudioUrl(location, this.cloudName!),
         publicId: result.public_id,
         originalName: file.originalname,
         bytes: result.bytes,
