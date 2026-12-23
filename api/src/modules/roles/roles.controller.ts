@@ -18,6 +18,7 @@ import { Permissions, Public } from '../../common/decorators/permissions.decorat
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreateRoleDto, SetRolePermissionsDto, UpdateRoleDto } from './dto/create-role.dto';
+import { Audited } from '../audit/audited.decorator';
 
 @Controller('roles')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -26,6 +27,7 @@ export class RolesController {
 
   @Post()
   @Permissions(PERMISSIONS.MANAGE_ROLE)
+  @Audited('role')
   async createRole(@Body() dto: CreateRoleDto, @CurrentUser() user: AuthUser) {
     const createdRole = await this.rolesService.createRole(dto, user.id);
     return { message: 'Role created successfully', data: createdRole };
@@ -56,6 +58,7 @@ export class RolesController {
 
   @Patch(':id')
   @Permissions(PERMISSIONS.MANAGE_ROLE)
+  @Audited('role')
   async updateRole(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateRoleDto) {
     const role = await this.rolesService.updateRole(id, dto);
     return { message: 'Role updated successfully', data: role };
@@ -64,6 +67,7 @@ export class RolesController {
   /** Replaces the role's permissions with this list. */
   @Put(':id/permissions')
   @Permissions(PERMISSIONS.MANAGE_ROLE)
+  @Audited('role')
   async setRolePermissions(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetRolePermissionsDto,
@@ -76,6 +80,7 @@ export class RolesController {
   /** Deletes the role and takes it away from everyone who holds it. */
   @Delete(':id')
   @Permissions(PERMISSIONS.MANAGE_ROLE)
+  @Audited('role')
   async deleteRole(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     const result = await this.rolesService.deleteRole(id, user.id);
     return { message: 'Role deleted successfully', data: result };
