@@ -119,6 +119,7 @@ The API uses JWT-based authentication, request validation, and entity-backed per
 
 3. Review and update the values in `api/.env` as needed for your local setup, especially:
 
+   - `NODE_ENV`: `development`, `test`, `staging` or `production`
    - `DB_HOST`
    - `DB_PORT`
    - `DB_USER`

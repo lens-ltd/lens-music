@@ -25,6 +25,7 @@ import { UUID } from '../../types/common.types';
 import { EmailService } from '../email/email.service';
 import { ContributorAccessService } from './contributor-access.service';
 import { DecideVerificationDto, RequestVerificationDto } from './dto/verification.dto';
+import { errorText } from '../../common/safe-log';
 
 const REQUEST_COLUMNS = `
   r."id", r."contributor_id" AS "contributorId", r."status", r."links", r."note",
@@ -347,7 +348,7 @@ export class VerificationService {
     } catch (error) {
       this.logger.warn(
         `Failed to send contributor verification email for ${contributorId}: ${
-          error instanceof Error ? error.message : String(error)
+          errorText(error)
         }`,
       );
     }

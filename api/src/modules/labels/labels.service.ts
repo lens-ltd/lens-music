@@ -1,3 +1,4 @@
+import { NotFoundError } from '../../helpers/errors.helper';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
@@ -36,7 +37,7 @@ export class LabelService {
     ddexPartyId?: string;
   }): Promise<Label> {
     const userExists = await this.userService.findUserById(createdById);
-    if (!userExists) throw new Error('User not found');
+    if (!userExists) throw new NotFoundError('User not found');
 
     const newLabel = this.labelRepository.create({
       name,

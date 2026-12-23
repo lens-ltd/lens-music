@@ -1,7 +1,7 @@
 import { envValidationOptions, envValidationSchema } from './env.validation';
 import { corsOrigins } from './http.config';
 
-const base = { DB_HOST: 'localhost', DB_USER: 'u', DB_NAME: 'n', JWT_SECRET: 'a-secret-that-is-long-enough-for-this' };
+const base = { NODE_ENV: 'development', DB_HOST: 'localhost', DB_USER: 'u', DB_NAME: 'n', JWT_SECRET: 'a-secret-that-is-long-enough-for-this' };
 const problems = (env: object) =>
   envValidationSchema.validate({ ...base, ...env }, envValidationOptions).error?.message ?? '';
 
@@ -11,7 +11,7 @@ describe('HTTP settings', () => {
     expect(corsOrigins({ APP_URL: 'http://localhost:5173/' })).toEqual(['http://localhost:5173']);
   });
 
-  it('needs them all once the site is public, even when NODE_ENV was forgotten', () => {
+  it('needs them all once the site is public, even when NODE_ENV says otherwise', () => {
     const site = { APP_URL: 'https://site.example' };
     expect(problems(site)).toContain('CORS_ORIGINS');
     expect(problems({ ...site, CORS_ORIGINS: 'https://site.example' })).toContain('TRUST_PROXY_HOPS');

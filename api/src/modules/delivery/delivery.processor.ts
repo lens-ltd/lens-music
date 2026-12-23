@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, QueryFailedError } from 'typeorm';
+import { errorText } from '../../common/safe-log';
 import {
   DELIVERY_JOB,
   DeliveryEventSource,
@@ -178,12 +179,13 @@ export class DeliveryProcessor implements OnModuleInit {
     const blocked = error instanceof DeliveryBlockedError;
     const retry = !blocked && retryDelayAfter(jobAttempt) !== null;
     const failure: DeliveryError = {
-      message: describeError(error),
+      // Shown on the delivery and to the artist; a database error is for the log only.
+      message: error instanceof QueryFailedError ? 'Something went wrong while the delivery was prepared' : describeError(error),
       stage: blocked ? error.stage : 'sending',
       details: blocked ? error.details.slice(0, 50) : undefined,
     };
     this.logger.warn(
-      `Delivery ${delivery.id} attempt ${delivery.attempt} failed (${failure.stage}): ${failure.message}`,
+      `Delivery ${delivery.id} attempt ${delivery.attempt} failed (${failure.stage}): ${errorText(error)}`,
     );
 
     await this.dataSource.transaction(async (manager) => {

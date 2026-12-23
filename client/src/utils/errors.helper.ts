@@ -1,3 +1,5 @@
+import { unexpectedError } from './api-error';
+
 const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again.";
 const NETWORK_ERROR_MESSAGE =
   "We couldn't reach the server. Check your connection and try again.";
@@ -17,6 +19,9 @@ export const getApiErrorMessage = (
   if (status === "FETCH_ERROR" || status === "TIMEOUT_ERROR") {
     return NETWORK_ERROR_MESSAGE;
   }
+
+  const unexpected = unexpectedError(data, fallback);
+  if (unexpected) return unexpected;
 
   if (typeof data === "string" && data.trim()) return data;
   if (data && typeof data === "object") {

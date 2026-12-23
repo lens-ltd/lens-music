@@ -13,7 +13,8 @@ const requiredInProduction = Joi.string().when('NODE_ENV', {
  * that needs it.
  */
 export const envValidationSchema = Joi.object({
-  NODE_ENV: Joi.string().valid('development', 'test', 'staging', 'production').default('development'),
+  // Stated, never assumed: left out, a public site would run with local settings.
+  NODE_ENV: Joi.string().valid('development', 'test', 'staging', 'production').required(),
   PORT: Joi.number().port().default(8080),
   LOG_LEVEL: Joi.string().optional(),
 

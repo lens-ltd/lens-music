@@ -1,3 +1,4 @@
+import { withoutEmails } from "../common/safe-log";
 import logger from "../utils/logger";
 
 export interface CustomError extends Error {
@@ -22,7 +23,9 @@ export class AppError extends Error implements CustomError {
     this.errorCode = errorCode;
     this.data = data;
     this.appModule = appModule;
-    logger.child({ appModule }).error({ statusCode, errorCode, data }, message);
+    // A refusal is an answer, not a fault. `data` went to the caller; it can name
+    // people, so it stays out of the log.
+    logger[statusCode >= 500 ? 'error' : 'warn']({ appModule, statusCode, errorCode }, withoutEmails(message));
     Error.captureStackTrace(this, this.constructor);
   }
 }

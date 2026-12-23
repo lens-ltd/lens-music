@@ -65,6 +65,7 @@ import {
 import { ReleaseSaveService } from './release-save.service';
 import { CreateDraftReleaseDto, SaveReleaseDto } from './dto/save-release.dto';
 import { ARTIST_AGREEMENT_VERSION } from '../../constants/release.constants';
+import { errorText } from '../../common/safe-log';
 
 export interface ReleaseCheckResult {
   valid: boolean;
@@ -497,7 +498,7 @@ export class ReleaseService {
     } catch (error) {
       this.logger.error(
         `Release ${savedRelease.id} was approved but its delivery could not be queued: ${
-          error instanceof Error ? error.message : String(error)
+          errorText(error)
         }`,
       );
     }
@@ -559,7 +560,7 @@ export class ReleaseService {
     } catch (error) {
       this.logger.warn(
         `Failed to send release review email for release ${release.id}: ${
-          error instanceof Error ? error.message : String(error)
+          errorText(error)
         }`,
       );
     }

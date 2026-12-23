@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { RequestTimeoutInterceptor } from './common/interceptors/request-timeout.interceptor';
+import { REQUEST_ID_HEADER, requestId } from './common/request-id';
 import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 import { corsOrigins, trustedProxyHops } from './config/http.config';
 import { WORKSPACE_HEADER } from './constants/workspace.constants';
@@ -40,6 +41,8 @@ export const configureApp = (app: INestApplication): INestApplication => {
   const express = app as NestExpressApplication;
   // Before anything reads `request.ip`: the rate limits and the audit log do.
   express.set('trust proxy', trustedProxyHops());
+  // First, so that every answer has one, refusals included.
+  app.use(requestId);
   // Also turns `x-powered-by` off.
   app.use(
     helmet({
@@ -53,7 +56,7 @@ export const configureApp = (app: INestApplication): INestApplication => {
   app.enableCors({
     origin: corsOrigins(),
     allowedHeaders: ['authorization', 'content-type', WORKSPACE_HEADER],
-    exposedHeaders: ['Retry-After'],
+    exposedHeaders: ['Retry-After', REQUEST_ID_HEADER],
     // The refresh cookie, which only `/api/auth` is sent.
     credentials: true,
     maxAge: 600,

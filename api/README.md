@@ -28,6 +28,8 @@ Outgoing email is stubbed in e2e runs (`test/utils/create-test-app.ts`).
 - `JWT_SECRET` needs at least 32 characters. Changing it signs everyone out.
 - `MFA_ENCRYPTION_KEY` locks the keys of authenticator apps in the database. Keep a copy somewhere safe: if it is lost or changed, nobody who uses two-step sign-in can sign in with a code until an administrator resets them.
 - A request is answered with 503 after 30 seconds, and a JSON body may be at most 1 MB. Mark an endpoint that receives a file with `@LongRunning()`.
+- An error the API did not expect is answered with "Something went wrong" and a `requestId`, which is also the `X-Request-Id` header. Search the log for it to find the cause.
+- `NODE_ENV` must be set: `development`, `test`, `staging` or `production`. The API does not start without it.
 - A request field the API does not know is dropped, and its name is logged as "Unknown fields in a request". Once that stays quiet for a release, set `REFUSE_UNKNOWN_FIELDS=true` to answer 400 instead.
 
 ## Phone numbers
