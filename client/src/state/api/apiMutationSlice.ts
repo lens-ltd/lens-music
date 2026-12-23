@@ -120,6 +120,14 @@ export const apiMutationSlice = createApi({
         query: (body) => ({ url: "/auth/password", method: "POST", body }),
       }),
 
+      endSession: builder.mutation<{ message: string }, { id: string }>({
+        query: ({ id }) => ({ url: `/auth/sessions/${id}`, method: "DELETE" }),
+      }),
+
+      endOtherSessions: builder.mutation<{ message: string }, void>({
+        query: () => ({ url: "/auth/sessions", method: "DELETE" }),
+      }),
+
       updateProfile: builder.mutation({
         query: (body: {
           name: string;
@@ -1063,6 +1071,8 @@ export const {
   useCompleteInvitationMutation,
   useUpdateProfileMutation,
   useChangePasswordMutation,
+  useEndSessionMutation,
+  useEndOtherSessionsMutation,
   useRequestContributorVerificationMutation,
   useClaimVerificationRequestMutation,
   useReleaseVerificationRequestMutation,

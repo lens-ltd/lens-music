@@ -3,6 +3,7 @@ import { renderEmailVerificationEmail } from './templates/email-verification-ema
 import { Injectable } from '@nestjs/common';
 import { renderAccountExistsEmail } from './templates/account-exists-email.template';
 import { renderInvitationEmail } from './templates/invitation-email.template';
+import { renderSecurityNoticeEmail, SecurityEvent, securityNoticeSubject } from './templates/security-notice-email.template';
 import { renderWelcomeEmail } from './templates/welcome-email.template';
 import { renderPasswordResetEmail } from './templates/password-reset-email.template';
 import {
@@ -116,6 +117,14 @@ export class EmailService {
         logoUrl: this.logoUrl,
         appUrl: this.appUrl,
       }),
+    });
+  }
+
+  async sendSecurityNoticeEmail({ to, ...notice }: { to: string; event: SecurityEvent; at: Date; device: string | null }) {
+    return this.sendEmail({
+      to,
+      subject: securityNoticeSubject(notice.event),
+      html: renderSecurityNoticeEmail({ ...notice, logoUrl: this.logoUrl, appUrl: this.appUrl }),
     });
   }
 

@@ -26,6 +26,7 @@ import { EmailVerificationToken } from '../../entities/email-verification-token.
 import { PasswordResetToken } from '../../entities/password-reset-token.entity';
 import { UserService } from '../users/users.service';
 import { EmailService } from '../email/email.service';
+import { SecurityNoticesService } from '../email/security-notices.service';
 import { getPagination, getPagingData, Pagination } from '../../helpers/pagination.helper';
 import { Role } from '../../entities/role.entity';
 import { UserRole } from '../../entities/user-role.entity';
@@ -80,6 +81,7 @@ export class AuthService implements OnModuleInit {
     private readonly emailVerificationRepository: Repository<EmailVerificationToken>,
     private readonly userService: UserService,
     private readonly emailService: EmailService,
+    private readonly notices: SecurityNoticesService,
     private readonly jwtService: JwtService,
     private readonly dataSource: DataSource,
     private readonly resolver: PermissionResolver,
@@ -740,12 +742,14 @@ export class AuthService implements OnModuleInit {
       await manager.getRepository(User).update(user.id, { password, mustChangePassword: false });
       await this.sessions.endAll(user.id, SessionEndReason.PASSWORD_CHANGED, { manager });
     });
+    await this.notices.send(user.email, 'PASSWORD_CHANGED', client.userAgent);
     return this.openSession(user, client);
   }
 
   async updateProfile(
     { id: userId, sessionId }: Pick<AuthUser, 'id' | 'sessionId'>,
     dto: UpdateProfileDto,
+    { userAgent }: SessionClient,
   ): Promise<{ user: AuthResponseUser }> {
     const user = await this.loadUserForAuthById(userId);
     if (!user || !user.password) {
@@ -759,6 +763,7 @@ export class AuthService implements OnModuleInit {
       normalizedEmail && normalizedEmail !== user.email,
     );
 
+    let previousEmail: string | null | undefined;
     if (emailChanged) {
       if (!dto.currentPassword) {
         throw new ValidationError(
@@ -784,6 +789,8 @@ export class AuthService implements OnModuleInit {
           'AUTH SERVICE',
         );
       }
+      // An address nobody confirmed may belong to a stranger, who has nothing to be told.
+      if (user.emailVerifiedAt) previousEmail = user.email;
       user.email = normalizedEmail;
       // The new address is unproved, and a link sent to the old one must not prove it.
       user.emailVerifiedAt = null;
@@ -808,6 +815,7 @@ export class AuthService implements OnModuleInit {
     await this.userRepository.save(user);
     if (emailChanged) {
       await this.sessions.endAll(user.id, SessionEndReason.EMAIL_CHANGED, { except: sessionId });
+      await this.notices.send(previousEmail, 'EMAIL_CHANGED', userAgent);
       void this.sendEmailVerification(user).catch((error) => {
         this.logger.warn(
           `Failed to send the email confirmation link to user ${user.id}: ${this.getErrorMessage(error)}`,
@@ -949,12 +957,14 @@ export class AuthService implements OnModuleInit {
   async confirmPasswordReset({
     token,
     password,
+    userAgent,
   }: {
     token: string;
     password: string;
-  }): Promise<void> {
+  } & SessionClient): Promise<void> {
     const { userId: ownerId } = await this.getPasswordResetByToken(token);
-    this.assertGoodPassword(password, (await this.userRepository.findOne({ where: { id: ownerId } }))?.email);
+    const email = (await this.userRepository.findOne({ where: { id: ownerId } }))?.email;
+    this.assertGoodPassword(password, email);
     const hashedPassword = await hashPassword(password);
     const userId = await this.dataSource.transaction(async (manager) => {
       // Locked, so of two requests with one link the second finds it gone.
@@ -975,5 +985,6 @@ export class AuthService implements OnModuleInit {
       return reset.userId;
     });
     await this.afterAddressProved(userId);
+    await this.notices.send(email, 'PASSWORD_CHANGED', userAgent);
   }
 }

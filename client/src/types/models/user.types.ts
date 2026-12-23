@@ -27,3 +27,14 @@ export interface UserRoleSummary {
   description?: string | null;
   isSystem?: boolean;
 }
+
+/** One browser the account is signed in with. */
+export interface UserSession {
+  id: string;
+  createdAt: string;
+  lastUsedAt: string;
+  userAgent: string | null;
+  ip: string | null;
+  /** The browser that asked. */
+  isCurrent: boolean;
+}

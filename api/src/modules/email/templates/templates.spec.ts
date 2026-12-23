@@ -5,6 +5,7 @@ import { renderInvitationEmail } from './invitation-email.template';
 import { renderPasswordResetEmail } from './password-reset-email.template';
 import { renderReleaseReviewEmail } from './release-review-email.template';
 import { renderEmailLayout } from './shared';
+import { renderSecurityNoticeEmail } from './security-notice-email.template';
 import { renderWelcomeEmail } from './welcome-email.template';
 
 const TEXT = '<a href="https://other.test">x</a>';
@@ -28,6 +29,13 @@ describe('email templates', () => {
   ])('shows text as text in the %s email', (_name, html) => {
     expect(html).not.toContain('<a href="https://other.test"');
     expect(html).toContain('href="https://music.lens.rw/a?b=1&amp;c=2"');
+  });
+
+  it.each(['PASSWORD_CHANGED', 'EMAIL_CHANGED', 'SESSION_REUSED'] as const)('says when and with what in the %s notice', (event) => {
+    const html = renderSecurityNoticeEmail({ event, at: new Date('2026-12-23T22:30:00Z'), device: TEXT, appUrl: 'https://music.lens.rw' });
+    expect(html).toContain('24 December 2026 at 00:30, Kigali time');
+    expect(html).not.toContain('<a href="https://other.test"');
+    expect(html.includes('/auth/forgot-password')).toBe(event !== 'EMAIL_CHANGED');
   });
 
   it('escapes every text field of the layout', () => {

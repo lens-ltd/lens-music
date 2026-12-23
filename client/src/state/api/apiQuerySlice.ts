@@ -11,7 +11,7 @@ import { authorizedFetch } from "./authorizedFetch";
 import { API_URL } from "@/constants/environments.constants";
 import { UUID } from "@/types/common.types";
 import { DashboardSummaryResponse } from "@/types/models/dashboard.types";
-import type { User, UserRoleSummary } from "@/types/models/user.types";
+import type { User, UserRoleSummary, UserSession } from "@/types/models/user.types";
 import type {
   RosterArtist,
   WorkspaceDetail,
@@ -40,6 +40,10 @@ export const apiQuerySlice = createApi({
   endpoints: (builder) => {
     return {
       /** Who is signed in, their roles and what those allow right now. */
+      fetchSessions: builder.query<{ data: UserSession[] }, void>({
+        query: () => "/auth/sessions",
+      }),
+
       getMe: builder.query<
         {
           data: {
@@ -580,6 +584,7 @@ export const apiQuerySlice = createApi({
 
 export const {
   useGetMeQuery,
+  useFetchSessionsQuery,
   useGetReleaseReviewQuery,
   useGetReleaseHistoryQuery,
   useGetReleaseReadinessQuery,
