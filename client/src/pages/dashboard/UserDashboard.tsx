@@ -372,7 +372,7 @@ const RecentReleases = ({ releases }: { releases: DashboardRelease[] }) => {
                       className="flex min-w-40 items-center gap-3 text-(--ink) underline-offset-4 hover:underline"
                     >
                       <CoverThumb url={release.coverArtUrl} />
-                      <span className="truncate">{release.title}</span>
+                      <span className="truncate">{release.title || t('wizard.untitled')}</span>
                     </Link>
                   </TableCell>
                   <TableCell>

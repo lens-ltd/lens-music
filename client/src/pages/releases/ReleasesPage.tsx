@@ -91,12 +91,14 @@ const ReleasesPage = () => {
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-[220px]" role="group" aria-label={t('table.status')}>
             <Select
-              placeholder={t('pages.releases.allStatuses')}
-              value={filters.status}
-              options={Object.values(ReleaseStatus).map((status) => ({
-                value: status,
-                label: t(`status.${status.toLowerCase()}`),
-              }))}
+              value={filters.status ?? ''}
+              options={[
+                { value: '', label: t('pages.releases.allStatuses') },
+                ...Object.values(ReleaseStatus).map((status) => ({
+                  value: status,
+                  label: t(`status.${status.toLowerCase()}`),
+                })),
+              ]}
               onChange={(value) => {
                 const next = new URLSearchParams(searchParams);
                 if (value) next.set('status', String(value));
