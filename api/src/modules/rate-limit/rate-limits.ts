@@ -12,6 +12,8 @@ export const RATE_LIMITS = {
   /** Every request counts here, whatever else limits it. */
   all: { limit: 300, windowMs: MINUTE, by: 'user' },
   signIn: { limit: 10, windowMs: MINUTE, by: 'ip' },
+  /** A password or code asked of someone already signed in. */
+  ownCredentials: { limit: 10, windowMs: MINUTE, by: 'user' },
   signUp: { limit: 5, windowMs: HOUR, by: 'ip' },
   emailLink: { limit: 5, windowMs: HOUR, by: 'ip' },
   emailLinkPerAddress: { limit: 3, windowMs: HOUR, by: 'email' },

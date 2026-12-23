@@ -1,9 +1,10 @@
 import { Controller, FieldValues, useForm } from 'react-hook-form';
+import SignInCode from '@/components/auth/SignInCode';
 import AuthLayout from '@/components/layout/AuthLayout';
 import { validateInputs } from '../../utils/validations.helper';
 import Input from '../../components/inputs/Input';
 import Button from '../../components/inputs/Button';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLoginMutation } from '../../state/api/apiMutationSlice';
 import { toast } from 'sonner';
 import { AppDispatch } from '../../state/store';
@@ -38,12 +39,21 @@ const Login = () => {
     }
   };
 
-  const [login, { data, error, isLoading, isError, isSuccess }] = useLoginMutation();
+  const [login, { data, error, isLoading, isError, isSuccess, reset }] = useLoginMutation();
   const isRefused =
     isError && (error as { data?: { errorCode?: string } })?.data?.errorCode === 'auth.signInFailed';
   const dispatch: AppDispatch = useDispatch();
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+
+  const openSession = useCallback(
+    (session: unknown) => {
+      toast.success(t('auth.login.success'));
+      dispatch(setSession(session));
+      navigate('/dashboard', { replace: true });
+    },
+    [dispatch, navigate, t],
+  );
 
   const onSubmit = (formData: FieldValues) => {
     login({ email: formData.email, password: formData.password });
@@ -55,15 +65,27 @@ const Login = () => {
       toast.error((error as ErrorResponse)?.data?.message || t('auth.login.failure'));
     }
 
-    if (isSuccess) {
-      toast.success(t('auth.login.success'));
-      dispatch(setSession(data?.data));
-      navigate('/dashboard', { replace: true });
-    }
-  }, [data, dispatch, error, isError, isRefused, isSuccess, navigate, t]);
+    if (isSuccess && !data?.data?.mfaRequired) openSession(data?.data);
+  }, [data, error, isError, isRefused, isSuccess, openSession, t]);
 
   if (token && user?.id) {
     return <Navigate to="/dashboard" replace />;
+  }
+
+  if (isSuccess && data?.data?.mfaRequired) {
+    return (
+      <AuthLayout>
+        <SignInCode
+          challenge={data.data.challenge}
+          onSignedIn={openSession}
+          onRestart={(reason) => {
+            if (reason) toast.error(reason);
+            setValue('password', '');
+            reset();
+          }}
+        />
+      </AuthLayout>
+    );
   }
 
   return (

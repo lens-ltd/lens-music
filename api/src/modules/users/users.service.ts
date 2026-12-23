@@ -1,6 +1,6 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import { Label } from '../../entities/label.entity';
 import { Release } from '../../entities/release.entity';
@@ -10,6 +10,9 @@ import { UserStatus } from '../../constants/user.constants';
 import { UUID } from '../../types/common.types';
 import { getPagingData, getPagination, Pagination } from '../../helpers/pagination.helper';
 import { SessionEndReason } from '../../entities/session.entity';
+import { MfaRecoveryCode } from '../../entities/mfa-recovery-code.entity';
+import { UserMfa } from '../../entities/user-mfa.entity';
+import { SecurityNoticesService } from '../email/security-notices.service';
 import { SessionsService } from '../access/sessions.service';
 import { PermissionResolver } from '../access/permission-resolver.service';
 import { RoleGrantService } from '../access/role-grant.service';
@@ -28,6 +31,7 @@ export type UserDetailsResponse = Omit<User, 'password' | 'userRoles'> & {
   permissions: string[];
   /** For each permission, the names of the roles that grant it. */
   permissionSources: Record<string, string[]>;
+  usesTwoSteps: boolean;
   labels: Label[];
   releases: Release[];
 };
@@ -45,6 +49,7 @@ export class UserService {
     private readonly dataSource: DataSource,
     private readonly resolver: PermissionResolver,
     private readonly sessions: SessionsService,
+    private readonly notices: SecurityNoticesService,
     private readonly roleGrants: RoleGrantService,
   ) {}
 
@@ -90,7 +95,7 @@ export class UserService {
       return null;
     }
 
-    const [labels, releases, roles, grants] = await Promise.all([
+    const [labels, releases, roles, grants, usesTwoSteps] = await Promise.all([
       this.labelRepository.find({
         where: { createdById: id },
         select: ['id', 'name', 'email', 'description', 'country', 'createdAt', 'updatedAt'],
@@ -120,6 +125,7 @@ export class UserService {
          WHERE ur."user_id" = $1 ORDER BY p."name", r."name"`,
         [id],
       ) as Promise<Array<{ permission: string; role: string }>>,
+      this.dataSource.getRepository(UserMfa).exist({ where: { userId: id, confirmedAt: Not(IsNull()) } }),
     ]);
 
     const permissionSources: Record<string, string[]> = {};
@@ -133,6 +139,7 @@ export class UserService {
       roles: roles.get(id) ?? [],
       permissions: Object.keys(permissionSources),
       permissionSources,
+      usesTwoSteps,
       labels,
       releases,
     };
@@ -188,7 +195,6 @@ export class UserService {
     return this.userRepository.save(user);
   }
 
-  /** Stores a password the user chose, which also ends a required change. */
   /**
    * Sets the roles a user holds to exactly this list (RBAC-1). Returns null
    * when the user does not exist.
@@ -290,6 +296,36 @@ export class UserService {
     if (!changed) return null;
 
     this.resolver.invalidateUser(id);
+    return this.getUserDetails(id);
+  }
+
+  /**
+   * Removes someone's authenticator app, for one who lost their phone and
+   * their recovery codes (SEC-12). The rules are those of `setUserStatus`.
+   * Whoever holds the phone may be signed in, so every session ends.
+   */
+  async resetMfa(id: UUID, actorId: UUID): Promise<UserDetailsResponse | null> {
+    const email = await this.dataSource.transaction(async (manager) => {
+      const target = await manager.getRepository(User).findOne({ where: { id } });
+      if (!target) return null;
+      if (actorId === id) {
+        throw new ForbiddenException('You cannot reset your own two-step sign-in');
+      }
+      this.roleGrants.assertCovers(
+        await this.roleGrants.actorPermissions(actorId, manager),
+        (await this.resolver.read(id, manager))?.permissions ?? [],
+        'You cannot reset the two-step sign-in of a user who holds permissions you do not hold',
+      );
+      const { affected } = await manager.getRepository(UserMfa).delete({ userId: id });
+      if (!affected) throw new ConflictException('This user does not use two-step sign-in');
+      await manager.getRepository(MfaRecoveryCode).delete({ userId: id });
+      await this.sessions.endAll(id, SessionEndReason.MFA_RESET, { manager });
+      return target.email;
+    });
+    if (email === null) return null;
+
+    this.resolver.invalidateUser(id);
+    await this.notices.send(email, 'MFA_RESET');
     return this.getUserDetails(id);
   }
 }

@@ -31,7 +31,7 @@ describe('email templates', () => {
     expect(html).toContain('href="https://music.lens.rw/a?b=1&amp;c=2"');
   });
 
-  it.each(['PASSWORD_CHANGED', 'EMAIL_CHANGED', 'SESSION_REUSED'] as const)('says when and with what in the %s notice', (event) => {
+  it.each(['PASSWORD_CHANGED', 'EMAIL_CHANGED', 'SESSION_REUSED', 'MFA_ON', 'MFA_OFF', 'MFA_RESET'] as const)('says when and with what in the %s notice', (event) => {
     const html = renderSecurityNoticeEmail({ event, at: new Date('2026-12-23T22:30:00Z'), device: TEXT, appUrl: 'https://music.lens.rw' });
     expect(html).toContain('24 December 2026 at 00:30, Kigali time');
     expect(html).not.toContain('<a href="https://other.test"');

@@ -28,6 +28,9 @@ export const envValidationSchema = Joi.object({
   APP_URL: Joi.string().uri().required(),
   // The addresses the site is served from, comma-separated.
   CORS_ORIGINS: corsOriginsSchema.optional(),
+  // Locks the keys of authenticator apps in the database (SEC-12). Losing it
+  // means everyone sets up two-step sign-in again.
+  MFA_ENCRYPTION_KEY: Joi.string().optional().allow(''),
   // How many proxies are in front of the API (SEC-1).
   TRUST_PROXY_HOPS: Joi.number().integer().min(0).max(10).optional(),
   LOGO_URL: Joi.string().uri().optional().allow(''),

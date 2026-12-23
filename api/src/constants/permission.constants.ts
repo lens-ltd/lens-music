@@ -144,6 +144,15 @@ export const PERMISSION_AREAS: ReadonlyArray<{ area: string; permissions: readon
   { area: 'ROLES', permissions: [P.READ_ROLE, P.MANAGE_ROLE, P.ASSIGN_ROLE, P.READ_AUDIT_LOG] },
 ];
 
+/**
+ * What nobody should reach with a password alone (SEC-12): anyone holding one
+ * of these has to use two-step sign-in.
+ */
+export const PRIVILEGED_PERMISSIONS: ReadonlySet<string> = new Set([
+  P.ASSIGN_ROLE, P.MANAGE_ROLE, P.UPDATE_USER, P.APPROVE_RELEASE, P.VERIFY_CONTRIBUTOR,
+  P.MANAGE_DELIVERY, P.MANAGE_PARTNERS, P.APPROVE_TAKEDOWN, P.MANAGE_PAYOUTS, P.READ_AUDIT_LOG,
+]);
+
 /** Permissions that existed once and were folded into another. */
 export const RETIRED_PERMISSIONS: Readonly<Record<string, PERMISSIONS>> = {
   CREATE_ROLE: PERMISSIONS.MANAGE_ROLE,

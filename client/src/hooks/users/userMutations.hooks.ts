@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import {
+  useResetUserMfaMutation,
   useSetUserRolesMutation,
   useSetUserStatusMutation,
 } from "@/state/api/apiMutationSlice";
@@ -44,4 +45,23 @@ export const useSetUserStatus = () => {
   };
 
   return { setUserStatus: save, isLoading };
+};
+
+/** Removes the authenticator app of someone who cannot use it any more. */
+export const useResetUserMfa = () => {
+  const { t } = useI18n();
+  const [resetUserMfa, { isLoading }] = useResetUserMfaMutation();
+
+  const reset = async (id: string) => {
+    try {
+      await resetUserMfa({ id }).unwrap();
+      toast.success(t("pages.users.twoStep.done"));
+      return true;
+    } catch (error) {
+      toast.error(apiErrorMessage(error, t("pages.users.twoStep.error")));
+      return false;
+    }
+  };
+
+  return { resetUserMfa: reset, isLoading };
 };

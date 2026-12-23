@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
+import { PRIVILEGED_PERMISSIONS } from '../../constants/permission.constants';
 import { UserStatus } from '../../constants/user.constants';
 import { WorkspaceRole, WorkspaceType } from '../../constants/workspace.constants';
 import { UUID } from '../../types/common.types';
@@ -20,6 +21,9 @@ export interface ResolvedAccess {
   status: UserStatus;
   /** Only the password change is open to them until they make one. */
   mustChangePassword: boolean;
+  /** The time to set up two-step sign-in is over: nothing else is open to them (SEC-12). */
+  mustSetUpMfa: boolean;
+  mfa: { isOn: boolean; isRequired: boolean; dueAt: Date | null };
   roles: Array<{ id: UUID; name: string }>;
   /** The distinct permissions of every role the user holds. */
   permissions: string[];
@@ -31,6 +35,9 @@ export interface ResolvedAccess {
 
 /** How long a user's resolved access is reused before it is read again. */
 export const ACCESS_CACHE_MS = 60_000;
+
+/** How long someone has to set up two-step sign-in once their permissions need it. */
+export const MFA_GRACE_DAYS = 14;
 
 /**
  * What a user may do, read from the database (RBAC-2): the union of the
@@ -53,8 +60,20 @@ export class PermissionResolver {
       await this.createPersonalWorkspace(userId);
       access = await this.read(userId, this.dataSource.manager);
     }
+    if (access?.mfa.isRequired && !access.mfa.isOn && !access.mfa.dueAt) {
+      await this.startMfaGrace(userId);
+      access = await this.read(userId, this.dataSource.manager);
+    }
     this.cache.set(userId, { at: Date.now(), access });
     return access;
+  }
+
+  /** The days to set up two-step sign-in start when someone first holds a permission that needs it. */
+  private async startMfaGrace(userId: UUID): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE "user" SET "mfa_due_at" = now() + make_interval(days => $2) WHERE "id" = $1 AND "mfa_due_at" IS NULL`,
+      [userId, MFA_GRACE_DAYS],
+    );
   }
 
   /**
@@ -98,11 +117,16 @@ export class PermissionResolver {
 
   /** Reads past the cache, inside the caller's transaction when one is given. */
   async read(userId: UUID, manager: EntityManager = this.dataSource.manager): Promise<ResolvedAccess | null> {
-    const [user]: Array<{ id: UUID; email: string; status: UserStatus; mustChangePassword: boolean }> = await manager.query(
-      `SELECT "id", "email", "status", "must_change_password" AS "mustChangePassword" FROM "user" WHERE "id" = $1`,
+    const [row]: Array<
+      Pick<ResolvedAccess, 'id' | 'email' | 'status' | 'mustChangePassword'> & { isOn: boolean; dueAt: Date | null }
+    > = await manager.query(
+      `SELECT u."id", u."email", u."status", u."must_change_password" AS "mustChangePassword",
+         u."mfa_due_at" AS "dueAt", m."confirmed_at" IS NOT NULL AS "isOn"
+       FROM "user" u LEFT JOIN "user_mfa" m ON m."user_id" = u."id" WHERE u."id" = $1`,
       [userId],
     );
-    if (!user) return null;
+    if (!row) return null;
+    const { isOn, dueAt, ...user } = row;
     const [roles, permissions, workspaces, sessions]: [
       Array<{ id: UUID; name: string }>,
       Array<{ name: string }>,
@@ -134,12 +158,15 @@ export class PermissionResolver {
         [userId],
       ),
     ]);
+    const isRequired = permissions.some(({ name }) => PRIVILEGED_PERMISSIONS.has(name));
     return {
       ...user,
+      mfa: { isOn, isRequired, dueAt: isRequired && !isOn ? dueAt : null },
+      mustSetUpMfa: isRequired && !isOn && dueAt !== null && dueAt.getTime() <= Date.now(),
       roles,
-      permissions: permissions.map((row) => row.name),
+      permissions: permissions.map(({ name }) => name),
       workspaces,
-      sessionIds: sessions.map((row) => row.id),
+      sessionIds: sessions.map(({ id }) => id),
     };
   }
 

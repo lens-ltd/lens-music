@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   NotFoundException,
   Param,
@@ -90,5 +91,15 @@ export class UsersController {
       message: dto.status === UserStatus.ACTIVE ? 'User reactivated.' : 'User deactivated.',
       data: user,
     };
+  }
+
+  /** Removes the authenticator app of someone who cannot use it any more. */
+  @Delete(':id/mfa')
+  @Permissions(PERMISSIONS.UPDATE_USER)
+  @Audited('user')
+  async resetMfa(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() actor: AuthUser) {
+    const user = await this.userService.resetMfa(id, actor.id);
+    if (!user) throw new NotFoundException('User not found');
+    return { message: 'Two-step sign-in reset.', data: user };
   }
 }

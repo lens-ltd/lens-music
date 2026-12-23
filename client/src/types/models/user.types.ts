@@ -19,6 +19,20 @@ export interface User extends Person {
   emailVerified?: boolean;
   /** True until someone given a password chooses their own. */
   mustChangePassword?: boolean;
+  /** True once the time to set up two-step sign-in is over. */
+  mustSetUpMfa?: boolean;
+  /** Their own two-step sign-in (signed-in user only). */
+  mfa?: TwoStepStatus;
+  /** Whether they sign in with a code (user details only). */
+  usesTwoSteps?: boolean;
+}
+
+export interface TwoStepStatus {
+  isOn: boolean;
+  /** Something they may do needs it. */
+  isRequired: boolean;
+  /** Until when they can put it off. */
+  dueAt: string | null;
 }
 
 export interface UserRoleSummary {

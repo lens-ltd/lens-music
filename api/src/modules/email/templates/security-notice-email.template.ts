@@ -1,7 +1,13 @@
 import { CONTACT_EMAIL } from '../../../constants/contact.constants';
 import { renderEmailLayout } from './shared';
 
-export type SecurityEvent = 'PASSWORD_CHANGED' | 'EMAIL_CHANGED' | 'SESSION_REUSED';
+export type SecurityEvent = 
+  | 'PASSWORD_CHANGED'
+  | 'EMAIL_CHANGED'
+  | 'SESSION_REUSED'
+  | 'MFA_ON'
+  | 'MFA_OFF'
+  | 'MFA_RESET';
 
 const RESET = `If it was not you, reset your password now, then write to ${CONTACT_EMAIL}.`;
 
@@ -19,6 +25,24 @@ const WORDS: Record<SecurityEvent, { subject: string; body: string[]; canReset: 
       `If it was you, there is nothing to do. If it was not you, write to ${CONTACT_EMAIL} from this address.`,
     ],
     canReset: false,
+  },
+  MFA_ON: {
+    subject: 'Two-step sign-in is on for your Lens Music account',
+    body: ['Signing in now needs your password and a code from your authenticator app.', `If it was you, there is nothing to do. ${RESET}`],
+    canReset: true,
+  },
+  MFA_OFF: {
+    subject: 'Two-step sign-in is off for your Lens Music account',
+    body: ['Signing in now needs your password only.', `If it was you, there is nothing to do. ${RESET}`],
+    canReset: true,
+  },
+  MFA_RESET: {
+    subject: 'Lens Music removed two-step sign-in from your account',
+    body: [
+      'Someone on our team did this, usually because the owner lost their phone. Every device has been signed out, and your old codes no longer work.',
+      `If you did not ask for it, reset your password now, then write to ${CONTACT_EMAIL}.`,
+    ],
+    canReset: true,
   },
   SESSION_REUSED: {
     subject: 'We signed you out of Lens Music on one device',

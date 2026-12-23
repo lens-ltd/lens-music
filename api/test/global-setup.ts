@@ -65,6 +65,7 @@ export default async function globalSetup(): Promise<void> {
     DB_NAME: db.database,
     DB_SSL: 'false',
     JWT_SECRET: 'e2e-test-secret-that-is-long-enough-000',
+    MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     APP_URL: 'http://localhost:5173',
     CLOUDINARY_CLOUD_NAME: 'test',
     CLOUDINARY_API_KEY: 'test',

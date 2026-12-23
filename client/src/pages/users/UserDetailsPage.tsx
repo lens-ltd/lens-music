@@ -13,7 +13,7 @@ import PermissionGroups from "@/pages/roles/PermissionGroups";
 import UserRolesModal from "@/pages/users/UserRolesModal";
 import Modal from "@/components/modals/Modal";
 import { useCan } from "@/hooks/auth/useCan";
-import { useSetUserStatus } from "@/hooks/users/userMutations.hooks";
+import { useResetUserMfa, useSetUserStatus } from "@/hooks/users/userMutations.hooks";
 import { useFetchPermissionAreasQuery } from "@/state/api/apiQuerySlice";
 import {
   setAssignUserRoleModal,
@@ -55,6 +55,8 @@ const UserDetailsPage = () => {
   const canSeeRoles = can(PERMISSIONS.READ_ROLE);
   const { data: areas } = useFetchPermissionAreasQuery();
   const { setUserStatus, isLoading: isSavingStatus } = useSetUserStatus();
+  const { resetUserMfa, isLoading: isResettingMfa } = useResetUserMfa();
+  const [confirmMfaReset, setConfirmMfaReset] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   useEffect(() => {
@@ -192,6 +194,21 @@ const UserDetailsPage = () => {
 
         <SectionCard
           variant="open"
+          title={t("twoStep.title")}
+          description={t(user.usesTwoSteps ? "pages.users.twoStep.on" : "pages.users.twoStep.off")}
+          bodyClassName="hidden"
+          action={
+            canSetStatus &&
+            user.usesTwoSteps && (
+              <Button onClick={() => setConfirmMfaReset(true)}>{t("pages.users.twoStep.reset")}</Button>
+            )
+          }
+        >
+          {null}
+        </SectionCard>
+
+        <SectionCard
+          variant="open"
           title={t("pages.users.section.access")}
           description={t("pages.users.section.accessDescription")}
         >
@@ -280,6 +297,30 @@ const UserDetailsPage = () => {
         </SectionCard>
       </div>
       <UserRolesModal onSaved={reload} />
+      <Modal
+        isOpen={confirmMfaReset}
+        onClose={() => setConfirmMfaReset(false)}
+        heading={t("pages.users.twoStep.reset")}
+      >
+        <article className="flex w-full flex-col gap-4">
+          <p className="type-body leading-6 text-(--muted)">
+            {t("pages.users.twoStep.confirmBody", { name: displayName })}
+          </p>
+          <ActionRow>
+            <Button onClick={() => setConfirmMfaReset(false)}>{t("pages.users.cancel")}</Button>
+            <Button
+              danger
+              isLoading={isResettingMfa}
+              onClick={async () => {
+                if (await resetUserMfa(user.id)) reload();
+                setConfirmMfaReset(false);
+              }}
+            >
+              {t("pages.users.twoStep.reset")}
+            </Button>
+          </ActionRow>
+        </article>
+      </Modal>
       <Modal
         isOpen={confirmDeactivate}
         onClose={() => setConfirmDeactivate(false)}
