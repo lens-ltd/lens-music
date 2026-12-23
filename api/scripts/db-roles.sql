@@ -57,6 +57,16 @@ BEGIN
     EXECUTE format('ALTER TYPE %s OWNER TO lens_migrator', item.name);
   END LOOP;
 
+  FOR item IN
+    SELECT p.oid::regprocedure AS name
+      FROM pg_proc p
+     WHERE p.pronamespace = 'public'::regnamespace
+       AND p.proowner <> 'lens_migrator'::regrole
+       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.classid = 'pg_proc'::regclass AND d.deptype = 'e')
+  LOOP
+    EXECUTE format('ALTER ROUTINE %s OWNER TO lens_migrator', item.name);
+  END LOOP;
+
   -- Rows only, in every table there is and every one a migration adds.
   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO lens_app;
   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lens_app;
@@ -70,6 +80,17 @@ BEGIN
   -- Security events are added and, after 12 months, deleted. Never changed.
   IF to_regclass('public.security_events') IS NOT NULL THEN
     REVOKE UPDATE ON public.security_events FROM lens_app;
+  END IF;
+  -- The ledger only grows (MONEY-1). Lens's share changes with a migration.
+  FOR item IN
+    SELECT to_regclass('public.' || t.name) AS name
+      FROM unnest(ARRAY['ledger_accounts', 'ledger_transactions', 'ledger_entries', 'commission_rates']) AS t(name)
+     WHERE to_regclass('public.' || t.name) IS NOT NULL
+  LOOP
+    EXECUTE format('REVOKE UPDATE, DELETE ON %s FROM lens_app', item.name);
+  END LOOP;
+  IF to_regclass('public.commission_rates') IS NOT NULL THEN
+    REVOKE INSERT ON public.commission_rates FROM lens_app;
   END IF;
   -- Which migrations ran is for the migrator to write.
   IF to_regclass('public.migrations') IS NOT NULL THEN

@@ -55,14 +55,28 @@ export class ReportQueryService {
   async detail(id: UUID) {
     const report = await this.base().where('report.id = :id', { id }).getOne();
     if (!report) throw new NotFoundException('Report not found');
-    const totals: Array<{ currency: string; units: string; netMinor: string; matchedNetMinor: string }> =
+    const totals: Array<{ currency: string; units: string; netMinor: string; matchedNetMinor: string; postedNetMinor: string }> =
       await this.dataSource.query(
         `SELECT currency, ${UNITS} AS units, ${NET} AS "netMinor",
-                round(coalesce(sum(net_minor) FILTER (WHERE release_id IS NOT NULL), 0))::text AS "matchedNetMinor"
+                round(coalesce(sum(net_minor) FILTER (WHERE release_id IS NOT NULL), 0))::text AS "matchedNetMinor",
+                round(coalesce(sum(net_minor) FILTER (WHERE ledger_transaction_id IS NOT NULL), 0))::text AS "postedNetMinor"
            FROM sales_lines WHERE report_file_id = $1 GROUP BY currency ORDER BY currency`,
         [id],
       );
-    return { ...this.view(report), totals };
+    const postings: Array<{ id: UUID; createdAt: Date; undoneAt: Date | null; lineCount: number }> =
+      await this.dataSource.query(
+        `SELECT posting.id, posting.created_at AS "createdAt", undo.created_at AS "undoneAt",
+                (SELECT count(*)::int FROM sales_lines WHERE ledger_transaction_id = posting.id) AS "lineCount"
+           FROM ledger_transactions posting LEFT JOIN ledger_transactions undo ON undo.reverses_id = posting.id
+          WHERE posting.report_file_id = $1 AND posting.reverses_id IS NULL ORDER BY posting.created_at DESC`,
+        [id],
+      );
+    const [{ count: readyCount }] = await this.dataSource.query(
+      `SELECT count(*)::int AS count FROM sales_lines
+        WHERE report_file_id = $1 AND release_id IS NOT NULL AND ledger_transaction_id IS NULL`,
+      [id],
+    );
+    return { ...this.view(report), totals, postings, readyCount };
   }
 
   /** Lines without a release, one row per song, the most money first. */

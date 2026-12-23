@@ -58,7 +58,7 @@ type World = Record<
   | 'release' | 'otherRelease' | 'track' | 'audio' | 'lyrics' | 'contributor' | 'otherContributor' | 'membership'
   | 'manager' | 'managedContributor' | 'verification' | 'verificationFile' | 'label' | 'deal' | 'territoryDetail' | 'relatedRelease'
   | 'releaseContributor' | 'trackContributor' | 'rightsController' | 'releaseStore' | 'releaseLabel' | 'flow'
-  | 'delivery' | 'partner' | 'report' | 'store' | 'genre' | 'step',
+  | 'delivery' | 'partner' | 'report' | 'posting' | 'store' | 'genre' | 'step',
   string
 >;
 type Key = keyof World;
@@ -225,6 +225,8 @@ const ROWS: Row[] = [
   row('GET reports/:id/unmatched', ['report'], 'STAFF'),
   row('GET reports/:id/unmatched.csv', ['report'], 'STAFF'),
   row('POST reports/:id/run', ['report'], 'STAFF'),
+  row('POST reports/:id/post', ['report'], 'STAFF', { butAnswers: [409, 'the report has no lines', /already in the accounts/] }),
+  row('POST reports/:id/postings/:transactionId/undo', ['report', 'posting'], 'STAFF', { spends: true }),
   row('PUT stores/:storeId/route', ['store'], 'STAFF', { body: (w) => ({ partnerId: w.partner }) }),
   row('GET stores/:id', ['store'], 'SHARED'),
   row('PATCH stores/:id', ['store'], 'STAFF', { body: () => ({ isActive: true }) }),
@@ -409,16 +411,19 @@ describe('Access matrix (e2e)', () => {
     );
     await sql(`DELETE FROM "release_stores" WHERE "release_id" = $1`, [release.id]);
 
+    const report = await one(
+      `INSERT INTO "report_files" ("partner_id", "name", "sha256", "size_bytes", "storage_key", "status") VALUES ($1, 'r.tsv', $2, 1, 'none', 'IMPORTED') RETURNING "id"`,
+      [partner, String(n).padStart(64, '0')],
+    );
+
     return {
+      report,
+      posting: await one(`INSERT INTO "ledger_transactions" ("kind", "report_file_id") VALUES ('SALES', $1) RETURNING "id"`, [report]),
       workspace, member, user: who.id, store: spareStore.id, partner, step,
       release: release.id, otherRelease: otherRelease.id, track: track.id,
       contributor: contributor.id, otherContributor: otherContributor.id, managedContributor: managedContributor.id,
       label: secondLabel.id,
       genre: await one(`INSERT INTO "genres" ("name") VALUES ($1) RETURNING "id"`, [`Genre ${n}`]),
-      report: await one(
-        `INSERT INTO "report_files" ("partner_id", "name", "sha256", "size_bytes", "storage_key", "status") VALUES ($1, 'r.tsv', $2, 1, 'none', 'IMPORTED') RETURNING "id"`,
-        [partner, String(n).padStart(64, '0')],
-      ),
       workspaceInvitation: (
         await sql(
           `INSERT INTO "workspace_invitations" ("workspace_id", "email", "role") VALUES ($1, $2, 'VIEWER') RETURNING "id"`,

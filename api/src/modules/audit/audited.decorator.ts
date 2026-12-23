@@ -14,6 +14,7 @@ export type AuditEntity =
   | 'release'
   | 'delivery'
   | 'partner'
+  | 'report'
   | 'invitation'
   | 'contributor'
   | 'verification'

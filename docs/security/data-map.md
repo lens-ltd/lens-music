@@ -28,6 +28,7 @@ What Lens Music knows about people, where it is, who can read it and when it goe
 | Artwork and profile pictures | Cloudinary, public | Anyone with the address | While in use |
 | Files partners send back about deliveries | `partner_inbound_files` | Nobody in the interface; database access only | With the partner |
 | Sales reports from partners: titles, artist names, units and amounts | `report_files`, `sales_lines`; the file itself beside the delivery packages | Staff with `READ_REPORTS` | Not removed: they are accounting records |
+| What each workspace, partner and Lens is owed | `ledger_accounts`, `ledger_transactions`, `ledger_entries` | Staff with `READ_REPORTS`, as totals per report | Never: the database refuses to change or delete them. They name workspaces and releases, not people |
 | Delivery packages: audio, artwork, credits | The server's disk or private Cloudinary storage | Staff with `MANAGE_DELIVERY` | 90 days |
 | Email address, name and the text of each email | Resend | Whoever has the Resend account | As set at Resend |
 | Release data and credits | Stores and delivery partners | Them | Under their terms |

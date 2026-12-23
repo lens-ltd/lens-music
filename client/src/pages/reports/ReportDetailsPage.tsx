@@ -20,6 +20,7 @@ import { apiErrorMessage } from '@/utils/api-error';
 import { downloadFile } from '@/utils/download.helper';
 import { formatMinor } from '@/utils/money';
 import { formatDate, formatNumbers } from '@/utils/strings.helper';
+import ReportAccounts from './ReportAccounts';
 
 /** One sales report: what it adds up to, what is wrong with it, and what has no release. */
 const ReportDetailsPage = () => {
@@ -166,6 +167,8 @@ const ReportDetailsPage = () => {
             />
           </KeyValueList>
         </SectionCard>
+
+        {report.status === 'IMPORTED' && <ReportAccounts report={report} onChange={refetch} />}
 
         {report.status === 'IMPORTED' && (
           <SectionCard

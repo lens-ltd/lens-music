@@ -26,10 +26,21 @@ export interface ReportTotal {
   units: string;
   netMinor: string;
   matchedNetMinor: string;
+  postedNetMinor: string;
+}
+
+export interface ReportPosting {
+  id: string;
+  createdAt: string;
+  undoneAt: string | null;
+  lineCount: number;
 }
 
 export interface ReportDetail extends ReportListItem {
   totals: ReportTotal[];
+  /** Lines with a release that are not in the accounts yet. */
+  readyCount: number;
+  postings: ReportPosting[];
 }
 
 export interface UnmatchedLine {

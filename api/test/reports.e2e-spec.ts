@@ -10,6 +10,7 @@ import { seedStores } from '../src/seeds/store.seeds';
 import { seedUsers } from '../src/seeds/user.seeds';
 import { createTestApp } from './utils/create-test-app';
 import { dsrReport } from './utils/dsr-report';
+import { asMigrator } from './utils/migrator';
 import { registerUser } from './utils/users';
 
 /** Sales reports (RPT-1, RPT-2), with made-up files. Jobs run inline. */
@@ -142,6 +143,68 @@ describe('Sales reports (e2e)', () => {
     const { body } = await run(reportId).expect(200);
     expect(body.data).toMatchObject({ lineCount: 4, matchedCount: 3 });
     expect(body.data.totals[0]).toMatchObject({ netMinor: '313', matchedNetMinor: '312' });
+  });
+
+  describe('in the accounts', () => {
+    const post = (id: string, token = finance) => request(app.getHttpServer()).post(`/api/reports/${id}/post`).set(as(token));
+    const undo = (id: string, posting: string) =>
+      request(app.getHttpServer()).post(`/api/reports/${id}/postings/${posting}/undo`).set(as(finance));
+    /** Per account kind and currency, over the whole ledger. */
+    const balances = async () =>
+      Object.fromEntries(
+        (
+          await dataSource.query(
+            `SELECT a.kind || ' ' || e.currency AS key, sum(e.amount_minor)::text AS sum
+               FROM ledger_entries e JOIN ledger_accounts a ON a.id = e.account_id AND a.kind IN ('PARTNER', 'WORKSPACE', 'LENS_REVENUE') GROUP BY 1`,
+          )
+        ).map(({ key, sum }: { key: string; sum: string }) => [key, sum]),
+      );
+
+    it('gives 15% to Lens and the rest to the owner, once', async () => {
+      await post(reportId, artist).expect(403);
+      // Twice at the same moment.
+      const answers = await Promise.all([post(reportId), post(reportId)]);
+      expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+      // 312.1 cents in three songs: 312 in all, of which 46.8 for Lens.
+      expect(await balances()).toEqual({ 'PARTNER USD': '-312', 'LENS_REVENUE USD': '47', 'WORKSPACE USD': '265' });
+      const { body } = await get(`/${reportId}`).expect(200);
+      expect(body.data).toMatchObject({ readyCount: 0, postings: [{ lineCount: 3, undoneAt: null }] });
+      expect(body.data.totals[0].postedNetMinor).toBe('312');
+    });
+
+    it('leaves posted lines alone when releases are looked for again', async () => {
+      await dataSource.query(`UPDATE releases SET status = 'DRAFT' WHERE id = $1`, [live.release]);
+      expect((await run(reportId).expect(200)).body.data.matchedCount).toBe(3);
+      await dataSource.query(`UPDATE releases SET status = 'LIVE' WHERE id = $1`, [live.release]);
+    });
+
+    it('undoes a mistake with an opposite transaction, and can post again', async () => {
+      const [{ id: posting }] = (await get(`/${reportId}`)).body.data.postings;
+      const { body } = await undo(reportId, posting).expect(200);
+      expect(body.data).toMatchObject({ readyCount: 3, postings: [{ id: posting, lineCount: 0 }] });
+      expect(body.data.postings[0].undoneAt).toBeTruthy();
+      expect(Object.values(await balances())).toEqual(['0', '0', '0']);
+      await undo(reportId, posting).expect(409);
+      await post(reportId).expect(200);
+      expect((await balances())['WORKSPACE USD']).toBe('265');
+    });
+
+    it('uses the rate of the day of the sale', async () => {
+      await asMigrator(`INSERT INTO commission_rates VALUES ('2026-12-01', 1000)`);
+      const report = await upload(
+        dsrReport({
+          head: { MessageId: 'M-RATE', UsageEndDate: '2026-12-31' },
+          lines: [
+            line('RWRPT2600001', '100', { SalesTransactionDate: '2026-11-30' }),
+            line('RWRPT2600001', '100', { SalesTransactionDate: '2026-12-01' }),
+          ],
+        }),
+      ).expect(201);
+      const before = await balances();
+      await post(report.body.data.id).expect(200);
+      expect(Number((await balances())['LENS_REVENUE USD']) - Number(before['LENS_REVENUE USD'])).toBe(1500 + 1000);
+      await asMigrator(`DELETE FROM commission_rates WHERE effective_from = '2026-12-01'`);
+    });
   });
 
   it('refuses an empty file and one over the limit', async () => {

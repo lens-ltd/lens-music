@@ -28,6 +28,8 @@ import { UUID } from '../../types/common.types';
 import { RateLimit } from '../rate-limit/rate-limits';
 import { RemoveTemporaryFile, REPORT_UPLOAD } from '../uploads/upload-limits';
 import { ListReportsQueryDto, UploadReportDto } from './dto/reports.dto';
+import { Audited } from '../audit/audited.decorator';
+import { ReportPostingService } from './report-posting.service';
 import { ReportQueryService } from './report-query.service';
 import { ReportsService } from './reports.service';
 
@@ -38,6 +40,7 @@ export class ReportsController {
   constructor(
     private readonly reports: ReportsService,
     private readonly query: ReportQueryService,
+    private readonly posting: ReportPostingService,
   ) {}
 
   @Get()
@@ -111,5 +114,30 @@ export class ReportsController {
   async run(@Param('id', ParseUUIDPipe) id: string) {
     await this.reports.run(id as UUID);
     return { message: 'Report read again', data: await this.query.detail(id as UUID) };
+  }
+
+  /** Adds the lines that have a release to the accounts of their owners. */
+  @Post(':id/post')
+  @HttpCode(HttpStatus.OK)
+  @LongRunning()
+  @Permissions(PERMISSIONS.MANAGE_PAYOUTS)
+  @Audited('report')
+  async post(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    await this.posting.post(id as UUID, user.id as UUID);
+    return { message: 'Added to the accounts', data: await this.query.detail(id as UUID) };
+  }
+
+  @Post(':id/postings/:transactionId/undo')
+  @HttpCode(HttpStatus.OK)
+  @LongRunning()
+  @Permissions(PERMISSIONS.MANAGE_PAYOUTS)
+  @Audited('report')
+  async undo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.posting.undo(id as UUID, transactionId as UUID, user.id as UUID);
+    return { message: 'Taken out of the accounts', data: await this.query.detail(id as UUID) };
   }
 }

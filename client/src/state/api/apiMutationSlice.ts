@@ -1061,6 +1061,17 @@ export const apiMutationSlice = createApi({
         query: (id) => ({ url: `/reports/${id}/run`, method: 'POST' }),
       }),
 
+      postReport: builder.mutation<ReportResponse, string>({
+        query: (id) => ({ url: `/reports/${id}/post`, method: 'POST' }),
+      }),
+
+      undoReportPosting: builder.mutation<ReportResponse, { id: string; postingId: string }>({
+        query: ({ id, postingId }) => ({
+          url: `/reports/${id}/postings/${postingId}/undo`,
+          method: 'POST',
+        }),
+      }),
+
       setStoreRoute: builder.mutation({
         query: ({ storeId, partnerId }: { storeId: string; partnerId: string }) => ({
           url: `/stores/${storeId}/route`,
@@ -1214,6 +1225,8 @@ export const {
   useUpdateDeliveryPartnerMutation,
   useUploadReportMutation,
   useRunReportMutation,
+  usePostReportMutation,
+  useUndoReportPostingMutation,
   useSetStoreRouteMutation,
   useDeleteReleaseStoreMutation,
   useCreateLyricsMutation,
