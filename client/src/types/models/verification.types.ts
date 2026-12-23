@@ -1,7 +1,7 @@
 import { ContributorType, ContributorVerificationStatus } from './contributor.types';
 
-export type VerificationRequestStatus = 'PENDING' | 'NEEDS_INFO' | 'APPROVED' | 'REJECTED';
-export type VerificationDecision = Exclude<VerificationRequestStatus, 'PENDING'>;
+export type VerificationRequestStatus = 'PENDING' | 'NEEDS_INFO' | 'APPROVED' | 'REJECTED' | 'CLOSED';
+export type VerificationDecision = Exclude<VerificationRequestStatus, 'PENDING' | 'CLOSED'>;
 
 interface PersonRef {
   id: string;

@@ -6,11 +6,14 @@ import { useUpdateContributorMutation } from "@/state/api/apiMutationSlice";
 import { useAppSelector } from "@/state/hooks";
 import { UUID } from "@/types/common.types";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import { LuTriangleAlert } from "react-icons/lu";
+import { useCan } from "@/hooks/auth/useCan";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   buildContributorPayload,
+  endsVerification,
   ContributorFormValues,
   getContributorFormDefaults,
 } from "./contributorForm";
@@ -42,6 +45,14 @@ const UpdateContributorPage = () => {
   } = useForm<ContributorFormValues>({
     defaultValues: getContributorFormDefaults(),
   });
+
+  // WARN BEFORE A CHANGE THAT ENDS THE VERIFICATION
+  const can = useCan();
+  const values = useWatch({ control });
+  const willEndVerification =
+    contributor?.id === id &&
+    !can("VERIFY_CONTRIBUTOR") &&
+    endsVerification(contributor, values);
 
   // BELONGS TO GROUP CHECKBOX
   const [belongsToGroup, setBelongsToGroup] = useState(false);
@@ -170,6 +181,15 @@ const UpdateContributorPage = () => {
           onBelongsToGroupChange={setBelongsToGroup}
           parentContributorOptions={parentContributorOptions}
         />
+        {willEndVerification && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-md bg-(--warning-soft) px-4 py-3 type-body text-(--ink)"
+          >
+            <LuTriangleAlert className="mt-0.5 size-4 shrink-0 text-(--warning)" aria-hidden="true" />
+            <span>{t("pages.contributors.form.endsVerification")}</span>
+          </p>
+        )}
         <ActionRow>
           <Button
             size="lg"

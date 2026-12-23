@@ -3,6 +3,7 @@ import {
     Contributor,
     ContributorProfileLinkType,
     ContributorType,
+    ContributorVerificationStatus,
     CreateContributorPayload,
     UserStatus,
 } from "@/types/models/contributor.types";
@@ -149,6 +150,21 @@ export const getContributorFormDefaults = (
 
     return formDefaults;
 };
+
+/** What a verification is about; the API ends it when one of these changes. */
+export const verifiedIdentityFields = ["name", "displayName", "type", "isni", "ipi", "ipn"] as const;
+
+/** True when saving would end this contributor's verification. */
+export const endsVerification = (
+    contributor: Contributor | undefined,
+    values: Partial<ContributorFormValues>,
+): boolean =>
+    contributor?.verificationStatus === ContributorVerificationStatus.VERIFIED &&
+    verifiedIdentityFields.some((field) => {
+        const entered = values[field]?.replace(field === "isni" ? /[\s-]/g : /^\s+|\s+$/g, "");
+        // An emptied field is not sent, so it changes nothing.
+        return Boolean(entered) && entered !== (contributor[field] ?? "");
+    });
 
 /** The name a contributor is shown by: the artist name, else the full name. */
 export const getContributorName = (

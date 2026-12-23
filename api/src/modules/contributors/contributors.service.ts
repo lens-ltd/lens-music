@@ -22,7 +22,11 @@ import { CreateContributorDto } from "./dto/create-contributor.dto";
 import { UpdateContributorDto } from "./dto/update-contributor.dto";
 import { ContributorMembership } from "../../entities/contributor-membership.entity";
 import { isValidIsni, normalizeIsni } from "../../helpers/releases.helper";
-import { ContributorVerificationStatus } from "../../constants/contributor.constants";
+import {
+  ContributorVerificationStatus,
+  VERIFIED_IDENTITY_FIELDS,
+} from "../../constants/contributor.constants";
+import { VerificationService } from "./verification.service";
 import { ContributorAccessService } from "./contributor-access.service";
 import { CatalogUsageService } from "../catalog-access/catalog-usage.service";
 import { AuthUser } from "../../common/decorators/current-user.decorator";
@@ -46,6 +50,7 @@ export class ContributorService {
     private readonly userRepository: Repository<User>,
     private readonly contributorAccess: ContributorAccessService,
     private readonly catalogUsage: CatalogUsageService,
+    private readonly verification: VerificationService,
   ) {}
 
   private getPrioritizedContributorName({
@@ -311,14 +316,6 @@ export class ContributorService {
   ): Promise<Contributor> {
     await this.contributorAccess.assertCanManage(actor, id);
 
-    const contributor = await this.contributorRepository.findOne({
-      where: { id },
-      relations: { parentMemberships: true, childMemberships: true },
-    });
-    if (!contributor) {
-      throw new NotFoundException("Contributor not found");
-    }
-
     if (dto.isni !== undefined) {
       if (dto.isni?.trim()) {
         if (!isValidIsni(dto.isni)) {
@@ -330,34 +327,60 @@ export class ContributorService {
       }
     }
 
-    if (dto.displayName !== undefined) {
-      contributor.displayName = dto.displayName.trim();
-    }
-    if (dto.name !== undefined) {
-      contributor.name =
-        dto.name.trim() || contributor.displayName || contributor.name;
-    }
-    if (dto.email !== undefined) contributor.email = dto.email;
-    if (dto.phoneNumber !== undefined)
-      contributor.phoneNumber = dto.phoneNumber;
-    if (dto.country !== undefined) contributor.country = dto.country;
-    if (dto.gender !== undefined) contributor.gender = dto.gender;
-    if (dto.dateOfBirth !== undefined) {
-      contributor.dateOfBirth = dto.dateOfBirth
-        ? new Date(dto.dateOfBirth)
-        : undefined;
-    }
-    if (dto.profileLinks !== undefined)
-      contributor.profileLinks = dto.profileLinks;
-    if (dto.status !== undefined) contributor.status = dto.status;
-    if (dto.type !== undefined) contributor.type = dto.type;
-    if (dto.ipn !== undefined) contributor.ipn = dto.ipn;
-    if (dto.ipi !== undefined) contributor.ipi = dto.ipi;
-    if (dto.isni !== undefined) contributor.isni = dto.isni;
+    return this.contributorRepository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(Contributor);
+      // Locked, so a decision taken at the same moment is already in what is read next.
+      await repository.findOne({ where: { id }, select: ["id"], lock: { mode: "pessimistic_write" } });
+      const contributor = await repository.findOne({
+        where: { id },
+        relations: { parentMemberships: true, childMemberships: true },
+      });
+      if (!contributor) {
+        throw new NotFoundException("Contributor not found");
+      }
+      const checked = VERIFIED_IDENTITY_FIELDS.map((field) => contributor[field] || null);
 
-    contributor.lastUpdatedById = lastUpdatedById;
+      if (dto.displayName !== undefined) {
+        contributor.displayName = dto.displayName.trim();
+      }
+      if (dto.name !== undefined) {
+        contributor.name =
+          dto.name.trim() || contributor.displayName || contributor.name;
+      }
+      if (dto.email !== undefined) contributor.email = dto.email;
+      if (dto.phoneNumber !== undefined)
+        contributor.phoneNumber = dto.phoneNumber;
+      if (dto.country !== undefined) contributor.country = dto.country;
+      if (dto.gender !== undefined) contributor.gender = dto.gender;
+      if (dto.dateOfBirth !== undefined) {
+        contributor.dateOfBirth = dto.dateOfBirth
+          ? new Date(dto.dateOfBirth)
+          : undefined;
+      }
+      if (dto.profileLinks !== undefined)
+        contributor.profileLinks = dto.profileLinks;
+      if (dto.status !== undefined) contributor.status = dto.status;
+      if (dto.type !== undefined) contributor.type = dto.type;
+      if (dto.ipn !== undefined) contributor.ipn = dto.ipn;
+      if (dto.ipi !== undefined) contributor.ipi = dto.ipi;
+      if (dto.isni !== undefined) contributor.isni = dto.isni;
 
-    return this.contributorRepository.save(contributor);
+      contributor.lastUpdatedById = lastUpdatedById;
+
+      const isNewIdentity = VERIFIED_IDENTITY_FIELDS.some(
+        (field, index) => (contributor[field] || null) !== checked[index],
+      );
+      const saved = await repository.save(contributor);
+      if (
+        isNewIdentity &&
+        saved.verificationStatus === ContributorVerificationStatus.VERIFIED &&
+        !actor?.permissions?.includes(PERMISSIONS.VERIFY_CONTRIBUTOR)
+      ) {
+        await this.verification.closeForNewIdentity(manager, id, lastUpdatedById);
+        saved.verificationStatus = ContributorVerificationStatus.NOT_VERIFIED;
+      }
+      return saved;
+    });
   }
 
   async remove(id: UUID, actor?: AuthUser): Promise<void> {

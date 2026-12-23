@@ -18,6 +18,7 @@ const TONES: Record<StatusTone, readonly string[]> = {
     'REVOKED',
     'CANCELLED',
     'EXPIRED',
+    'CLOSED',
   ],
   // Orange: waiting on someone.
   pending: [

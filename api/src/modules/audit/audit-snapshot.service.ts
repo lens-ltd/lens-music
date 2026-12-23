@@ -59,7 +59,9 @@ export class AuditSnapshotService {
         );
       case 'contributor':
         return this.one(
-          `SELECT "verification_status" AS "verificationStatus", "status" FROM "contributors" WHERE "id" = $1`,
+          `SELECT "verification_status" AS "verificationStatus", "status", "name", "display_name" AS "displayName",
+             "type", "isni", "ipi", "ipn"
+           FROM "contributors" WHERE "id" = $1`,
           id,
         );
       case 'verification':
