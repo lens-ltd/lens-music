@@ -17,8 +17,8 @@ import {
   LuLogOut,
   LuMenu,
   LuPlus,
-  LuShield,
-  LuUser,
+  
+  LuSettings,
 } from 'react-icons/lu';
 import LanguageSelector from '@/components/inputs/LanguageSelector';
 import { Icon } from '@/components/ui/icon';
@@ -51,7 +51,7 @@ const SECTION_KEYS: Record<string, string> = {
   users: 'nav.users',
   roles: 'nav.roles',
   'audit-log': 'nav.auditLog',
-  profile: 'nav.profile',
+  settings: 'nav.settings',
 };
 
 const LEAF_KEYS: Record<string, string> = {
@@ -64,6 +64,8 @@ const LEAF_KEYS: Record<string, string> = {
   wizard: 'breadcrumb.edit',
   memberships: 'breadcrumb.memberships',
   sync: 'breadcrumb.sync',
+  security: 'nav.security',
+  notifications: 'nav.notifications',
 };
 
 /** Section, then the named sub-pages in the address. Record ids are skipped. */
@@ -281,24 +283,14 @@ const Navbar = ({
                 <LanguageSelector compact />
               </div>
               <Link
-                to="/profile"
+                to="/settings"
                 role="menuitem"
                 tabIndex={openMenu === 'account' ? 0 : -1}
                 className={menuItemClass}
                 onClick={() => setOpenMenu(null)}
               >
-                <LuUser className="size-4 text-(--muted)" aria-hidden="true" />
-                {t('nav.profile')}
-              </Link>
-              <Link
-                to="/profile/security"
-                role="menuitem"
-                tabIndex={openMenu === 'account' ? 0 : -1}
-                className={menuItemClass}
-                onClick={() => setOpenMenu(null)}
-              >
-                <LuShield className="size-4 text-(--muted)" aria-hidden="true" />
-                {t('nav.security')}
+                <LuSettings className="size-4 text-(--muted)" aria-hidden="true" />
+                {t('nav.settings')}
               </Link>
               <button
                 type="button"

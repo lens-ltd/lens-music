@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import ChangePasswordForm from '@/components/auth/ChangePasswordForm';
 import Button from '@/components/inputs/Button';
-import { BackButton, PageFooter } from '@/components/layout/PageFooter';
-import PageHeader from '@/components/layout/PageHeader';
 import SectionCard from '@/components/layout/SectionCard';
 import UserLayout from '@/containers/UserLayout';
 import { useI18n } from '@/i18n/i18n';
+import SettingsHeader from './SettingsHeader';
 import SignedInDevices from './SignedInDevices';
 import TwoStepSection from './TwoStepSection';
 
@@ -18,7 +17,7 @@ const SecurityPage = () => {
 
   return (
     <UserLayout>
-      <PageHeader title={t('security.title')} description={t('security.description')} />
+      <SettingsHeader />
       <div className="flex w-full flex-col gap-8">
         <SectionCard
           variant="open"
@@ -41,7 +40,6 @@ const SecurityPage = () => {
         <TwoStepSection />
         <SignedInDevices key={passwordVersion} />
       </div>
-      <PageFooter back={<BackButton route="/profile">{t('nav.profile')}</BackButton>} className="mt-4" />
     </UserLayout>
   );
 };

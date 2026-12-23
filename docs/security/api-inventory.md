@@ -6,7 +6,7 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 - **Signed in**: any artist can call it. For a record, it also has to be in a workspace of theirs: see `access-matrix.md`.
 - **Staff**: it needs a permission that artists do not have.
 
-188 endpoints: 15 public, 111 signed in, 62 staff.
+190 endpoints: 15 public, 113 signed in, 62 staff.
 
 | Endpoint | Who | Permission, or why none |
 |---|---|---|
@@ -84,6 +84,8 @@ Written by `api/test/route-guards.e2e-spec.ts`. Do not edit it by hand: run that
 | `PATCH /api/lyrics/:id` | Signed in | `UPDATE_LYRICS` |
 | `GET /api/lyrics` | Signed in | `READ_LYRICS` |
 | `POST /api/lyrics` | Signed in | `CREATE_LYRICS` |
+| `GET /api/notifications/settings` | Signed in | any signed-in user chooses their own emails |
+| `PUT /api/notifications/settings` | Signed in | any signed-in user chooses their own emails |
 | `GET /api/permissions` | Signed in | the list of permission names is the same for every signed-in user |
 | `DELETE /api/release-contributors/:id` | Signed in | `UPDATE_RELEASE` |
 | `PATCH /api/release-contributors/:id` | Signed in | `UPDATE_RELEASE` |

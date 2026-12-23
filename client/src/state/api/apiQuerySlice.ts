@@ -1,3 +1,4 @@
+import type { NotificationSetting } from '@/types/models/notification.types';
 import type { SecurityEvent, SecurityEventKind } from '@/types/models/securityEvent.types';
 import { ReleaseHistoryStep, ReleaseReview } from "@/types/models/releaseReview.types";
 import {
@@ -222,6 +223,10 @@ export const apiQuerySlice = createApi({
             ),
           },
         }),
+      }),
+
+      fetchNotificationSettings: builder.query<{ data: NotificationSetting[] }, void>({
+        query: () => ({ url: "/notifications/settings", method: "GET" }),
       }),
 
       fetchSecurityEvents: builder.query<
@@ -647,6 +652,7 @@ export const {
   useLazyFetchRolesQuery,
   useLazyFetchRoleByIdQuery,
   useFetchAuditLogsQuery,
+  useFetchNotificationSettingsQuery,
   useFetchSecurityEventsQuery,
   useFetchDeliveriesQuery,
   useGetDeliverySummaryQuery,

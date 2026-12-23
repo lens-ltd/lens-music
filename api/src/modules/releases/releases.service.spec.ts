@@ -135,6 +135,7 @@ const setup = (release: Release) => {
     {} as never,
     {} as never,
     emailService as never,
+    { wantsEmail: async () => true } as never,
     catalogAccess as never,
     dataSource as never,
     defaults as never,

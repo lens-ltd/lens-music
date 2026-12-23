@@ -885,6 +885,9 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | OPS-5 | API image, one-command local stack, tested in CI | 1 | done |
 | SEC-25 | Encrypted backup, restore check, monthly CI job; storage is the owner's choice | 1 | done |
 | SEC-26 | Endpoint list, data map, secrets, incident steps | 1 | done |
+| ACCT-2 | Settings page: profile, security, email choices (UI-19); profile picture upload left out | 1 | done |
+| ACCT-2 | x | 1 | done |
+| ACCT-2 | x | 1 | done |
 
 ---
 

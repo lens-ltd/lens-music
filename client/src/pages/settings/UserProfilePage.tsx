@@ -4,8 +4,8 @@ import Button from "@/components/inputs/Button";
 import Input from "@/components/inputs/Input";
 import { KeyValueList, KeyValuePair } from "@/components/inputs/KeyValuePair";
 import PhoneField from "@/components/inputs/PhoneField";
-import PageHeader from "@/components/layout/PageHeader";
 import SectionCard from "@/components/layout/SectionCard";
+import SettingsHeader from "./SettingsHeader";
 import UserLayout from "@/containers/UserLayout";
 import { useI18n } from "@/i18n/i18n";
 import PermissionGroups from "@/pages/roles/PermissionGroups";
@@ -88,9 +88,7 @@ const UserProfilePage = () => {
 
   return (
     <UserLayout>
-      <PageHeader
-        title={t("pages.profile.title")}
-        description={t("pages.profile.description")}
+      <SettingsHeader
         action={
           !isEditing && (
             <Button primary onClick={() => setIsEditing(true)}>
@@ -182,7 +180,6 @@ const UserProfilePage = () => {
           variant="open"
           title={t("pages.profile.section.security")}
           description={t("pages.profile.section.securityDescription")}
-          action={!isEditing && <Button route="/profile/security">{t("pages.profile.openSecurity")}</Button>}
         >
           {isEditing ? (
             <div className="grid gap-4 sm:grid-cols-2">

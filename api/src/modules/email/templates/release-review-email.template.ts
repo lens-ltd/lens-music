@@ -41,7 +41,7 @@ export const renderReleaseReviewEmail = ({
     body,
     ctaLabel: 'Open release',
     ctaUrl: releaseUrl,
-    footer: 'This is an automated update from the Lens Music review team.',
+    footer: 'Choose which of these emails you get in Lens Music, under Settings, Notifications.',
     logoUrl,
     appUrl,
   });
