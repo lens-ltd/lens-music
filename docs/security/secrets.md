@@ -15,7 +15,6 @@ After replacing one, restart the API and check `/api/health/ready`. Replace all 
 | `RESEND_API_KEY` | Sending email | Make a second key in Resend, change the setting, then delete the first | Nothing |
 | `ADMIN_INITIAL_PASSWORD` | The first admin, once | Remove the setting after the first sign-in | Nothing |
 | Private half of the backup key, and its password | Opening backups | Make a new pair: see `backups.md`. Keep the old half as long as its backups | Nothing |
-| Partner credentials | Delivering to stores | Ask the partner | Nothing |
 
 `VITE_*` settings are built into the site and anyone can read them. Never put a secret in one.
 

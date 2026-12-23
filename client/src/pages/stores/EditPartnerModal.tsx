@@ -9,6 +9,8 @@ import { useI18n } from '@/i18n/i18n';
 import { useUpdateDeliveryPartnerMutation } from '@/state/api/apiMutationSlice';
 import { DeliveryPartner } from '@/types/models/delivery.types';
 import { apiErrorMessage } from '@/utils/api-error';
+import PartnerConnectionFields from './PartnerConnectionFields';
+import { ConnectionForm, connectionForm, connectionPayload } from './partnerConnection';
 import SecretRefField from './SecretRefField';
 
 interface EditPartnerModalProps {
@@ -24,6 +26,7 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
   const [name, setName] = useState('');
   const [recipientDpid, setRecipientDpid] = useState('');
   const [secretRef, setSecretRef] = useState('');
+  const [connection, setConnection] = useState<ConnectionForm>(connectionForm());
   const [isSandbox, setIsSandbox] = useState(true);
   const [isActive, setIsActive] = useState(true);
 
@@ -32,6 +35,7 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
       setName(partner.name);
       setRecipientDpid(partner.recipientDpid ?? '');
       setSecretRef(partner.secretRef ?? '');
+      setConnection(connectionForm(partner));
       setIsSandbox(partner.isSandbox);
       setIsActive(partner.isActive);
     }
@@ -46,6 +50,7 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
           name: name.trim(),
           recipientDpid: recipientDpid.trim(),
           secretRef: secretRef.trim(),
+          connection: connectionPayload(partner.kind, connection),
           isSandbox,
           isActive,
         },
@@ -83,7 +88,16 @@ const EditPartnerModal = ({ partner, onClose, onDone }: EditPartnerModalProps) =
           placeholder="PADPIDA…"
           onChange={(event) => setRecipientDpid(event.target.value)}
         />
-        {partner?.kind !== 'MANUAL' && <SecretRefField value={secretRef} onChange={setSecretRef} />}
+        {partner && partner.kind !== 'MANUAL' && (
+          <>
+            <PartnerConnectionFields
+              kind={partner.kind}
+              value={connection}
+              onChange={setConnection}
+            />
+            <SecretRefField value={secretRef} onChange={setSecretRef} />
+          </>
+        )}
         <label className="flex items-start justify-between gap-4">
           <span className="min-w-0">
             <span className="block type-body text-(--ink)">{t('partners.edit.sandbox')}</span>
