@@ -55,6 +55,8 @@ export const envValidationSchema = Joi.object({
   // Where built delivery packages are kept. Defaults to a folder in the
   // system temp directory, which does not survive a redeploy.
   DELIVERY_PACKAGE_DIR: Joi.string().optional().allow(''),
+  // `cloudinary` keeps them in private storage instead.
+  DELIVERY_PACKAGE_STORAGE: Joi.string().valid('disk', 'cloudinary').default('disk'),
 
   // The Lens ISRC registrant (ID-2). Without both, tracks keep the ISRC the
   // artist typed or none, and a release without codes is held before delivery.

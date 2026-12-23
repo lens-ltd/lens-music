@@ -50,6 +50,7 @@ import {
 import { deliveryContentHash, deliveryIdempotencyKey } from './delivery-content-hash';
 import { recordDeliveryEvent, syncReleaseStatus } from './delivery-status.service';
 import { storeStatusWhenQueued, storeStatusWhenSent } from './delivery-status.rules';
+import { audioReadUrl } from '../uploads/audio-location';
 import { primaryAudioFile } from './packaging/ddex-package.builder';
 
 /** The stores of one release that one partner carries. */
@@ -612,9 +613,10 @@ export class DeliveryService {
           : (release.territories ?? []).map((code) => code.toUpperCase()),
     };
     const assets: AssetLocator = {
-      audioUrl: (trackId) =>
-        primaryAudioFile(data.tracks.find((track) => track.id === trackId)?.audioFiles)
-          ?.storagePath,
+      audioUrl: (trackId) => {
+        const file = primaryAudioFile(data.tracks.find((track) => track.id === trackId)?.audioFiles);
+        return file && audioReadUrl(file.storagePath);
+      },
       coverUrl: () => release.coverArtUrl,
     };
     release.tracks = data.tracks;

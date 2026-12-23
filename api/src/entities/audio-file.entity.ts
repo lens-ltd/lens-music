@@ -29,7 +29,7 @@ export class AudioFile extends AbstractEntity {
   })
   fileType!: AudioFileType;
 
-  // STORAGE PATH (Cloudinary secure URL)
+  // STORAGE PATH (its Cloudinary address; a private one is kept unsigned)
   @Column({ name: "storage_path", type: "text", nullable: false })
   storagePath!: string;
 
@@ -114,4 +114,10 @@ export class AudioFile extends AbstractEntity {
   })
   @JoinColumn({ name: "uploaded_by_id" })
   uploadedBy?: User;
+
+  /** Where the file is stays on the server: no response names it (SEC-9). */
+  toJSON(): Omit<AudioFile, "storagePath" | "cloudinaryPublicId" | "toJSON"> {
+    const { storagePath: _path, cloudinaryPublicId: _id, ...rest } = this;
+    return rest;
+  }
 }

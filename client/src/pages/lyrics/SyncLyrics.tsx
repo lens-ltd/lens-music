@@ -81,6 +81,7 @@ const SyncLyrics = () => {
             <div className="flex min-w-0 flex-col gap-4">
               <SyncLyricsAudioPanel
                 primaryAudio={page.primaryAudio}
+                title={page.track?.title ?? ""}
                 audioRef={playback.audioRef}
                 currentTime={playback.currentTime}
                 currentLineIndex={playback.currentLineIndex}

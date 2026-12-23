@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Deal } from '../../entities/deal.entity';
 import { Delivery } from '../../entities/delivery.entity';
@@ -19,6 +20,8 @@ import { DeliveryController } from './delivery.controller';
 import { DeliveryProcessor } from './delivery.processor';
 import { DeliveryService } from './delivery.service';
 import { DdexPackageBuilder } from './packaging/ddex-package.builder';
+import { CloudinaryPackageStorage } from './packaging/cloudinary-package-storage';
+import { OldPackagesService } from './packaging/old-packages.service';
 import { LocalDiskPackageStorage, PACKAGE_STORAGE } from './packaging/package-storage';
 import { PartnersService } from './partners.service';
 
@@ -52,7 +55,15 @@ import { PartnersService } from './partners.service';
     DdexPackageBuilder,
     ManualAdapter,
     AdapterRegistry,
-    { provide: PACKAGE_STORAGE, useClass: LocalDiskPackageStorage },
+    {
+      provide: PACKAGE_STORAGE,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        config.get<string>('DELIVERY_PACKAGE_STORAGE') === 'cloudinary'
+          ? new CloudinaryPackageStorage(config)
+          : new LocalDiskPackageStorage(config),
+    },
+    OldPackagesService,
   ],
   exports: [DeliveryService, DeliveryQueryService],
 })

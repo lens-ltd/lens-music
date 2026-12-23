@@ -183,9 +183,10 @@ export class DeliveryController {
     }
     response.set({
       'Content-Type': 'application/zip',
-      'Content-Length': String(stored.sizeBytes),
       'Content-Disposition': `attachment; filename="${delivery.batchId ?? delivery.id}.zip"`,
     });
+    const size = stored.sizeBytes ?? Number(delivery.packageSizeBytes ?? 0);
+    if (size > 0) response.setHeader('Content-Length', String(size));
     return new StreamableFile(stored.stream);
   }
 

@@ -8,6 +8,8 @@ import { Delivery } from '../src/entities/delivery.entity';
 import { Release } from '../src/entities/release.entity';
 import { ReleaseStore } from '../src/entities/release-store.entity';
 import { Store } from '../src/entities/store.entity';
+import { OldPackagesService } from '../src/modules/delivery/packaging/old-packages.service';
+import { PACKAGE_STORAGE, PackageStorage } from '../src/modules/delivery/packaging/package-storage';
 import { seedDeliveryRoutes } from '../src/seeds/delivery.seeds';
 import { seedPermissions } from '../src/seeds/permission.seeds';
 import { seedRoles } from '../src/seeds/role.seeds';
@@ -169,6 +171,41 @@ describe('Delivery (e2e)', () => {
       .expect(200);
     expect(staff.body.data.deliveries).toHaveLength(1);
     expect(staff.body.data.stores[0].message).toContain('cannot be delivered');
+  });
+
+  it('removes a package after 90 days, unless it still waits to be uploaded', async () => {
+    const deliveries = dataSource.getRepository(Delivery);
+    const [delivery] = await deliveries.findBy({ releaseId });
+    const storage = app.get<PackageStorage>(PACKAGE_STORAGE);
+    const remove = jest.spyOn(storage, 'remove').mockResolvedValue(undefined);
+    const builtDaysAgo = async (days: number) => {
+      await dataSource.query(`DELETE FROM "delivery_events" WHERE "delivery_id" = $1 AND "kind" = 'PACKAGE_READY'`, [delivery.id]);
+      await dataSource.query(
+        `INSERT INTO "delivery_events" ("delivery_id", "source", "kind", "occurred_at")
+         VALUES ($1, 'SYSTEM', 'PACKAGE_READY', now() - make_interval(days => $2))`,
+        [delivery.id, days],
+      );
+    };
+    const keyAfterRun = async () => {
+      await app.get(OldPackagesService).removeOld();
+      return (await deliveries.findOneByOrFail({ id: delivery.id })).packageKey;
+    };
+    try {
+      await deliveries.update(delivery.id, { packageKey: 'deliveries/a.zip', status: DeliveryStatus.SENT });
+      await builtDaysAgo(89);
+      expect(await keyAfterRun()).toBe('deliveries/a.zip');
+      await builtDaysAgo(91);
+      await deliveries.update(delivery.id, { status: DeliveryStatus.SENDING });
+      expect(await keyAfterRun()).toBe('deliveries/a.zip');
+      expect(remove).not.toHaveBeenCalled();
+      await deliveries.update(delivery.id, { status: DeliveryStatus.SENT });
+      expect(await keyAfterRun()).toBeNull();
+      expect(remove).toHaveBeenCalledWith('deliveries/a.zip');
+    } finally {
+      remove.mockRestore();
+      await deliveries.update(delivery.id, { packageKey: null as never, status: delivery.status });
+      await dataSource.query(`DELETE FROM "delivery_events" WHERE "delivery_id" = $1 AND "kind" = 'PACKAGE_READY'`, [delivery.id]);
+    }
   });
 
   it('only takes down a release that is delivered or live', async () => {

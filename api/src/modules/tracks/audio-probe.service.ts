@@ -12,6 +12,7 @@ import { AudioFile } from '../../entities/audio-file.entity';
 import { Track } from '../../entities/track.entity';
 import { UUID } from '../../types/common.types';
 import { describeError, JOB_QUEUE, JobQueue } from '../queue/job-queue';
+import { audioReadUrl } from '../uploads/audio-location';
 import { MAX_MASTER_BYTES } from '../uploads/upload-limits';
 import { audioTypeFromContainer, isOwnCloudinaryUrl } from './track-audio.helpers';
 
@@ -97,7 +98,7 @@ export class AudioProbeService implements OnModuleInit {
     const directory = await mkdtemp(join(tmpdir(), 'lens-probe-'));
     const path = join(directory, 'audio');
     try {
-      const downloaded = await this.download(audioFile.storagePath, path);
+      const downloaded = await this.download(audioReadUrl(audioFile.storagePath), path);
       let format: ProbedFormat;
       try {
         format = (await loadParser().parseFile(path, { duration: true })).format;

@@ -1,9 +1,11 @@
+import AudioPlayer from "@/components/audio/AudioPlayer";
 import SectionCard from "@/components/layout/SectionCard";
 import { useI18n } from "@/i18n/i18n";
 import type { AudioFile } from "@/types/models/track.types";
 
 type SyncLyricsAudioPanelProps = {
   primaryAudio: AudioFile;
+  title: string;
   audioRef: (node: HTMLAudioElement | null) => void;
   currentTime: number;
   currentLineIndex: number;
@@ -13,6 +15,7 @@ type SyncLyricsAudioPanelProps = {
 
 const SyncLyricsAudioPanel = ({
   primaryAudio,
+  title,
   audioRef,
   currentTime,
   currentLineIndex,
@@ -39,12 +42,12 @@ const SyncLyricsAudioPanel = ({
         type: primaryAudio.fileType,
       })}
     >
-      <audio
-        ref={audioRef}
-        src={primaryAudio.storagePath}
-        preload="metadata"
-        className="w-full"
-        controls
+      <AudioPlayer
+        ready
+        trackId={primaryAudio.trackId}
+        audioFileId={primaryAudio.id}
+        title={title}
+        audioRef={audioRef}
       />
 
       <dl className="mt-4 grid gap-3 rounded-md bg-(--surface) p-4 sm:grid-cols-3">

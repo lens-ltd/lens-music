@@ -118,6 +118,7 @@ export class DeliveryProcessor implements OnModuleInit {
   }
 
   private async finish(delivery: Delivery, receipt: DeliveryReceipt, key: string): Promise<void> {
+    let replaced: string | undefined;
     const kept = await this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(Delivery);
       const current = await repository.findOne({
@@ -127,6 +128,7 @@ export class DeliveryProcessor implements OnModuleInit {
       // Cancelled while it was being built: what was built is not used.
       if (!current || current.status !== DeliveryStatus.BUILDING) return false;
 
+      replaced = current.packageKey ?? undefined;
       // The key now says what was really built (codes may have been assigned on the way).
       const taken = await repository.findOne({ where: { idempotencyKey: key } });
       await repository.update(delivery.id, {
@@ -163,6 +165,12 @@ export class DeliveryProcessor implements OnModuleInit {
     });
 
     if (!kept && receipt.packageKey) await this.storage.remove(receipt.packageKey);
+    // Built again: the package of the attempt before is of no more use.
+    if (kept && replaced && replaced !== receipt.packageKey) {
+      await this.storage.remove(replaced).catch((error) => {
+        this.logger.warn(`Could not remove a replaced package: ${describeError(error)}`);
+      });
+    }
   }
 
   /** Records the failure. Returns true when the queue should try again. */

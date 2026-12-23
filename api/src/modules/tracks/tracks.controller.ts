@@ -6,7 +6,9 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Ip,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -30,6 +32,7 @@ import { CreateTrackDto } from "./dto/create-track.dto";
 import { UpdateTrackDto } from "./dto/update-track.dto";
 import { ReorderTracksDto } from "./dto/reorder-tracks.dto";
 import { RegisterAudioDto } from "./dto/register-audio.dto";
+import { AuditService } from "../audit/audit.service";
 import { TrackService } from "./tracks.service";
 import { TrackQueryService } from "./tracks-query.service";
 import { UUID } from "../../types/common.types";
@@ -41,6 +44,7 @@ export class TracksController {
     private readonly trackService: TrackService,
     private readonly trackQueryService: TrackQueryService,
     private readonly catalogAccess: CatalogAccessService,
+    private readonly audit: AuditService,
   ) {}
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -96,6 +100,34 @@ export class TracksController {
     await this.catalogAccess.assertCanWriteTrack(id, user);
     const signature = await this.trackService.getUploadSignature(id as UUID);
     return { message: "Upload signature generated", data: signature };
+  }
+  /** A link to listen to a file. It works for 10 minutes. */
+  @Get(":id/audio/:audioFileId/url")
+  @Permissions(PERMISSIONS.READ_TRACK)
+  async getAudioLink(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("audioFileId", ParseUUIDPipe) audioFileId: string,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
+  ) {
+    await this.catalogAccess.assertCanReadTrack(id, user);
+    const link = await this.trackService.getAudioLink(id as UUID, audioFileId as UUID);
+    // Staff can listen to any workspace's unreleased music, so each time is written down.
+    if (this.catalogAccess.canReadAcrossWorkspaces(user)) {
+      await this.audit.record({
+        actorId: user.id as UUID,
+        actorEmail: user.email ?? null,
+        action: "tracks.listen",
+        method: "GET",
+        route: "tracks/:id/audio/:audioFileId/url",
+        entityType: "track",
+        entityId: id,
+        changes: null,
+        params: { audioFileId },
+        ip: ip?.slice(0, 64) ?? null,
+      });
+    }
+    return { message: "Audio link created", data: link };
   }
   @Post(":id/audio/register")
   @HttpCode(HttpStatus.CREATED)
