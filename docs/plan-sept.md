@@ -847,7 +847,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | RBAC-10 | Audit log (ADMIN-2) | 7 | done (#23) |
 | RBAC-9 | Workspaces, teams and the label roster (ACCT-1, ACCT-5) | 7 | open; fourth PR of phase 7 |
 | VER-1 to VER-4, VER-6 | Verification requests with evidence, approval gate, email verification (SEC-11, email part) | 7 | done (#23); evidence is links and a note, no documents yet. VER-5 was done in phase 2 (#20) |
-| VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | open; third PR of phase 7 |
+| VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | in progress; third PR of phase 7 |
 
 ---
 
