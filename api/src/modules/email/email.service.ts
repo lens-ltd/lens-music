@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from '../../constants/contact.constants';
 import { renderEmailVerificationEmail } from './templates/email-verification-email.template';
 import { Injectable } from '@nestjs/common';
 import { renderInvitationEmail } from './templates/invitation-email.template';
@@ -47,6 +48,7 @@ export class EmailService {
       body: JSON.stringify({
         from: this.fromEmail,
         to: [to],
+        reply_to: CONTACT_EMAIL,
         subject,
         html,
       }),

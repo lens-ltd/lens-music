@@ -1,3 +1,4 @@
+import ContactEmail from '@/components/text/ContactEmail';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LuArrowLeft } from 'react-icons/lu';
@@ -331,7 +332,7 @@ export default function TermsOfService() {
                 <strong>Lens Music</strong>
               </p>
               <p className="mb-2" >
-                Email: legal@lensmusic.rw
+                Email: <ContactEmail />
               </p>
               <p className="mb-2" >
                 Address: Kigali, Rwanda

@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from '../../../constants/contact.constants';
 import { renderEmailLayout } from './shared';
 
 export const renderWelcomeEmail = ({
@@ -21,7 +22,7 @@ export const renderWelcomeEmail = ({
     ],
     ctaLabel: 'Go to dashboard',
     ctaUrl: dashboardUrl,
-    footer: 'If you did not create this account, please contact support.',
+    footer: `If you did not create this account, please contact ${CONTACT_EMAIL}.`,
     logoUrl,
     appUrl,
   });
