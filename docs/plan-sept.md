@@ -754,11 +754,11 @@ Findings (phone numbers, 2026-09-23; done on branch `m0/ops-3-test-harness`):
 
 **ADMIN-4 · P1 · User management**
 - Acceptance: deactivate or reactivate users (not hard delete); the status takes effect immediately.
-- Deps: SEC-6. Status: open.
+- Deps: SEC-6. Status: done (#22). `PATCH /users/:id/status`; the delete endpoint is gone.
 
 **ADMIN-5 · P1 · Role editing**
 - Acceptance: `PATCH /roles/:id` and permission assignment, using the unused `UPDATE_ROLE` and `DELETE_ROLE` permissions.
-- Status: open.
+- Status: done (#22), under the single `MANAGE_ROLE` permission those two folded into.
 
 **ADMIN-6 · P2 · Support inbox or contact form, and a help center with release guidelines.** Status: open.
 
@@ -843,7 +843,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | DDEX-8 to DDEX-12 | DPID, SFTP adapter, acknowledgements, first recipient, updates and takedowns | 5 | open |
 | REST-1 to REST-6 | REST adapter | 4 | open |
 | RPT-1 to RPT-5 | Reporting in | 6 | open |
-| RBAC-1 to RBAC-8 | Many roles per user, permission resolver, granting rules, role editor, new permissions and system roles, client gating, user and role screens (with ADMIN-4, ADMIN-5) | 7 | in progress (branch `phase-7/roles-permissions`) |
+| RBAC-1 to RBAC-8 | Many roles per user, permission resolver, granting rules, role editor, new permissions and system roles, client gating, user and role screens (with ADMIN-4, ADMIN-5) | 7 | done (#22). `READ_ALL_CONTRIBUTORS` is enforced with workspaces (RBAC-9) |
 | RBAC-10 | Audit log (ADMIN-2) | 7 | open; second PR of phase 7 |
 | RBAC-9 | Workspaces, teams and the label roster (ACCT-1, ACCT-5) | 7 | open; fourth PR of phase 7 |
 | VER-1 to VER-4, VER-6 | Verification requests with evidence, approval gate, email verification (SEC-11, email part) | 7 | open; second PR of phase 7. VER-5 was done in phase 2 (#20) |
