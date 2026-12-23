@@ -563,7 +563,7 @@ Replace the matching declarations in `client/src/index.css`.
 
 ```css
 @theme inline {
-  --font-sans: 'Google Sans Variable', 'Google Sans', system-ui, sans-serif;
+  --font-sans: 'Google Sans', system-ui, sans-serif;
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;   /* 6px: the default for everything */
   --radius-lg: 0.5rem;     /* 8px: fields and buttons only */
