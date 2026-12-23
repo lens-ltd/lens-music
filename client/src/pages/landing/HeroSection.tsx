@@ -119,11 +119,11 @@ export default function HeroSection() {
       // On a desktop the whole hero, under the fixed header, fits one screen with a
       // little room left, so the card's measures follow the screen's height.
       className={[
-        'pt-28 pb-12 [--gap:1.25rem] [--pad:1.5rem] [--row:3.25rem] [--sleeve:11rem]',
+        'pt-28 pb-12 [--gap:1.25rem] [--pad:1.5rem] [--row:3.5rem] [--sleeve:11rem]',
         'sm:[--pad:2rem] sm:[--sleeve:15rem]',
         'lg:flex lg:h-svh lg:max-h-[60rem] lg:min-h-[35rem] lg:flex-col lg:pt-16 lg:pb-6',
         'lg:[--gap:clamp(0.625rem,2svh,1.5rem)] lg:[--pad:clamp(1rem,2.8svh,2rem)]',
-        'lg:[--row:clamp(2rem,5svh,3.25rem)] lg:[--sleeve:clamp(7.5rem,23svh,15rem)]',
+        'lg:[--row:clamp(2.25rem,5.7svh,3.5rem)] lg:[--sleeve:clamp(7.5rem,21svh,15rem)]',
       ].join(' ')}
       aria-labelledby="hero-heading"
     >
@@ -187,13 +187,13 @@ export default function HeroSection() {
                   key={name}
                   className="relative flex h-(--row) items-center gap-3 overflow-hidden"
                 >
-                  <StoreMark className="size-5 shrink-0 text-(--ink)" aria-hidden="true" />
-                  <span className="flex-1 type-body-lg text-(--ink)">{name}</span>
+                  <StoreMark className="size-4.5 shrink-0 text-(--ink)" aria-hidden="true" />
+                  <span className="flex-1 type-body text-(--ink)">{name}</span>
                   <span
                     className={
                       state === 'live'
-                        ? 'inline-flex items-center gap-1.5 type-body-lg text-(--signal)'
-                        : 'type-body-lg text-(--muted)'
+                        ? 'inline-flex items-center gap-1.5 type-body text-(--signal)'
+                        : 'type-body text-(--muted)'
                     }
                   >
                     {state === 'live' && (
