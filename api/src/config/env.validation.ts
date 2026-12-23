@@ -24,6 +24,12 @@ export const envValidationSchema = Joi.object({
   DB_PASSWORD: Joi.string().allow('').default(''),
   DB_NAME: Joi.string().required(),
   DB_SSL: Joi.string().valid('true', 'false').optional(),
+  // The certificate the database server must prove itself with: the text, or a file's path.
+  DB_SSL_CA: Joi.string().optional().allow(''),
+  // Accept any certificate in production. A stopgap; it is logged at every start.
+  DB_SSL_ALLOW_UNVERIFIED: Joi.string().valid('true', 'false').optional().allow(''),
+  // `false` once a deploy step runs `npm run migration:run` (SEC-21).
+  DB_MIGRATE_ON_BOOT: Joi.string().valid('true', 'false').optional().allow(''),
 
   JWT_SECRET: Joi.string().min(32).required(),
   APP_URL: Joi.string().uri().required(),

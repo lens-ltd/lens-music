@@ -191,7 +191,11 @@ export class PgBossJobQueue
     const { PgBoss } = require('pg-boss') as {
       PgBoss: new (options: Record<string, unknown>) => Boss;
     };
+    // Creating a schema takes rights on the whole database, which the API's own
+    // login does not have: `scripts/db-roles.sql` makes this one beforehand.
+    const [{ exists }] = await this.dataSource.query(`SELECT to_regnamespace($1) IS NOT NULL AS "exists"`, [SCHEMA]);
     const boss = new PgBoss({
+      createSchema: !exists,
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT ?? 5432),
       user: process.env.DB_USER,

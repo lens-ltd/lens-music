@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Client } from 'pg';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 
@@ -33,6 +35,37 @@ const useExternalServer = async (): Promise<DbSettings> => {
 
   process.env.E2E_CREATED_DB = database;
   return { ...server, database };
+};
+
+/**
+ * Creates the tables, then two logins as `scripts/db-roles.sql` sets them up,
+ * and returns the one the API runs as. The names are this run's own: logins
+ * belong to the whole server, which may be a developer's.
+ */
+const useAppLogin = async (db: DbSettings): Promise<DbSettings> => {
+  const suffix = `${process.pid}_${Date.now()}`;
+  const app = `lens_app_${suffix}`;
+  const migrator = `lens_migrator_${suffix}`;
+  const script = readFileSync(join(__dirname, '../scripts/db-roles.sql'), 'utf8')
+    .replace(/lens_app/g, app)
+    .replace(/lens_migrator/g, migrator);
+
+  const owner = new Client(db);
+  await owner.connect();
+  await owner.query(script);
+  await owner.query(`ALTER ROLE "${app}" PASSWORD 'e2e'; ALTER ROLE "${migrator}" PASSWORD 'e2e'`);
+  process.env.E2E_CREATED_ROLES = `${app},${migrator}`;
+
+  Object.assign(process.env, { DB_USER: migrator, DB_PASSWORD: 'e2e' });
+  const { AppDataSource } = await import('../src/data-source');
+  await AppDataSource.initialize();
+  await AppDataSource.runMigrations();
+  await AppDataSource.destroy();
+
+  // Again, for the limits on tables that now exist.
+  await owner.query(script);
+  await owner.end();
+  return { ...db, user: app, password: 'e2e' };
 };
 
 /** Starts one Postgres container for the whole run (needs Docker). */
@@ -74,5 +107,9 @@ export default async function globalSetup(): Promise<void> {
     RESEND_FROM_EMAIL: 'test@lens.test',
     LOG_LEVEL: 'silent',
     ADMIN_INITIAL_PASSWORD: 'violet kettle harbour',
+    DB_MIGRATE_ON_BOOT: 'false',
   });
+
+  const { user, password } = await useAppLogin(db);
+  Object.assign(process.env, { DB_USER: user, DB_PASSWORD: password });
 }

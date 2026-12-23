@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import { AppDataSource } from '../data-source';
+import { migratesOnBoot, requireMigrated } from '../helpers/database.helper';
 import logger from '../utils/logger';
 import { seedPermissions } from './permission.seeds';
 import { seedUsers } from './user.seeds';
@@ -27,7 +28,8 @@ const runSeeds = async () => {
   await AppDataSource.initialize();
   logger.info('Database connected.');
   // The schema comes from migrations (OPS-1), so a fresh database is seedable.
-  await AppDataSource.runMigrations();
+  if (migratesOnBoot()) await AppDataSource.runMigrations();
+  await requireMigrated(AppDataSource);
 
   for (const seed of seeds) {
     logger.info(`Running seed: ${seed.name}`);
