@@ -269,7 +269,7 @@ Findings:
 
 **LIFE-7 · P1 · Release history**
 - Acceptance: every transition is stored (who, when, from→to, notes) and shown as a timeline on the release page and the review page.
-- Deps: ADMIN-2. Status: open.
+- Deps: ADMIN-2. Status: done (#24). `release_status_changes`, `GET /releases/:id/history`; draft and validated switches while editing are not listed.
 
 **LIFE-8 · P1 · Track status follows release status**
 - Acceptance: track statuses (READY, DELIVERED, LIVE, TAKENDOWN) change with the release; unused enum values are removed.
@@ -750,7 +750,7 @@ Findings (phone numbers, 2026-09-23; done on branch `m0/ops-3-test-harness`):
   - The reviewer sees the validation results, audio players, cover art at full size and a checklist.
   - Reject reasons come from a fixed list plus notes.
   - Claim or assign the release, so two reviewers don't collide.
-- Deps: CAT-5. Status: open.
+- Deps: CAT-5. Status: done (#24).
 
 **ADMIN-4 · P1 · User management**
 - Acceptance: deactivate or reactivate users (not hard delete); the status takes effect immediately.
@@ -847,7 +847,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | RBAC-10 | Audit log (ADMIN-2) | 7 | done (#23) |
 | RBAC-9 | Workspaces, teams and the label roster (ACCT-1, ACCT-5) | 7 | open; fourth PR of phase 7 |
 | VER-1 to VER-4, VER-6 | Verification requests with evidence, approval gate, email verification (SEC-11, email part) | 7 | done (#23); evidence is links and a note, no documents yet. VER-5 was done in phase 2 (#20) |
-| VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | in progress; third PR of phase 7 |
+| VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | done (#24) |
 
 ---
 
