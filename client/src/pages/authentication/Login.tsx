@@ -39,6 +39,8 @@ const Login = () => {
   };
 
   const [login, { data, error, isLoading, isError, isSuccess }] = useLoginMutation();
+  const isRefused =
+    isError && (error as { data?: { errorCode?: string } })?.data?.errorCode === 'auth.signInFailed';
   const dispatch: AppDispatch = useDispatch();
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
@@ -48,11 +50,9 @@ const Login = () => {
   };
 
   useEffect(() => {
-    if (isError) {
-      const errorResponse =
-        (error as ErrorResponse)?.data?.message ||
-        t('auth.login.failure');
-      toast.error(errorResponse);
+    // A refused sign-in is explained in the form.
+    if (isError && !isRefused) {
+      toast.error((error as ErrorResponse)?.data?.message || t('auth.login.failure'));
     }
 
     if (isSuccess) {
@@ -60,7 +60,7 @@ const Login = () => {
       dispatch(setSession(data?.data));
       navigate('/dashboard', { replace: true });
     }
-  }, [data, dispatch, error, isError, isSuccess, navigate, t]);
+  }, [data, dispatch, error, isError, isRefused, isSuccess, navigate, t]);
 
   if (token && user?.id) {
     return <Navigate to="/dashboard" replace />;
@@ -132,6 +132,13 @@ const Login = () => {
                 </div>
               )}
             />
+
+            {isRefused && (
+              <div role="alert" className="rounded-md bg-(--warning-soft) px-4 py-3 type-body text-(--ink)">
+                <p>{t('auth.login.refused')}</p>
+                <p className="mt-1 text-(--muted)">{t('auth.login.refusedHelp')}</p>
+              </div>
+            )}
 
             <div className="flex justify-end">
               <Link

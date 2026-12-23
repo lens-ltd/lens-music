@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import AuthLayout from '@/components/layout/AuthLayout';
 import { Controller, useForm } from 'react-hook-form';
-import { ErrorResponse, Link, Navigate, useNavigate } from 'react-router-dom';
+import { ErrorResponse, Link, Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import Input from '@/components/inputs/Input';
 import Button from '@/components/inputs/Button';
 import { useRegisterMutation } from '@/state/api/apiMutationSlice';
-import { setSession } from '@/state/features/authSlice';
-import { useAppDispatch, useAppSelector } from '@/state/hooks';
+import { useAppSelector } from '@/state/hooks';
 import { validateInputs } from '@/utils/validations.helper';
 
 import { LuEye, LuEyeOff } from 'react-icons/lu';
@@ -18,8 +17,8 @@ import { useI18n } from '@/i18n/i18n';
 const SignUp = () => {
   const { token: authToken, user: authUser } = useAppSelector((state) => state.auth);
   const { t } = useI18n();
-  const dispatch = useAppDispatch();
-  const navigate = useNavigate();
+  /** The address the email went to, once the form is sent. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -50,15 +49,14 @@ const SignUp = () => {
     password: string;
   }) => {
     try {
-      const response = await register({
+      const email = formData.email.trim().toLowerCase();
+      await register({
         name: formData.name.trim(),
-        email: formData.email.trim().toLowerCase(),
+        email,
         phoneNumber: formData.phoneNumber?.trim() || undefined,
         password: formData.password,
       }).unwrap();
-      dispatch(setSession(response.data));
-      toast.success(t('auth.signup.success'));
-      navigate('/dashboard', { replace: true });
+      setSentTo(email);
     } catch (error) {
       toast.error(
         (error as ErrorResponse)?.data?.message ||
@@ -66,6 +64,29 @@ const SignUp = () => {
       );
     }
   };
+
+  if (sentTo) {
+    return (
+      <AuthLayout>
+        <div role="status">
+          <h1 className="type-page-title">{t('auth.signup.sent.title')}</h1>
+          <p className="mt-2 type-body text-(--muted) [overflow-wrap:anywhere]">
+            {t('auth.signup.sent.description', { email: sentTo })}
+          </p>
+        </div>
+        <p className="mt-4 type-body text-(--muted)">{t('auth.signup.sent.help')}</p>
+        <div className="mt-6 flex flex-col gap-3">
+          <Button primary size="lg" className="w-full" route="/auth/login">
+            {t('nav.signIn')}
+          </Button>
+          {/* The form keeps what was typed, so asking again takes one press. */}
+          <Button size="lg" className="w-full" onClick={() => setSentTo(null)}>
+            {t('auth.signup.sent.again')}
+          </Button>
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout>

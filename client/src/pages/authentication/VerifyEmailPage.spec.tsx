@@ -73,7 +73,7 @@ describe('VerifyEmailPage', () => {
     open();
     expect(await screen.findByText('This link is not valid')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send a new link' })).toBeNull();
-    expect(screen.getByText(/Sign in, then choose Send again/)).toBeTruthy();
+    expect(screen.getByText(/sign in and choose Send again/)).toBeTruthy();
   });
 
   it('says so when a used link belongs to an address that is confirmed', async () => {
