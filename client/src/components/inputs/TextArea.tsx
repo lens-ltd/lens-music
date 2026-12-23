@@ -1,4 +1,4 @@
-import { FC, ChangeEvent, ReactNode, useEffect, useId, useRef } from 'react';
+import { ChangeEvent, ReactNode, forwardRef, useEffect, useId, useImperativeHandle, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { InputErrorMessage } from '../feedbacks/ErrorLabels';
 import {
@@ -30,7 +30,7 @@ interface TextAreaProps {
   name?: string;
 }
 
-const TextArea: FC<TextAreaProps> = ({
+const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(({
   cols = 50,
   rows = 5,
   className = '',
@@ -45,8 +45,9 @@ const TextArea: FC<TextAreaProps> = ({
   value,
   errorMessage,
   name,
-}) => {
+}, forwarded) => {
   const ref = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(forwarded, () => ref.current as HTMLTextAreaElement);
   const generatedId = useId();
   const inputId = name || generatedId;
   const describedBy = errorMessage ? `${inputId}-error` : undefined;
@@ -91,6 +92,8 @@ const TextArea: FC<TextAreaProps> = ({
       )}
     </label>
   );
-};
+});
+
+TextArea.displayName = 'TextArea';
 
 export default TextArea;

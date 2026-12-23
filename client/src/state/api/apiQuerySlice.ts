@@ -1,3 +1,4 @@
+import type { CatalogueTrack, LyricsState } from '@/types/models/catalogueTrack.types';
 import type { NotificationSetting } from '@/types/models/notification.types';
 import type { SecurityEvent, SecurityEventKind } from '@/types/models/securityEvent.types';
 import { ReleaseHistoryStep, ReleaseReview } from "@/types/models/releaseReview.types";
@@ -408,6 +409,13 @@ export const apiQuerySlice = createApi({
       }),
 
       // FETCH TRACKS
+      fetchTrackCatalogue: builder.query<
+        { data: { rows: CatalogueTrack[]; totalCount: number; totalPages: number } },
+        { page: number; size: number; searchKey?: string; lyrics?: LyricsState }
+      >({
+        query: (params) => ({ url: "/tracks/catalogue", method: "GET", params }),
+      }),
+
       fetchTracks: builder.query({
         query: ({ releaseId, page, size }) => {
           return {
@@ -632,6 +640,7 @@ export const {
   useLazyFetchContributorsQuery,
   useLazyFetchContributorManagersQuery,
   useLazyFetchContributorMembershipsQuery,
+  useFetchTrackCatalogueQuery,
   useLazyFetchTracksQuery,
   useLazyGetAudioLinkQuery,
   useLazyGetTrackQuery,
