@@ -50,6 +50,8 @@ import CreateUserInvitationPage from "./pages/users/CreateUserInvitationPage";
 import StoresPage from "./pages/stores/StoresPage";
 import StoreDetailsPage from "./pages/stores/StoreDetailsPage";
 import DeliveriesPage from "./pages/delivery/DeliveriesPage";
+import ReportsPage from "./pages/reports/ReportsPage";
+import ReportDetailsPage from "./pages/reports/ReportDetailsPage";
 import DeliveryDetailsPage from "./pages/delivery/DeliveryDetailsPage";
 import ReleaseReviewPage from "./pages/releases/review/ReleaseReviewPage";
 import ReleaseReviewDetailPage from "./pages/releases/review/ReleaseReviewDetailPage";
@@ -126,6 +128,10 @@ const routeSeo = {
     title: "Delivery Details",
     description:
       "One delivery: what was sent, to whom, and what came back.",
+  },
+  reports: {
+    title: "Sales reports",
+    description: "Sales reports from partners, what they add up to and what has no release.",
   },
   releases: {
     title: "Releases",
@@ -379,6 +385,17 @@ const Router = () => {
             <Route
               path=":id"
               element={gated(<DeliveryDetailsPage />, routeSeo.deliveryDetails, PERMISSIONS.READ_DELIVERY)}
+            />
+          </Route>
+
+          <Route path="/reports">
+            <Route
+              path=""
+              element={gated(<ReportsPage />, routeSeo.reports, PERMISSIONS.READ_REPORTS)}
+            />
+            <Route
+              path=":id"
+              element={gated(<ReportDetailsPage />, routeSeo.reports, PERMISSIONS.READ_REPORTS)}
             />
           </Route>
 
