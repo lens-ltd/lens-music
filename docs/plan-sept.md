@@ -902,6 +902,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | LIFE-5 | A copy that is edited and reviewed, then written over the release and sent as an update; recordings and codes stay | 1 | done |
 | LIFE-8 | Every recorded step of a release moves its songs, with a migration for older ones | 1 | done |
 | ID-3 | A pattern and a next number per label, given at submission | 1 | done |
+| UI-6 | A bell with news about releases, artists, splits and payouts, kept for 90 days | 1 | done |
 
 ---
 

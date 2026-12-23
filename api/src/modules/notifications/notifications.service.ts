@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, LessThan, Repository } from 'typeorm';
+import { Notification } from '../../entities/notification.entity';
 import { User } from '../../entities/user.entity';
 import { UUID } from '../../types/common.types';
+import { JOB_QUEUE, JobQueue } from '../queue/job-queue';
 import { NotificationEvent } from './notification-events';
 
 export interface NotificationSetting {
@@ -10,10 +12,48 @@ export interface NotificationSetting {
   email: boolean;
 }
 
-/** Which emails each person wants (ACCT-2). Everything is on until they turn it off. */
+const KEEP_DAYS = 90;
+/** What the bell lists: the newest. Older ones can be found where they happened. */
+const LISTED = 30;
+
+/** Which emails each person wants (ACCT-2), all until they turn one off, and what the bell shows them (UI-6). */
 @Injectable()
-export class NotificationsService {
-  constructor(@InjectRepository(User) private readonly users: Repository<User>) {}
+export class NotificationsService implements OnModuleInit {
+  constructor(
+    @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(Notification) private readonly notifications: Repository<Notification>,
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
+  ) {}
+
+  onModuleInit() {
+    this.queue.registerRecurring('notifications.forget-old', '20 3 * * *', () => this.removeOld());
+  }
+
+  async removeOld(): Promise<void> {
+    await this.notifications.delete({ createdAt: LessThan(new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000)) });
+  }
+
+  async list(userId: UUID): Promise<{ rows: Notification[]; unread: number }> {
+    const [rows, unread] = await Promise.all([
+      this.notifications.find({
+        where: { userId },
+        select: { id: true, createdAt: true, kind: true, subject: true, path: true, readAt: true },
+        order: { createdAt: 'DESC', id: 'ASC' },
+        take: LISTED,
+      }),
+      this.notifications.count({ where: { userId, readAt: IsNull() } }),
+    ]);
+    return { rows, unread };
+  }
+
+  /** Marks what the person has been shown. One that came in since stays unread. */
+  async markRead(userId: UUID, until: Date): Promise<void> {
+    await this.notifications.query(
+      `UPDATE "notifications" SET "read_at" = now()
+        WHERE "user_id" = $1 AND "read_at" IS NULL AND date_trunc('milliseconds', "created_at") <= $2`,
+      [userId, until],
+    );
+  }
 
   private async turnedOff(userId: UUID): Promise<string[]> {
     const user = await this.users.findOne({ where: { id: userId }, select: { id: true, emailsOff: true } });

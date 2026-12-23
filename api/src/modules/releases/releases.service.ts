@@ -1,4 +1,6 @@
 import { NotificationEvent } from '../notifications/notification-events';
+import { NotificationKind } from '../../entities/notification.entity';
+import { tellPerson } from '../notifications/tell-person';
 import { NotificationsService } from '../notifications/notifications.service';
 import { activeWorkspaceId } from '../../common/workspace-scope';
 import { recordStatusChange } from './release-history';
@@ -551,6 +553,16 @@ export class ReleaseService {
     release: Release,
     outcome: 'APPROVED' | 'REJECTED',
   ): Promise<void> {
+    const isApproved = outcome === 'APPROVED';
+    // An approved change is part of the release now.
+    const releaseId = isApproved ? release.revisionOfId ?? release.id : release.id;
+    if (release.createdById) {
+      await tellPerson(this.dataSource.manager, { userId: release.createdById }, {
+        kind: isApproved ? NotificationKind.RELEASE_APPROVED : NotificationKind.RELEASE_SENT_BACK,
+        subject: release.title,
+        path: `/releases/${releaseId}`,
+      }).catch((error) => this.logger.warn(`A notification about release ${release.id} was not saved: ${errorText(error)}`));
+    }
     const recipient = release.createdBy?.email;
     if (!recipient) {
       return;
@@ -564,8 +576,7 @@ export class ReleaseService {
         releaseTitle: release.title,
         outcome,
         reviewNotes: reasonText ? `${reasonText}. ${release.reviewNotes ?? ''}`.trim() : release.reviewNotes,
-        // An approved change is part of the release now.
-        releaseId: outcome === 'APPROVED' ? release.revisionOfId ?? release.id : release.id,
+        releaseId,
       });
     } catch (error) {
       this.logger.warn(

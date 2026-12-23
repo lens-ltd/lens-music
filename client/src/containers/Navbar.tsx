@@ -17,9 +17,9 @@ import {
   LuLogOut,
   LuMenu,
   LuPlus,
-  
   LuSettings,
 } from 'react-icons/lu';
+import NotificationsMenu from './NotificationsMenu';
 import LanguageSelector from '@/components/inputs/LanguageSelector';
 import { Icon } from '@/components/ui/icon';
 import { useI18n } from '@/i18n/i18n';
@@ -132,7 +132,7 @@ const Navbar = ({
   const derived = useDerivedBreadcrumb();
   const trail = breadcrumb ?? derived;
 
-  const [openMenu, setOpenMenu] = useState<'create' | 'account' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'create' | 'bell' | 'account' | null>(null);
   const closeMenus = useRef(() => setOpenMenu(null)).current;
   const menusRef = useDismiss(closeMenus);
   const createEntries = getQuickCreateForUser(usePermissions());
@@ -217,7 +217,7 @@ const Navbar = ({
         <div ref={menusRef} className="flex shrink-0 items-center gap-1.5">
           {actions}
           {createEntries.length > 0 && onCreate && (
-            <div className="relative">
+            <div className={cn('relative', actions && 'max-sm:hidden')}>
               <button
                 type="button"
                 className={cn(iconButtonClassName, 'size-8')}
@@ -250,6 +250,15 @@ const Navbar = ({
                 ))}
               </ul>
             </div>
+          )}
+
+          {user && !standalone && (
+            <NotificationsMenu
+              isOpen={openMenu === 'bell'}
+              onToggle={() => setOpenMenu((current) => (current === 'bell' ? null : 'bell'))}
+              onClose={closeMenus}
+              className={actions ? 'max-sm:hidden' : undefined}
+            />
           )}
 
           <div className="relative">

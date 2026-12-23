@@ -10,7 +10,7 @@ import {
   UnmatchedLinesResponse,
 } from '@/types/models/report.types';
 import type { CatalogueTrack, LyricsState } from '@/types/models/catalogueTrack.types';
-import type { NotificationSetting } from '@/types/models/notification.types';
+import type { Notification, NotificationSetting } from '@/types/models/notification.types';
 import type { SecurityEvent, SecurityEventKind } from '@/types/models/securityEvent.types';
 import { ReleaseHistoryStep, ReleaseReview } from "@/types/models/releaseReview.types";
 import {
@@ -239,6 +239,10 @@ export const apiQuerySlice = createApi({
             ),
           },
         }),
+      }),
+
+      fetchNotifications: builder.query<{ data: { rows: Notification[]; unread: number } }, void>({
+        query: () => ({ url: "/notifications", method: "GET" }),
       }),
 
       fetchNotificationSettings: builder.query<{ data: NotificationSetting[] }, void>({
@@ -734,6 +738,7 @@ export const {
   useLazyFetchRolesQuery,
   useLazyFetchRoleByIdQuery,
   useFetchAuditLogsQuery,
+  useFetchNotificationsQuery,
   useFetchNotificationSettingsQuery,
   useFetchSecurityEventsQuery,
   useFetchDeliveriesQuery,

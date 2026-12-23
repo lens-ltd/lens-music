@@ -10,6 +10,7 @@ What Lens Music knows about people, where it is, who can read it and when it goe
 | Password (bcrypt hash) | `user` | Nobody. It never leaves the API | Until it is changed |
 | Two-step sign-in key (encrypted) and recovery codes (hashed) | `user_mfa`, `mfa_recovery_codes` | Nobody | Until it is turned off |
 | Where someone is signed in: browser, IP address, times | `sessions` | The person | 30 days after the session ends |
+| What the bell told someone: the event and the title it was about | `notifications` | The person | 90 days |
 | Sign-in attempts: hashed email, IP address | `auth_attempts` | Nobody through the app | 30 days |
 | Security events: person, IP address, hashed email | `security_events` | Staff with `READ_AUDIT_LOG` | 12 months |
 | Audit log: person, email, IP address, what changed | `audit_logs` | Staff with `READ_AUDIT_LOG` | No limit yet; the owner has to choose one |

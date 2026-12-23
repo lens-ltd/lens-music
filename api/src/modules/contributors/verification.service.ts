@@ -1,4 +1,6 @@
 import { NotificationEvent } from '../notifications/notification-events';
+import { NotificationKind } from '../../entities/notification.entity';
+import { tellPerson } from '../notifications/tell-person';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
   BadRequestException,
@@ -358,6 +360,19 @@ export class VerificationService {
   ): Promise<void> {
     try {
       const asker = request.requestedBy;
+      if (asker) {
+        const artist = await this.dataSource.getRepository(Contributor).findOne({ where: { id: contributorId } });
+        await tellPerson(this.dataSource.manager, { userId: asker.id }, {
+          kind:
+            request.status === VerificationRequestStatus.APPROVED
+              ? NotificationKind.ARTIST_VERIFIED
+              : request.status === VerificationRequestStatus.NEEDS_INFO
+                ? NotificationKind.ARTIST_NEEDS_INFO
+                : NotificationKind.ARTIST_REFUSED,
+          subject: artist?.displayName || artist?.name,
+          path: `/contributors/${contributorId}`,
+        });
+      }
       if (asker && !(await this.notifications.wantsEmail(asker.id, NotificationEvent.VERIFICATION))) return;
       const contributor = await this.dataSource
         .getRepository(Contributor)

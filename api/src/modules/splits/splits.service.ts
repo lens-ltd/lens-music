@@ -1,3 +1,5 @@
+import { NotificationKind } from '../../entities/notification.entity';
+import { tellPerson } from '../notifications/tell-person';
 import {
   BadRequestException,
   ConflictException,
@@ -125,6 +127,11 @@ export class SplitsService {
     for (const [email, basisPoints] of asked) {
       if (isDeletedAddress(email)) continue;
       await this.send(() =>
+        tellPerson(this.dataSource.manager, { email }, {
+          kind: NotificationKind.SPLIT_REQUESTED, subject: track.title, path: '/splits',
+        }),
+      );
+      await this.send(() =>
         this.email.sendSplitRequestEmail({ to: email, trackTitle: track.title, workspaceName, basisPoints }),
       );
     }
@@ -227,13 +234,16 @@ export class SplitsService {
       ? await this.dataSource.getRepository(User).findOneBy({ id: sheet.createdById })
       : null;
     const to = owner?.email;
-    if (!track || !to) return;
+    if (!track || !owner || !to) return;
+    const path = `/releases/${track.releaseId}/manage-tracks/${track.id}`;
+    const kind = status === SplitSheetStatus.DECLINED ? NotificationKind.SPLIT_DECLINED : NotificationKind.SPLIT_AGREED;
+    await this.send(() => tellPerson(this.dataSource.manager, { userId: owner.id }, { kind, subject: track.title, path }));
     await this.send(() =>
       this.email.sendSplitAnswerEmail({
         to,
         trackTitle: track.title,
         declinedBy: status === SplitSheetStatus.DECLINED ? email : null,
-        trackUrl: `/releases/${track.releaseId}/manage-tracks/${track.id}`,
+        trackUrl: path,
       }),
     );
   }
