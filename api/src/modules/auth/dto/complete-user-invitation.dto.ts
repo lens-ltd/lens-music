@@ -1,9 +1,9 @@
 import { IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import { PersonName } from '../../../helpers/person-name.helper';
 import { PhoneNumberField } from '../../../helpers/phone.helper';
 
 export class CompleteUserInvitationDto {
-  @IsString()
-  @IsNotEmpty()
+  @PersonName()
   name: string;
 
   @IsString()

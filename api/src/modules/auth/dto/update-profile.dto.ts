@@ -1,9 +1,10 @@
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { PersonName } from '../../../helpers/person-name.helper';
 import { PhoneNumberField } from '../../../helpers/phone.helper';
 
 export class UpdateProfileDto {
   @IsOptional()
-  @IsString()
+  @PersonName()
   name?: string;
 
   @IsOptional()

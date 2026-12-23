@@ -18,6 +18,8 @@ export const createTestApp = async (): Promise<INestApplication> => {
   }).compile();
 
   const app = configureApp(moduleRef.createNestApplication());
-  await app.init();
+  // One loopback port for the suite. Without it supertest opens a new port for
+  // every request, and another program on the machine can answer on it.
+  await app.listen(0, '127.0.0.1');
   return app;
 };

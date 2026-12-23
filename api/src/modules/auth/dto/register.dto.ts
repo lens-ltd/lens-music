@@ -1,4 +1,5 @@
 import { IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import { PersonName } from '../../../helpers/person-name.helper';
 import { PhoneNumberField } from '../../../helpers/phone.helper';
 
 export class RegisterDto {
@@ -6,8 +7,7 @@ export class RegisterDto {
   @IsNotEmpty()
   email: string;
 
-  @IsString()
-  @IsNotEmpty()
+  @PersonName()
   name: string;
 
   @IsString()
