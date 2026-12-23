@@ -1,9 +1,9 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { Role } from "@/types/models/role.types";
+import { Role, RoleDetails } from "@/types/models/role.types";
 
 export interface RoleState {
   rolesList: Role[];
-  role?: Role;
+  role?: RoleDetails;
   selectedRole?: Role;
   deleteRoleModal: boolean;
 }

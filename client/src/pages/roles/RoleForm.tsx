@@ -5,22 +5,23 @@ import TextArea from '@/components/inputs/TextArea';
 import SectionCard from '@/components/layout/SectionCard';
 import { useI18n } from '@/i18n/i18n';
 import PermissionGroups from '@/pages/roles/PermissionGroups';
+import { useFetchPermissionAreasQuery } from '@/state/api/apiQuerySlice';
+import { useAppSelector } from '@/state/hooks';
 
 import { LuInfo } from 'react-icons/lu';
 
 export interface RoleFormValues {
   name: string;
   description: string;
+  permissions: string[];
 }
 
 interface RoleFormProps {
   values: RoleFormValues;
   onChange: (values: RoleFormValues) => void;
   onSubmit: (event: FormEvent) => void;
-  /** Names of the permissions the role holds now. */
-  permissions: string[];
-  /** Says why the permission switches cannot be changed. */
-  permissionsNote: string;
+  /** A role Lens ships with: its name and permissions are fixed. */
+  isSystem?: boolean;
   submitLabel: string;
   cancelRoute: string;
   isSubmitting: boolean;
@@ -31,13 +32,21 @@ const RoleForm = ({
   values,
   onChange,
   onSubmit,
-  permissions,
-  permissionsNote,
+  isSystem,
   submitLabel,
   cancelRoute,
   isSubmitting,
 }: RoleFormProps) => {
   const { t } = useI18n();
+  const { data: areas } = useFetchPermissionAreasQuery();
+  const ownPermissions = useAppSelector((state) => state.auth.user?.permissions);
+
+  const toggle = (permission: string, checked: boolean) => {
+    const next = new Set(values.permissions);
+    if (checked) next.add(permission);
+    else next.delete(permission);
+    onChange({ ...values, permissions: [...next] });
+  };
 
   return (
     <form onSubmit={onSubmit} className="flex w-full max-w-[720px] flex-col gap-8">
@@ -48,6 +57,7 @@ const RoleForm = ({
             placeholder={t('pages.roles.field.namePlaceholder')}
             value={values.name}
             onChange={(e) => onChange({ ...values, name: e.target.value })}
+            readOnly={isSystem}
             required
           />
           <div className="sm:col-span-2">
@@ -69,9 +79,16 @@ const RoleForm = ({
       >
         <p className="mb-5 flex items-start gap-2 rounded-md bg-(--surface) px-3 py-2.5 type-body text-(--ink)">
           <LuInfo className="mt-0.5 size-4 shrink-0 text-(--muted)" aria-hidden="true" />
-          {permissionsNote}
+          {t(isSystem ? 'pages.roles.permissions.systemNote' : 'pages.roles.permissions.ownNote')}
         </p>
-        <PermissionGroups mode="edit" granted={permissions} disabled />
+        <PermissionGroups
+          mode="edit"
+          areas={areas?.data ?? []}
+          granted={values.permissions}
+          disabled={isSystem}
+          editable={ownPermissions ?? []}
+          onToggle={toggle}
+        />
       </SectionCard>
 
       <div className="flex justify-end gap-2">

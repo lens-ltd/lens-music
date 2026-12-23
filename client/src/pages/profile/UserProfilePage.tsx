@@ -11,6 +11,7 @@ import PermissionGroups from "@/pages/roles/PermissionGroups";
 import { useUpdateProfileMutation } from "@/state/api/apiMutationSlice";
 import { setSession } from "@/state/features/authSlice";
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
+import { useFetchPermissionAreasQuery } from "@/state/api/apiQuerySlice";
 import {
   PHONE_INVALID_MESSAGE,
   formatPhone,
@@ -82,6 +83,7 @@ const UserProfilePage = () => {
   };
 
   const permissions = user?.permissions ?? [];
+  const { data: areas } = useFetchPermissionAreasQuery();
 
   return (
     <UserLayout>
@@ -223,7 +225,9 @@ const UserProfilePage = () => {
               <KeyValuePair
                 keyText="role"
                 label={t("pages.profile.field.role")}
-                valueText={capitalizeString(user?.roleName)}
+                valueText={(user?.roles ?? [])
+                  .map((role: { name: string }) => capitalizeString(role.name))
+                  .join(", ")}
                 emptyText={t("pages.profile.noRole")}
               />
               <KeyValuePair
@@ -254,7 +258,7 @@ const UserProfilePage = () => {
               title={t("pages.profile.section.permissions")}
               description={t("pages.profile.section.permissionsDescription")}
             >
-              <PermissionGroups granted={permissions} />
+              <PermissionGroups areas={areas?.data ?? []} granted={permissions} />
             </SectionCard>
           )
         )}

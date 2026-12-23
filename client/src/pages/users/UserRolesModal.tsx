@@ -1,8 +1,9 @@
 import Button from "@/components/inputs/Button";
-import Combobox from "@/components/inputs/Combobox";
+import Loader from "@/components/inputs/Loader";
 import Modal from "@/components/modals/Modal";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useFetchRoles } from "@/hooks/roles/roles.hooks";
-import { useAssignUserRole } from "@/hooks/users/userMutations.hooks";
+import { useSetUserRoles } from "@/hooks/users/userMutations.hooks";
 import {
   setAssignUserRoleModal,
   setSelectedUser,
@@ -10,26 +11,34 @@ import {
 import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { useI18n } from "@/i18n/i18n";
 import { capitalizeString } from "@/utils/strings.helper";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
-const AssignUserRole = () => {
+interface UserRolesModalProps {
+  onSaved?: () => void;
+}
+
+/**
+ * Chooses the roles a user holds: any number of them. A role that grants a
+ * permission the person choosing does not hold cannot be given or taken away;
+ * the API applies the same rule.
+ */
+const UserRolesModal = ({ onSaved }: UserRolesModalProps) => {
   const dispatch = useAppDispatch();
   const { t } = useI18n();
+  const baseId = useId();
   const { assignUserRoleModal, selectedUser } = useAppSelector(
     (state) => state.user,
   );
   const { rolesList } = useAppSelector((state) => state.role);
-  const [selectedRoleId, setSelectedRoleId] = useState<string>("");
+  const ownPermissions = useAppSelector((state) => state.auth.user?.permissions);
+  const [selected, setSelected] = useState<string[]>([]);
 
   const { fetchRoles, isFetching: rolesLoading } = useFetchRoles();
-  const { assignUserRole, isLoading, data, isSuccess, isError, error, reset } =
-    useAssignUserRole();
+  const { setUserRoles, isLoading } = useSetUserRoles();
 
   const closeModal = useCallback(() => {
     dispatch(setAssignUserRoleModal(false));
     dispatch(setSelectedUser(undefined));
-    setSelectedRoleId("");
   }, [dispatch]);
 
   useEffect(() => {
@@ -38,85 +47,96 @@ const AssignUserRole = () => {
     }
   }, [assignUserRoleModal, fetchRoles]);
 
-  // Best-effort preselect: users only carry roleName, so match by name.
-  useEffect(() => {
-    if (assignUserRoleModal && selectedUser?.roleName) {
-      const currentRole = rolesList.find(
-        (role) => role.name === selectedUser.roleName,
-      );
-      if (currentRole) {
-        setSelectedRoleId(currentRole.id);
-      }
-    }
-  }, [assignUserRoleModal, selectedUser?.roleName, rolesList]);
+  const current = useMemo(
+    () => (selectedUser?.roles ?? []).map((role) => role.id),
+    [selectedUser?.roles],
+  );
 
   useEffect(() => {
-    if (isSuccess) {
-      toast.success(data?.message || t("pages.users.assign.success"));
-      reset();
+    if (assignUserRoleModal) setSelected(current);
+  }, [assignUserRoleModal, current]);
+
+  const own = useMemo(() => new Set(ownPermissions ?? []), [ownPermissions]);
+  const changed =
+    selected.length !== current.length || selected.some((id) => !current.includes(id));
+
+  const toggle = (roleId: string, checked: boolean) =>
+    setSelected((ids) => (checked ? [...ids, roleId] : ids.filter((id) => id !== roleId)));
+
+  const save = async () => {
+    if (!selectedUser?.id) return;
+    if (await setUserRoles(selectedUser.id, selected)) {
+      onSaved?.();
       closeModal();
     }
-  }, [isSuccess, data, reset, closeModal, t]);
-
-  useEffect(() => {
-    if (isError) {
-      const message =
-        (error as { data?: { message?: string } })?.data?.message ||
-        t("pages.users.assign.error");
-      toast.error(message);
-      reset();
-    }
-  }, [isError, error, reset, t]);
-
-  const roleOptions = useMemo(
-    () =>
-      (rolesList || []).map((role) => ({
-        value: role.id,
-        label: capitalizeString(role.name),
-      })),
-    [rolesList],
-  );
+  };
 
   return (
     <Modal
       isOpen={assignUserRoleModal}
       onClose={closeModal}
-      heading={t("action.assignRole")}
+      heading={t("pages.users.roles.heading")}
     >
-      <article className="w-full flex flex-col gap-4">
+      <article className="flex w-full flex-col gap-4">
         <p className="type-body text-(--muted)">
-          {t("pages.users.assign.body", {
+          {t("pages.users.roles.body", {
             name:
               selectedUser?.name ||
               selectedUser?.email ||
               t("pages.users.assign.thisUser"),
           })}
         </p>
-        <Combobox
-          label={t("pages.users.role")}
-          required
-          placeholder={t("pages.users.assign.placeholder")}
-          options={roleOptions}
-          value={selectedRoleId}
-          onChange={setSelectedRoleId}
-          isLoading={rolesLoading}
-        />
+        {rolesLoading && rolesList.length === 0 ? (
+          <div className="flex justify-center py-6">
+            <Loader className="text-(--signal)" />
+          </div>
+        ) : (
+          <ul className="flex max-h-[50vh] flex-col overflow-y-auto">
+            {rolesList.map((role) => {
+              const mine = (role.permissions ?? []).every((name) => own.has(name));
+              const inputId = `${baseId}-${role.id}`;
+              return (
+                <li
+                  key={role.id}
+                  className="flex items-start gap-3 border-b border-(--line) py-2.5 last:border-b-0"
+                >
+                  <Checkbox
+                    id={inputId}
+                    className="mt-0.5"
+                    checked={selected.includes(role.id)}
+                    disabled={!mine}
+                    onCheckedChange={(checked) => toggle(role.id, checked === true)}
+                  />
+                  <label htmlFor={inputId} className="flex min-w-0 flex-col">
+                    <span className={`type-body ${mine ? "text-(--ink)" : "text-(--muted)"}`}>
+                      {capitalizeString(role.name)}
+                    </span>
+                    <span className="type-meta">
+                      {mine ? role.description : t("pages.users.roles.notYours")}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {selected.length === 0 && (
+          <p className="type-meta">{t("pages.users.roles.noneWarning")}</p>
+        )}
         <div className="flex justify-end gap-3">
           <Button type="button" onClick={closeModal}>
             {t("pages.users.cancel")}
           </Button>
           <Button
             primary
-            submit
             isLoading={isLoading}
-            disabled={!selectedRoleId || !selectedUser?.id}
+            disabled={!changed || !selectedUser?.id || isLoading}
             onClick={(e) => {
               e.preventDefault();
-              if (!selectedUser?.id || !selectedRoleId) return;
-              assignUserRole({ id: selectedUser.id, roleId: selectedRoleId });
+              void save();
             }}
           >
-            {t("action.assignRole")}
+            {t("pages.users.roles.save")}
           </Button>
         </div>
       </article>
@@ -124,4 +144,4 @@ const AssignUserRole = () => {
   );
 };
 
-export default AssignUserRole;
+export default UserRolesModal;

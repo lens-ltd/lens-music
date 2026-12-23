@@ -10,9 +10,12 @@ import { useCallback, useEffect } from "react";
 
 import { LuPlus } from 'react-icons/lu';
 import { useI18n } from '@/i18n/i18n';
+import { useCan } from '@/hooks/auth/useCan';
+import { PERMISSIONS } from '@/constants/permission.constants';
 
 const RolesPage = () => {
   const { t } = useI18n();
+  const can = useCan();
   // STATE
   const { rolesList } = useAppSelector((state) => state.role);
 
@@ -44,9 +47,11 @@ const RolesPage = () => {
         title={t('nav.roles')}
         description={t('pages.roles.description')}
         action={
-          <Button icon={LuPlus} primary route="/roles/create">
-            {t('pages.roles.create')}
-          </Button>
+          can(PERMISSIONS.MANAGE_ROLE) ? (
+            <Button icon={LuPlus} primary route="/roles/create">
+              {t('pages.roles.create')}
+            </Button>
+          ) : undefined
         }
       />
       <div className="flex w-full flex-col gap-4">

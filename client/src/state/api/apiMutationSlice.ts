@@ -133,7 +133,7 @@ export const apiMutationSlice = createApi({
       }),
 
       createRole: builder.mutation({
-        query: (body: { name: string; description?: string; createdById?: string }) => ({
+        query: (body: { name: string; description?: string; permissions?: string[] }) => ({
           url: "/roles",
           method: "POST",
           body,
@@ -141,7 +141,7 @@ export const apiMutationSlice = createApi({
       }),
 
       updateRole: builder.mutation({
-        query: ({ id, body }: { id: string; body: { name?: string; description?: string } }) => ({
+        query: ({ id, body }: { id: string; body: { name?: string; description?: string | null } }) => ({
           url: `/roles/${id}`,
           method: "PATCH",
           body,
@@ -155,11 +155,30 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
-      assignUserRole: builder.mutation({
-        query: ({ id, roleId }: { id: string; roleId: string }) => ({
-          url: `/users/${id}/role`,
+      /** Replaces the permissions a role grants. */
+      setRolePermissions: builder.mutation({
+        query: ({ id, permissions }: { id: string; permissions: string[] }) => ({
+          url: `/roles/${id}/permissions`,
+          method: "PUT",
+          body: { permissions },
+        }),
+      }),
+
+      /** Replaces the roles a user holds. */
+      setUserRoles: builder.mutation({
+        query: ({ id, roleIds }: { id: string; roleIds: string[] }) => ({
+          url: `/users/${id}/roles`,
+          method: "PUT",
+          body: { roleIds },
+        }),
+      }),
+
+      /** Deactivates or reactivates an account. */
+      setUserStatus: builder.mutation({
+        query: ({ id, status }: { id: string; status: "ACTIVE" | "INACTIVE" }) => ({
+          url: `/users/${id}/status`,
           method: "PATCH",
-          body: { roleId },
+          body: { status },
         }),
       }),
 
@@ -1032,6 +1051,8 @@ export const {
   useCreateRoleMutation,
   useUpdateRoleMutation,
   useDeleteRoleMutation,
-  useAssignUserRoleMutation,
+  useSetRolePermissionsMutation,
+  useSetUserRolesMutation,
+  useSetUserStatusMutation,
 } = apiMutationSlice;
 export default apiMutationSlice;

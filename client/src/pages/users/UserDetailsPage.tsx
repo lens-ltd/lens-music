@@ -8,7 +8,12 @@ import UserLayout from "@/containers/UserLayout";
 import { PERMISSIONS } from "@/constants/permission.constants";
 import { useFetchUserById } from "@/hooks/users/users.hooks";
 import { useI18n } from "@/i18n/i18n";
-import AssignUserRole from "@/pages/users/AssignUserRole";
+import PermissionGroups from "@/pages/roles/PermissionGroups";
+import UserRolesModal from "@/pages/users/UserRolesModal";
+import Modal from "@/components/modals/Modal";
+import { useCan } from "@/hooks/auth/useCan";
+import { useSetUserStatus } from "@/hooks/users/userMutations.hooks";
+import { useFetchPermissionAreasQuery } from "@/state/api/apiQuerySlice";
 import {
   setAssignUserRoleModal,
   setSelectedUser,
@@ -17,8 +22,8 @@ import { useAppDispatch, useAppSelector } from "@/state/hooks";
 import { User } from "@/types/models/user.types";
 import { formatPhone } from "@/utils/phone.helper";
 import { capitalizeString, formatDate } from "@/utils/strings.helper";
-import { useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 
 const DATE_FORMAT = "D MMM YYYY, HH:mm";
 
@@ -39,19 +44,23 @@ const UserDetailsPage = () => {
     data: fetchedUser,
   } = useFetchUserById();
   const dispatch = useAppDispatch();
-  const { user: storeUser, assignUserRoleModal } = useAppSelector(
-    (state) => state.user,
-  );
+  const { user: storeUser } = useAppSelector((state) => state.user);
   const { user: authUser } = useAppSelector((state) => state.auth);
-  const canAssignRole = authUser?.permissions?.includes(
-    PERMISSIONS.UPDATE_USER,
-  );
+  const can = useCan();
+  const isSelf = authUser?.id === id;
+  // Nobody changes their own roles or status; the API refuses it too.
+  const canAssignRole = can(PERMISSIONS.ASSIGN_ROLE) && !isSelf;
+  const canSetStatus = can(PERMISSIONS.UPDATE_USER) && !isSelf;
+  const canSeeRoles = can(PERMISSIONS.READ_ROLE);
+  const { data: areas } = useFetchPermissionAreasQuery();
+  const { setUserStatus, isLoading: isSavingStatus } = useSetUserStatus();
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   useEffect(() => {
-    if (id && !assignUserRoleModal) {
+    if (id) {
       void fetchUserById({ id });
     }
-  }, [fetchUserById, id, assignUserRoleModal]);
+  }, [fetchUserById, id]);
 
   const user: User | undefined = useMemo(() => {
     if (fetchedUser && fetchedUser.id === id) {
@@ -93,6 +102,17 @@ const UserDetailsPage = () => {
 
   const displayName = user.name || user.email || t("pages.users.unnamed");
   const permissionCount = user.permissions?.length ?? 0;
+  const roles = user.roles ?? [];
+  const isActive = user.status === "ACTIVE";
+  const reload = () => {
+    if (id) void fetchUserById({ id });
+  };
+  const changeStatus = async (status: "ACTIVE" | "INACTIVE") => {
+    if (await setUserStatus(user.id, status)) {
+      setConfirmDeactivate(false);
+      reload();
+    }
+  };
 
   return (
     <UserLayout breadcrumb={[usersCrumb, { label: displayName }]}>
@@ -101,19 +121,34 @@ const UserDetailsPage = () => {
         meta={<StatusBadge status={user.status} />}
         description={t("pages.users.detailsDescription")}
         action={
-          canAssignRole && (
-            <Button
-              primary
-              onClick={(e) => {
-                e.preventDefault();
-                dispatch(setSelectedUser(user));
-                dispatch(setAssignUserRoleModal(true));
-              }}
-            >
-              {user.roleName
-                ? t("pages.users.changeRole")
-                : t("action.assignRole")}
-            </Button>
+          (canAssignRole || canSetStatus) && (
+            <div className="flex flex-wrap gap-2">
+              {canSetStatus && (
+                <Button
+                  danger={isActive}
+                  isLoading={!isActive && isSavingStatus}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (isActive) setConfirmDeactivate(true);
+                    else void changeStatus("ACTIVE");
+                  }}
+                >
+                  {t(isActive ? "pages.users.status.deactivate" : "pages.users.status.reactivate")}
+                </Button>
+              )}
+              {canAssignRole && (
+                <Button
+                  primary
+                  onClick={(e) => {
+                    e.preventDefault();
+                    dispatch(setSelectedUser(user));
+                    dispatch(setAssignUserRoleModal(true));
+                  }}
+                >
+                  {t("pages.users.roles.change")}
+                </Button>
+              )}
+            </div>
           )
         }
       />
@@ -159,28 +194,51 @@ const UserDetailsPage = () => {
           title={t("pages.users.section.access")}
           description={t("pages.users.section.accessDescription")}
         >
-          <KeyValueList>
-            <KeyValuePair
-              keyText="role"
-              label={t("pages.users.role")}
-              valueText={capitalizeString(user.roleName)}
-              emptyText={t("pages.users.noRole")}
-            />
-            <KeyValuePair
-              keyText="permissions"
-              label={t("pages.users.field.permissions")}
-              valueText={
-                permissionCount
-                  ? t(
-                      permissionCount === 1
-                        ? "table.permission"
-                        : "table.permissionPlural",
-                      { count: permissionCount },
-                    )
-                  : undefined
-              }
-            />
-          </KeyValueList>
+          {roles.length === 0 ? (
+            <p className="type-body text-(--muted)">{t("pages.users.noRole")}</p>
+          ) : (
+            <ul className="flex flex-col">
+              {roles.map((role) => (
+                <li
+                  key={role.id}
+                  className="flex flex-col border-b border-(--line) py-2.5 first:pt-0 last:border-b-0 last:pb-0"
+                >
+                  {canSeeRoles ? (
+                    <Link
+                      to={`/roles/${role.id}`}
+                      className="type-body text-(--ink) underline-offset-2 hover:underline"
+                    >
+                      {capitalizeString(role.name)}
+                    </Link>
+                  ) : (
+                    <span className="type-body text-(--ink)">{capitalizeString(role.name)}</span>
+                  )}
+                  {role.description && <span className="type-meta">{role.description}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          variant="open"
+          title={t("pages.users.section.permissions")}
+          description={
+            permissionCount
+              ? t(
+                  permissionCount === 1
+                    ? "pages.users.permissions.countOne"
+                    : "pages.users.permissions.count",
+                  { count: permissionCount },
+                )
+              : undefined
+          }
+        >
+          <PermissionGroups
+            areas={areas?.data ?? []}
+            granted={user.permissions ?? []}
+            sources={user.permissionSources}
+          />
         </SectionCard>
 
         <SectionCard
@@ -220,7 +278,35 @@ const UserDetailsPage = () => {
           </KeyValueList>
         </SectionCard>
       </div>
-      <AssignUserRole />
+      <UserRolesModal onSaved={reload} />
+      <Modal
+        isOpen={confirmDeactivate}
+        onClose={() => setConfirmDeactivate(false)}
+        headingClassName="text-(--danger)"
+        heading={t("pages.users.status.confirmHeading", { name: displayName })}
+      >
+        <article className="flex w-full flex-col gap-4">
+          <p className="type-body leading-6 text-(--muted)">
+            {t("pages.users.status.confirmBody")}
+          </p>
+          <div className="flex justify-end gap-3">
+            <Button type="button" onClick={() => setConfirmDeactivate(false)}>
+              {t("pages.users.cancel")}
+            </Button>
+            <Button
+              danger
+              isLoading={isSavingStatus}
+              disabled={isSavingStatus}
+              onClick={(e) => {
+                e.preventDefault();
+                void changeStatus("INACTIVE");
+              }}
+            >
+              {t("pages.users.status.deactivate")}
+            </Button>
+          </div>
+        </article>
+      </Modal>
     </UserLayout>
   );
 };
