@@ -34,7 +34,7 @@ services:
       JWT_SECRET: this-computer-only-this-computer-only
       APP_URL: http://localhost:5173
       ADMIN_EMAIL: admin@example.com
-      ADMIN_INITIAL_PASSWORD: local lens music admin
+      ADMIN_INITIAL_PASSWORD: violet kettle harbour
       # Uploads and emails need real keys: give them when you start it.
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}

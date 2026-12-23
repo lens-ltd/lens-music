@@ -170,7 +170,7 @@ This starts Postgres and the API, creates the tables and adds a first admin. Not
 docker compose up --build
 ```
 
-- API: `http://localhost:8080/api`. Sign in as `admin@example.com` with `local lens music admin`; it asks for a new password.
+- API: `http://localhost:8080/api`. Sign in as `admin@example.com` with `violet kettle harbour`; it asks for a new password.
 - Postgres: `localhost:5433`, user `postgres`, password `local`.
 - If a port is taken: `API_PORT=8081 DB_PORT=5434 docker compose up --build`.
 - Uploads and emails need real keys: set the `CLOUDINARY_*` and `RESEND_*` variables when you start it.
