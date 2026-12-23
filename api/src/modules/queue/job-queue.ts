@@ -41,6 +41,8 @@ export interface JobQueue {
   ): Promise<string | null>;
   /** Jobs that used every attempt, newest first. */
   listFailed(limit?: number): Promise<FailedJob[]>;
+  /** Whether jobs are being worked right now. */
+  isRunning(): boolean;
 }
 
 /** Attempts per job, the first run included. */

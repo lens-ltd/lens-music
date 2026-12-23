@@ -812,7 +812,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | FIX-4 | Remove placeholder DDEX party IDs (DDEX-3) | 0 | done (#18) |
 | FIX-5 | Generating XML no longer records a send | 0 | done (#18) |
 | FIX-6 | Role assignment cannot escalate | 0 | done (#18) |
-| FIX-7 | Wizard first-load time | 0 | done (#18); keeping the instance warm is hosting config, still open |
+| FIX-7 | Wizard first-load time | 0 | done (#18); **Owner:** point the host's health check at `/api/health`, which keeps the instance warm |
 | FIX-8 | Remove the dead Settings menu item | 0 | done (#18) |
 | FIX-9 | Sign-in accepts autofilled values | 0 | done (#18) |
 | FIX-10 | Platform-wide dashboard for admins | 1 | done (#19); delivery queue added (#21) |
@@ -879,6 +879,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | SEC-23c | sharp 0.35 | 1 | done |
 | SEC-23d | Unused API packages removed | 1 | done |
 | SEC-23e | React Router 7; CI fails on high advisories | 1 | done |
+| OPS-6 | Health checks, request ids in the log, clean shutdown (error tracking service left out) | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---

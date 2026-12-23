@@ -5,6 +5,7 @@ import {
   OnApplicationShutdown,
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { withContext } from '../../common/request-context';
 import { resolveDbSsl } from '../../helpers/database.helper';
 import {
   describeError,
@@ -41,6 +42,7 @@ interface Boss {
 }
 
 const SCHEMA = 'pgboss';
+const RETRY_START_MS = 60_000;
 
 /**
  * pg-boss on the application's own Postgres: no extra infrastructure, and a
@@ -57,6 +59,9 @@ export class PgBossJobQueue
   private readonly recurring = new Map<string, string>();
   private boss?: Boss;
   private starting?: Promise<Boss>;
+  private working = false;
+  private stopping = false;
+  private retry?: NodeJS.Timeout;
 
   constructor(private readonly dataSource: DataSource) {}
 
@@ -69,7 +74,16 @@ export class PgBossJobQueue
     this.recurring.set(name, cron);
   }
 
+  isRunning(): boolean {
+    return this.working;
+  }
+
   async onApplicationBootstrap(): Promise<void> {
+    await this.work();
+  }
+
+  /** Starts working jobs. When that fails, tries again every minute. */
+  private async work(): Promise<void> {
     try {
       const boss = await this.getBoss();
       for (const name of this.handlers.keys()) {
@@ -78,16 +92,21 @@ export class PgBossJobQueue
       for (const [name, cron] of this.recurring) {
         await boss.schedule(name, cron, { payload: {}, attempt: 1 });
       }
+      this.working = true;
       this.logger.log(
         `Job queue started with ${this.handlers.size} handler(s)`,
       );
     } catch (error) {
       // The API still serves requests; jobs wait in the table until it can work them.
       this.logger.error(`Job queue failed to start: ${describeError(error)}`);
+      if (!this.stopping) this.retry = setTimeout(() => void this.work(), RETRY_START_MS).unref();
     }
   }
 
   async onApplicationShutdown(): Promise<void> {
+    this.stopping = true;
+    this.working = false;
+    clearTimeout(this.retry);
     await this.boss?.stop({ graceful: true, timeout: 10_000 }).catch(() => undefined);
   }
 
@@ -156,7 +175,8 @@ export class PgBossJobQueue
       const attempt = job.data?.attempt ?? 1;
       try {
         if (!handler) throw new Error(`No handler registered for "${name}"`);
-        await handler(job.data?.payload, { attempt, jobId: job.id });
+        const context = { attempt, jobId: job.id };
+        await withContext({ jobId: job.id }, () => handler(job.data?.payload, context));
       } catch (error) {
         const delay = retryDelayAfter(attempt);
         if (delay === null) {
