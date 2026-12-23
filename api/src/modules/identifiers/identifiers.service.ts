@@ -6,6 +6,7 @@ import { IsrcSequence } from '../../entities/isrc-sequence.entity';
 import { Release } from '../../entities/release.entity';
 import { Track } from '../../entities/track.entity';
 import { UpcPoolEntry } from '../../entities/upc-pool.entity';
+import { formatCatalogNumber, isLensCatalogNumber } from '../../helpers/catalogue-number';
 import { isValidUpc } from '../../helpers/releases.helper';
 import { isValidIsrc, normalizeIsrc } from '../../helpers/tracks.helper';
 import { UUID } from '../../types/common.types';
@@ -82,6 +83,35 @@ export class IdentifiersService {
     release.upc = next.upc;
     await manager.getRepository(Release).update(release.id, { upc: next.upc });
     return next.upc;
+  }
+
+  /**
+   * Numbers the release the way its label does (ID-3), in place of the number
+   * Lens made up when it was started. A number given earlier is kept.
+   */
+  async assignCatalogNumber(release: Release, manager: EntityManager): Promise<void> {
+    if (release.revisionOfId || !isLensCatalogNumber(release.catalogNumber)) return;
+    // Locked, so two submissions cannot take the same number.
+    const [label]: Array<{ id: string; pattern: string; next: number }> = await manager.query(
+      `SELECT l."id", l."catalog_pattern" AS "pattern", l."catalog_next_number" AS "next"
+         FROM "release_labels" rl JOIN "labels" l ON l."id" = rl."label_id"
+        WHERE rl."release_id" = $1 AND rl."type" = 'PRIMARY' AND l."catalog_pattern" IS NOT NULL
+        LIMIT 1 FOR UPDATE OF l`,
+      [release.id],
+    );
+    if (!label) return;
+
+    const year = new Date(release.digitalReleaseDate ?? Date.now()).getUTCFullYear();
+    const releases = manager.getRepository(Release);
+    let { next } = label;
+    let catalogNumber = formatCatalogNumber(label.pattern, year, next);
+    while (await releases.exist({ where: { workspaceId: release.workspaceId, catalogNumber }, withDeleted: true })) {
+      next += 1;
+      catalogNumber = formatCatalogNumber(label.pattern, year, next);
+    }
+    await manager.query(`UPDATE "labels" SET "catalog_next_number" = $2 WHERE "id" = $1`, [label.id, next + 1]);
+    release.catalogNumber = catalogNumber;
+    await releases.update(release.id, { catalogNumber });
   }
 
   /**

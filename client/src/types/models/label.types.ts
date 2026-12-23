@@ -9,6 +9,9 @@ export interface Label extends AbstractEntity {
   userId: string;
   country: string;
   ddexPartyId?: string;
+  /** How the label numbers its releases, e.g. KGL-YYYY-###. */
+  catalogPattern?: string | null;
+  catalogNextNumber?: number;
   user: User;
   releases: Release[];
 }
@@ -19,4 +22,7 @@ export interface LabelPayload {
   description?: string;
   country?: string;
   ddexPartyId?: string;
+  /** How the label numbers its releases, e.g. KGL-YYYY-###. */
+  catalogPattern?: string | null;
+  catalogNextNumber?: number;
 }

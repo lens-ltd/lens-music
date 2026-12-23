@@ -901,6 +901,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | ACCT-6 | Own data as JSON; deletion after 14 days with password and two-step code, records kept under a placeholder | 1 | done |
 | LIFE-5 | A copy that is edited and reviewed, then written over the release and sent as an update; recordings and codes stay | 1 | done |
 | LIFE-8 | Every recorded step of a release moves its songs, with a migration for older ones | 1 | done |
+| ID-3 | A pattern and a next number per label, given at submission | 1 | done |
 
 ---
 

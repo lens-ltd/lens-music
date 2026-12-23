@@ -119,6 +119,7 @@ const setup = (release: Release) => {
   };
   const saver = { save: jest.fn().mockResolvedValue(undefined) };
   const identifiers = {
+    assignCatalogNumber: jest.fn().mockResolvedValue(undefined),
     assignUpc: jest.fn().mockResolvedValue(undefined),
     assignIsrcs: jest.fn().mockResolvedValue(undefined),
   };

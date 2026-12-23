@@ -48,6 +48,13 @@ export class Label extends AbstractEntity {
   @Column({ name: 'ddex_party_id', type: 'varchar', length: 50, nullable: true })
   ddexPartyId?: string;
 
+  // CATALOGUE NUMBERS: how the label numbers its releases, e.g. KGL-YYYY-###, and the next number (ID-3)
+  @Column({ name: 'catalog_pattern', type: 'varchar', length: 30, nullable: true })
+  catalogPattern?: string | null;
+
+  @Column({ name: 'catalog_next_number', type: 'integer', nullable: false, default: 1 })
+  catalogNextNumber!: number;
+
   // DELETED AT: a deleted record is kept, because old releases still name it
   @DeleteDateColumn({ name: "deleted_at", type: "timestamp", nullable: true })
   deletedAt?: Date;
