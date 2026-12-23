@@ -29,11 +29,12 @@ import { ConfirmPasswordResetDto } from './dto/confirm-password-reset.dto';
 import { RequestUserInvitationDto } from './dto/request-user-invitation.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { CheckLinkDto } from './dto/check-link.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { User } from '../../entities/user.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { RateLimit } from '../rate-limit/rate-limits';
-import { Audited } from '../audit/audited.decorator';
+import { Audited, NotAudited } from '../audit/audited.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -138,10 +139,12 @@ export class AuthController {
     };
   }
 
-  @Get('invitations/:token')
+  @Post('invitations/check')
+  @NotAudited()
+  @HttpCode(HttpStatus.OK)
   @RateLimit('tokenCheck')
   @Public('the invitation link is the proof')
-  async getInvitation(@Param('token') token: string) {
+  async checkInvitation(@Body() { token }: CheckLinkDto) {
     const invitation = await this.authService.getInvitationByToken(token);
 
     return {
@@ -153,18 +156,12 @@ export class AuthController {
     };
   }
 
-  @Post('invitations/:token/complete')
+  @Post('invitations/complete')
   @RateLimit('tokenCheck')
   @HttpCode(HttpStatus.OK)
   @Public('the invitation link is the proof')
-  async completeInvitation(
-    @Param('token') token: string,
-    @Body() dto: CompleteUserInvitationDto,
-  ) {
-    const { user, accessToken } = await this.authService.completeInvitation({
-      ...dto,
-      token,
-    });
+  async completeInvitation(@Body() dto: CompleteUserInvitationDto) {
+    const { user, accessToken } = await this.authService.completeInvitation(dto);
     const { ...userWithoutPassword } = user as unknown as User;
 
     return {
@@ -278,10 +275,12 @@ export class AuthController {
     };
   }
 
-  @Get('password-reset/:token')
+  @Post('password-reset/check')
+  @NotAudited()
+  @HttpCode(HttpStatus.OK)
   @RateLimit('tokenCheck')
   @Public('the reset link is the proof')
-  async getPasswordReset(@Param('token') token: string) {
+  async checkPasswordReset(@Body() { token }: CheckLinkDto) {
     const resetRequest = await this.authService.getPasswordResetByToken(token);
 
     return {

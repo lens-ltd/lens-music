@@ -98,16 +98,17 @@ export const apiMutationSlice = createApi({
 
       validateInvitationToken: builder.query({
         query: ({ token }) => ({
-          url: `/auth/invitations/${token}`,
-          method: "GET",
+          url: "/auth/invitations/check",
+          method: "POST",
+          body: { token },
         }),
       }),
 
       completeInvitation: builder.mutation({
         query: ({ token, password, name, phoneNumber }) => ({
-          url: `/auth/invitations/${token}/complete`,
+          url: "/auth/invitations/complete",
           method: "POST",
-          body: { password, name, phoneNumber },
+          body: { token, password, name, phoneNumber },
         }),
       }),
 
@@ -230,8 +231,9 @@ export const apiMutationSlice = createApi({
 
       validatePasswordResetToken: builder.mutation({
         query: ({ token }) => ({
-          url: `/auth/password-reset/${token}`,
-          method: "GET",
+          url: "/auth/password-reset/check",
+          method: "POST",
+          body: { token },
         }),
       }),
 

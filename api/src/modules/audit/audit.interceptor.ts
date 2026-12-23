@@ -6,7 +6,7 @@ import { from, Observable } from 'rxjs';
 import { mergeMap } from 'rxjs/operators';
 import { AuditService } from './audit.service';
 import { AuditSnapshotService, diffSnapshots } from './audit-snapshot.service';
-import { AUDITED_KEY, AuditedOptions } from './audited.decorator';
+import { AUDITED_KEY, AuditedOptions, NOT_AUDITED_KEY } from './audited.decorator';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -44,7 +44,9 @@ export class AuditInterceptor implements NestInterceptor {
     const controller = context.getClass();
     const handler = context.getHandler();
     const audited = this.reflector.get<AuditedOptions | undefined>(AUDITED_KEY, handler);
-    const params = { ...(request.params as Record<string, string>) };
+    if (this.reflector.get<boolean>(NOT_AUDITED_KEY, handler)) return next.handle();
+    // No route has a secret in its address; this keeps it so for the log if one ever does.
+    const { token: _token, ...params } = request.params as Record<string, string>;
     const route = [Reflect.getMetadata(PATH_METADATA, controller), Reflect.getMetadata(PATH_METADATA, handler)]
       .filter((part) => part && part !== '/')
       .join('/');

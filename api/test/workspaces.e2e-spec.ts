@@ -217,7 +217,7 @@ describe('Workspaces (RBAC-9, ACCT-1, ACCT-5)', () => {
       const waiting = await http().get(`/api/workspaces/${labelWorkspace}/members`).set(as(owner)).expect(200);
       expect(waiting.body.data.invitations).toEqual([expect.objectContaining({ email: 'ws-new@example.com', role: 'EDITOR' })]);
       const token = send.mock.calls[0][0].invitationUrl.split('/').pop();
-      const done = await http().post(`/api/auth/invitations/${token}/complete`).send({ name: 'New Editor', password: TEST_PASSWORD }).expect(200);
+      const done = await http().post('/api/auth/invitations/complete').send({ token, name: 'New Editor', password: TEST_PASSWORD }).expect(200);
       expect(done.body.data.user.workspaces).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: labelWorkspace, role: 'EDITOR' })]),
       );

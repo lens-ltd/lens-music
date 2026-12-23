@@ -7,7 +7,7 @@ import { seedPermissions } from '../src/seeds/permission.seeds';
 import { seedRoles } from '../src/seeds/role.seeds';
 import { seedUsers } from '../src/seeds/user.seeds';
 import { createTestApp } from './utils/create-test-app';
-import { bearer, registerUser, TEST_PASSWORD } from './utils/users';
+import { bearer, registerUser, TEST_PASSWORD, lastLinkTo } from './utils/users';
 
 /**
  * Roles and permissions against a real database (RBAC-1 to RBAC-4): what a
@@ -418,13 +418,10 @@ describe('Roles and permissions (e2e)', () => {
         .set(bearer(root.token))
         .send({ email: 'rbac-invited@example.com', roleIds: [roleIds.ARTIST, roleIds.REVIEWER] })
         .expect(201);
-      const [invitation] = await dataSource.query(
-        `SELECT "token" FROM "user_invitations" WHERE "email" = $1`,
-        ['rbac-invited@example.com'],
-      );
+      const token = lastLinkTo('rbac-invited@example.com');
       const completed = await http()
-        .post(`/api/auth/invitations/${invitation.token}/complete`)
-        .send({ name: 'Invited', password: TEST_PASSWORD })
+        .post('/api/auth/invitations/complete')
+        .send({ token, name: 'Invited', password: TEST_PASSWORD })
         .expect(200);
       const session = await me(completed.body.data.accessToken);
       expect(session.roles.map((role: { name: string }) => role.name)).toEqual(['ARTIST', 'REVIEWER']);

@@ -21,7 +21,8 @@ const requestTiming = (req: Request, res: Response, next: NextFunction): void =>
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
     if (durationMs >= SLOW_REQUEST_MS) {
       logger.warn(
-        { method: req.method, path: req.originalUrl.split('?')[0], status: res.statusCode, durationMs: Math.round(durationMs) },
+        // The pattern, not the address: an address can hold an id or a secret.
+        { method: req.method, route: (req.route as { path?: string } | undefined)?.path ?? 'unknown', status: res.statusCode, durationMs: Math.round(durationMs) },
         'Slow request',
       );
     }

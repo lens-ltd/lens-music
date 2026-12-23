@@ -233,18 +233,12 @@ export class AuthService implements OnModuleInit {
     return new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000);
   }
 
-  private async sendInvitationEmail(invitation: UserInvitation): Promise<UserInvitation> {
-    if (!invitation.token || !invitation.expiresAt) {
-      throw new ValidationError(
-        'Invitation must have a token and expiry date before sending',
-        'AUTH SERVICE',
-      );
-    }
-
+  /** `token` is the link itself; the invitation only holds its hash. */
+  private async sendInvitationEmail(invitation: UserInvitation, token: string): Promise<UserInvitation> {
     try {
       await this.emailService.sendInvitationEmail({
         to: invitation.email,
-        invitationUrl: `${this.getAppUrl()}/auth/invitation/${invitation.token}`,
+        invitationUrl: `${this.getAppUrl()}/auth/invitation/${token}`,
         expiresInDays: this.getInvitationExpiryDays(),
       });
     } catch (error) {
@@ -426,7 +420,7 @@ export class AuthService implements OnModuleInit {
     const invitation = existingInvitation
       ? await this.userInvitationRepository.save({
           ...existingInvitation,
-          token,
+          tokenHash: this.hashToken(token),
           expiresAt,
           status: InvitationStatus.PENDING,
           completedAt: null,
@@ -436,7 +430,7 @@ export class AuthService implements OnModuleInit {
       : await this.userInvitationRepository.save(
           this.userInvitationRepository.create({
             email: normalizedEmail,
-            token,
+            tokenHash: this.hashToken(token),
             expiresAt,
             status: InvitationStatus.PENDING,
             completedAt: null,
@@ -445,7 +439,7 @@ export class AuthService implements OnModuleInit {
           }),
         );
 
-    return this.sendInvitationEmail(invitation);
+    return this.sendInvitationEmail(invitation, token);
   }
 
   /**
@@ -461,12 +455,15 @@ export class AuthService implements OnModuleInit {
       await this.createInvitation(email, invitedById);
       return;
     }
+    // The link sent before cannot be sent again, since only its hash is kept: this one replaces it.
+    const token = this.createToken();
     await this.sendInvitationEmail(
       await this.userInvitationRepository.save({
         ...pending,
-        token: pending.token ?? this.createToken(),
+        tokenHash: this.hashToken(token),
         expiresAt: this.getInvitationExpiryDate(),
       }),
+      token,
     );
   }
 
@@ -498,7 +495,7 @@ export class AuthService implements OnModuleInit {
           name: normalizedName,
           email: normalizedEmail,
           phoneNumber: normalizedPhoneNumber,
-          token: null,
+          tokenHash: null,
           expiresAt: null,
           status: InvitationStatus.REQUESTED,
           completedAt: null,
@@ -512,7 +509,7 @@ export class AuthService implements OnModuleInit {
         ...existingInvitation,
         name: normalizedName,
         phoneNumber: normalizedPhoneNumber,
-        token: null,
+        tokenHash: null,
         expiresAt: null,
         status: InvitationStatus.REQUESTED,
         completedAt: null,
@@ -581,7 +578,7 @@ export class AuthService implements OnModuleInit {
       );
     }
     invitation.status = InvitationStatus.REVOKED;
-    invitation.token = null;
+    invitation.tokenHash = null;
     invitation.expiresAt = null;
     return this.userInvitationRepository.save(invitation);
   }
@@ -602,20 +599,21 @@ export class AuthService implements OnModuleInit {
       throw new ConflictError('User already exists', { email: invitation.email }, 'AUTH SERVICE');
     }
 
+    const token = this.createToken();
     const approvedInvitation = await this.userInvitationRepository.save({
       ...invitation,
-      token: this.createToken(),
+      tokenHash: this.hashToken(token),
       expiresAt: this.getInvitationExpiryDate(),
       status: InvitationStatus.PENDING,
       completedAt: null,
       createdById: createdById || invitation.createdById,
     });
 
-    return this.sendInvitationEmail(approvedInvitation);
+    return this.sendInvitationEmail(approvedInvitation, token);
   }
 
   async getInvitationByToken(token: string): Promise<UserInvitation> {
-    const invitation = await this.userInvitationRepository.findOne({ where: { token } });
+    const invitation = await this.userInvitationRepository.findOne({ where: { tokenHash: this.hashToken(token) } });
 
     if (!invitation) {
       throw new NotFoundError('Invitation not found', 'AUTH SERVICE');
@@ -651,7 +649,7 @@ export class AuthService implements OnModuleInit {
     const user = await this.dataSource.transaction(async (manager) => {
       const invitationRepository = manager.getRepository(UserInvitation);
       const invitation = await invitationRepository.findOne({
-        where: { token },
+        where: { tokenHash: this.hashToken(token) },
         lock: { mode: 'pessimistic_write' },
       });
 
@@ -679,6 +677,7 @@ export class AuthService implements OnModuleInit {
 
       invitation.status = InvitationStatus.COMPLETED;
       invitation.completedAt = new Date();
+      invitation.tokenHash = null;
       await invitationRepository.save(invitation);
       await this.workspaceMembership.joinInvited(createdUser.id, manager);
       return createdUser;
@@ -836,15 +835,17 @@ export class AuthService implements OnModuleInit {
     await this.sendEmailVerification(user);
   }
 
-  /** The user has shown the address is theirs: it is confirmed, and failed sign-ins for it are forgotten. */
-  private async confirmAddress(userId: string): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
-      await manager
-        .getRepository(User)
-        .update({ id: userId, emailVerifiedAt: IsNull() }, { emailVerifiedAt: new Date() });
-      await manager.getRepository(EmailVerificationToken).delete({ userId });
-      await this.workspaceMembership.joinInvited(userId, manager);
-    });
+  /** The user has shown the address is theirs. */
+  private async confirmAddress(userId: string, manager: EntityManager): Promise<void> {
+    await manager
+      .getRepository(User)
+      .update({ id: userId, emailVerifiedAt: IsNull() }, { emailVerifiedAt: new Date() });
+    await manager.getRepository(EmailVerificationToken).delete({ userId });
+    await this.workspaceMembership.joinInvited(userId, manager);
+  }
+
+  /** Once that is stored: what they may do is read afresh, and failed sign-ins are forgotten. */
+  private async afterAddressProved(userId: string): Promise<void> {
     this.resolver.invalidateUser(userId);
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (user?.email) await this.attempts.clear(user.email);
@@ -859,7 +860,8 @@ export class AuthService implements OnModuleInit {
       throw new NotFoundError('This confirmation link is not valid or was already used', 'AUTH SERVICE');
     }
     this.ensureFutureDate(record.expiresAt, 'This confirmation link has expired. Ask for a new one');
-    await this.confirmAddress(record.userId);
+    await this.dataSource.transaction((manager) => this.confirmAddress(record.userId, manager));
+    await this.afterAddressProved(record.userId);
     if (record.isSignUp) {
       const user = await this.userRepository.findOne({ where: { id: record.userId } });
       if (user?.email) this.sendWelcomeEmailSafely(user.email, user.name);
@@ -885,7 +887,7 @@ export class AuthService implements OnModuleInit {
       this.passwordResetRepository.create({
         ...(existing ?? {}),
         userId: user.id,
-        token,
+        tokenHash: this.hashToken(token),
         expiresAt: new Date(Date.now() + expiresInMinutes * 60 * 1000),
       }),
     );
@@ -897,7 +899,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async getPasswordResetByToken(token: string): Promise<PasswordResetToken> {
-    const passwordReset = await this.passwordResetRepository.findOne({ where: { token } });
+    const passwordReset = await this.passwordResetRepository.findOne({ where: { tokenHash: this.hashToken(token) } });
 
     if (!passwordReset) {
       throw new NotFoundError('Password reset request not found', 'AUTH SERVICE');
@@ -916,12 +918,24 @@ export class AuthService implements OnModuleInit {
   }): Promise<void> {
     this.validatePassword(password);
 
-    const resetRequest = await this.getPasswordResetByToken(token);
     const hashedPassword = await hashPassword(password);
+    const userId = await this.dataSource.transaction(async (manager) => {
+      // Locked, so of two requests with one link the second finds it gone.
+      const reset = await manager.getRepository(PasswordResetToken).findOne({
+        where: { tokenHash: this.hashToken(token) },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!reset) throw new NotFoundError('Password reset request not found', 'AUTH SERVICE');
+      this.ensureFutureDate(reset.expiresAt, 'Password reset link has expired');
 
-    await this.userService.updatePassword(resetRequest.userId, hashedPassword);
-    await this.passwordResetRepository.delete({ userId: resetRequest.userId });
-    // The link reached the address, which proves it as well as a confirmation does.
-    await this.confirmAddress(resetRequest.userId);
+      await manager.getRepository(PasswordResetToken).delete({ userId: reset.userId });
+      await manager
+        .getRepository(User)
+        .update(reset.userId, { password: hashedPassword, mustChangePassword: false });
+      // The link reached the address, which proves it as well as a confirmation does.
+      await this.confirmAddress(reset.userId, manager);
+      return reset.userId;
+    });
+    await this.afterAddressProved(userId);
   }
 }

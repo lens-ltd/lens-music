@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import AuthLayout from '@/components/layout/AuthLayout';
 import Button from '@/components/inputs/Button';
 import Loader from '@/components/inputs/Loader';
+import { useLinkToken } from '@/hooks/auth/useLinkToken';
 import { useEmailConfirmation } from '@/hooks/auth/useEmailConfirmation';
 import { useI18n } from '@/i18n/i18n';
 import { useVerifyEmailMutation } from '@/state/api/apiMutationSlice';
@@ -12,7 +12,7 @@ type Outcome = 'confirming' | 'confirmed' | 'already' | 'invalid' | 'expired';
 
 /** Where the link in the confirmation email lands. Works signed in or out. */
 const VerifyEmailPage = () => {
-  const { token } = useParams();
+  const token = useLinkToken('/auth/verify-email');
   const { t } = useI18n();
   const { signedIn, resend, isSending, refresh } = useEmailConfirmation();
   const [verifyEmail] = useVerifyEmailMutation();

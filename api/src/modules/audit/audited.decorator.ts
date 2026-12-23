@@ -2,6 +2,11 @@ import { SetMetadata } from '@nestjs/common';
 
 export const AUDITED_KEY = 'audited';
 
+export const NOT_AUDITED_KEY = 'notAudited';
+
+/** For an endpoint that changes nothing but has to be a POST, to keep a secret out of its address. */
+export const NotAudited = () => SetMetadata(NOT_AUDITED_KEY, true);
+
 /** The things whose state is recorded before and after a change. */
 export type AuditEntity =
   | 'user'
