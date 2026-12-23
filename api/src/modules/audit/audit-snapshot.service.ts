@@ -40,7 +40,8 @@ export class AuditSnapshotService {
           `SELECT "status", "review_notes" AS "reviewNotes", "review_reason_code" AS "reviewReasonCode",
              "review_claimed_by_id" AS "reviewClaimedById", "reviewed_by_id" AS "reviewedById",
              "submitted_by_id" AS "submittedById", "takedown_requested_at" AS "takedownRequestedAt",
-             "takedown_requested_by_id" AS "takedownRequestedById", "takedown_reason" AS "takedownReason"
+             "takedown_requested_by_id" AS "takedownRequestedById", "takedown_reason" AS "takedownReason",
+             "workspace_id" AS "workspaceId"
            FROM "releases" WHERE "id" = $1`,
           id,
         );
@@ -66,6 +67,15 @@ export class AuditSnapshotService {
           `SELECT "status", "reason_code" AS "reasonCode", "reviewed_by_id" AS "reviewedById",
              "claimed_by_id" AS "claimedById", "contributor_id" AS "contributorId"
            FROM "contributor_verification_requests" WHERE "id" = $1`,
+          id,
+        );
+      case 'workspace':
+        return this.one(
+          `SELECT w."name", w."type", w."default_label_id" AS "defaultLabelId",
+             COALESCE((SELECT json_object_agg(m."user_id", m."role" ORDER BY m."user_id")
+                       FROM "workspace_members" m WHERE m."workspace_id" = w."id"), '{}') AS "members",
+             (SELECT COUNT(*)::int FROM "workspace_invitations" i WHERE i."workspace_id" = w."id") AS "waitingInvitations"
+           FROM "workspaces" w WHERE w."id" = $1`,
           id,
         );
       default:

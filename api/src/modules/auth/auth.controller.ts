@@ -176,10 +176,10 @@ export class AuthController {
   @Public('any signed-in user reads their own session')
   async me(@CurrentUser() user: { id: string }) {
     const me = await this.authService.me(user.id);
-    const { roles, permissions, ...rest } = me;
+    const { roles, permissions, workspaces, ...rest } = me;
     return {
       message: 'Session fetched successfully.',
-      data: { user: rest, roles, permissions },
+      data: { user: rest, roles, permissions, workspaces },
     };
   }
 

@@ -24,19 +24,19 @@ export class TrackQueryService {
 
   async fetchAllTracks({
     releaseId,
-    ownerId,
+    workspaceId,
     size,
     page,
   }: {
     releaseId?: UUID;
-    ownerId?: UUID;
+    workspaceId?: UUID;
     size?: number;
     page?: number;
   }): Promise<Pagination> {
     const { take, skip } = getPagination({ size, page });
     const where: FindOptionsWhere<Track> = {
       ...(releaseId ? { releaseId } : {}),
-      ...(ownerId ? { release: { createdById: ownerId } } : {}),
+      ...(workspaceId ? { release: { workspaceId } } : {}),
     };
 
     const tracks = await this.trackRepository.findAndCount({

@@ -8,6 +8,7 @@ import { UUID } from '../../types/common.types';
 import { ReleaseStatus } from '../../constants/release.constants';
 import { ContributorRole } from '../../constants/contributor.constants';
 import { ReleaseContributor } from '../../entities/release-contributor.entity';
+import { HAS_PRIMARY_ARTIST } from './primary-artist-filter';
 
 @Injectable()
 export class ReleaseQueryService {
@@ -18,6 +19,8 @@ export class ReleaseQueryService {
   ) {}
 
   async fetchAllReleases({
+    workspaceId,
+    artistId,
     createdById,
     size,
     page,
@@ -26,6 +29,10 @@ export class ReleaseQueryService {
     digitalReleaseDateTo,
     searchKey,
   }: {
+    /** Undefined lists every workspace's releases. */
+    workspaceId?: UUID;
+    /** Only releases with this primary artist. */
+    artistId?: UUID;
     createdById?: UUID;
     size?: number;
     page?: number;
@@ -44,6 +51,12 @@ export class ReleaseQueryService {
       .take(take)
       .skip(skip);
 
+    if (workspaceId) {
+      query.andWhere('release.workspaceId = :workspaceId', { workspaceId });
+    }
+    if (artistId) {
+      query.andWhere(HAS_PRIMARY_ARTIST, { artistId });
+    }
     if (createdById) {
       query.andWhere('release.createdById = :createdById', { createdById });
     }

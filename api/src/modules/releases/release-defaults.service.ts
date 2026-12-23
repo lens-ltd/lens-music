@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { EntityManager, Not } from 'typeorm';
+import { EntityManager } from 'typeorm';
 import { ContributorRole } from '../../constants/contributor.constants';
 import { RightType } from '../../constants/ddex.constants';
 import { ReleaseLabelType } from '../../constants/release-label.constants';
@@ -21,6 +21,8 @@ import { TrackContributor } from '../../entities/track-contributor.entity';
 import { TrackRightsController } from '../../entities/track-rights-controller.entity';
 import { Track } from '../../entities/track.entity';
 import { sortContributorsForDisplay } from '../../helpers/releases.helper';
+import { Workspace } from '../../entities/workspace.entity';
+import { HAS_PRIMARY_ARTIST } from './primary-artist-filter';
 import { UUID } from '../../types/common.types';
 import { DealsGeneratorService } from '../deals/deals-generator.service';
 
@@ -76,18 +78,51 @@ export class ReleaseDefaultsService {
   }
 
   /**
-   * A new draft starts with what this user chose last time: main artist,
-   * genre, language and label. Each is still theirs to change.
+   * A new draft starts with what was chosen last time in its workspace: main
+   * artist, genre, language and label. Naming an artist looks at that artist's
+   * last release instead. The workspace's default label, when it has one, wins
+   * over the last label. Each is still theirs to change.
    */
   async applyAtCreation(
     release: Release,
     userId: UUID,
     manager: EntityManager,
+    { mainArtistId }: { mainArtistId?: UUID } = {},
   ): Promise<void> {
-    const previous = await manager.getRepository(Release).findOne({
-      where: { createdById: userId, id: Not(release.id) },
-      order: { createdAt: 'DESC' },
-    });
+    const workspace = await manager
+      .getRepository(Workspace)
+      .findOneOrFail({ where: { id: release.workspaceId } });
+    if (mainArtistId) {
+      await manager.getRepository(ReleaseContributor).save(
+        manager.getRepository(ReleaseContributor).create({
+          releaseId: release.id,
+          contributorId: mainArtistId,
+          role: ContributorRole.PRIMARY_ARTIST,
+          sequenceNumber: 1,
+          createdById: userId,
+        }),
+      );
+    }
+    if (workspace.defaultLabelId) {
+      await manager.getRepository(ReleaseLabel).save(
+        manager.getRepository(ReleaseLabel).create({
+          releaseId: release.id,
+          labelId: workspace.defaultLabelId,
+          type: ReleaseLabelType.PRIMARY,
+          createdById: userId,
+        }),
+      );
+    }
+
+    const last = manager
+      .getRepository(Release)
+      .createQueryBuilder('release')
+      .where('release.workspaceId = :workspaceId', { workspaceId: release.workspaceId })
+      .andWhere('release.id <> :id', { id: release.id })
+      .orderBy('release.createdAt', 'DESC')
+      .limit(1);
+    if (mainArtistId) last.andWhere(HAS_PRIMARY_ARTIST, { artistId: mainArtistId });
+    const previous = await last.getOne();
     if (!previous) return;
 
     if (!release.primaryLanguage && previous.primaryLanguage) {
@@ -97,9 +132,11 @@ export class ReleaseDefaultsService {
         .update(release.id, { primaryLanguage: previous.primaryLanguage });
     }
 
-    const artists = await manager.getRepository(ReleaseContributor).find({
-      where: { releaseId: previous.id, role: ContributorRole.PRIMARY_ARTIST },
-    });
+    const artists = mainArtistId
+      ? []
+      : await manager.getRepository(ReleaseContributor).find({
+          where: { releaseId: previous.id, role: ContributorRole.PRIMARY_ARTIST },
+        });
     if (artists.length > 0) {
       await manager.getRepository(ReleaseContributor).save(
         artists.map((artist) =>
@@ -127,9 +164,11 @@ export class ReleaseDefaultsService {
       );
     }
 
-    const label = await manager.getRepository(ReleaseLabel).findOne({
-      where: { releaseId: previous.id, type: ReleaseLabelType.PRIMARY },
-    });
+    const label = workspace.defaultLabelId
+      ? null
+      : await manager.getRepository(ReleaseLabel).findOne({
+          where: { releaseId: previous.id, type: ReleaseLabelType.PRIMARY },
+        });
     if (label) {
       await manager.getRepository(ReleaseLabel).save(
         manager.getRepository(ReleaseLabel).create({

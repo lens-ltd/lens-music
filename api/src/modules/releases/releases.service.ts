@@ -1,3 +1,4 @@
+import { activeWorkspaceId } from '../../common/workspace-scope';
 import { recordStatusChange } from './release-history';
 import { ReleaseReviewService } from './release-review.service';
 import { REVIEW_REASONS, ReviewReasonCode } from '../../constants/release-review.constants';
@@ -115,23 +116,27 @@ export class ReleaseService {
   /**
    * Starts a draft. Nothing is required: the wizard creates the release
    * first and the artist fills it in. Main artist, genre, language and label
-   * come from the user's previous release.
+   * come from the workspace's previous release, unless an artist is named.
    */
   async createRelease(
     dto: CreateReleaseDto | CreateDraftReleaseDto,
-    userId: UUID,
+    user: AuthUser,
   ): Promise<Release> {
+    const workspaceId = activeWorkspaceId(user, 'EDIT');
+    const mainArtistId = 'mainArtistId' in dto ? dto.mainArtistId : undefined;
+    if (mainArtistId) await this.catalogAccess.assertCanCredit(workspaceId, [mainArtistId], user);
     return this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(Release);
       const release = await repository.save(
         repository.create({
           title: dto.title?.trim() ?? '',
           type: dto.type ?? ReleaseType.SINGLE,
-          createdById: userId,
+          workspaceId,
+          createdById: user.id,
           catalogNumber: generateCatalogNumber(),
         }),
       );
-      await this.defaults.applyAtCreation(release, userId, manager);
+      await this.defaults.applyAtCreation(release, user.id, manager, { mainArtistId });
       return release;
     });
   }
@@ -141,7 +146,7 @@ export class ReleaseService {
     await this.getAuthorizedRelease(id, user);
     await this.dataSource.transaction(async (manager) => {
       const release = await manager.getRepository(Release).findOneOrFail({ where: { id } });
-      await this.saver.save(release, dto, user.id, manager);
+      await this.saver.save(release, dto, user, manager);
     });
     return this.releaseRepository.findOneOrFail({ where: { id } });
   }

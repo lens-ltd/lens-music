@@ -28,12 +28,14 @@ import { Role } from '../../entities/role.entity';
 import { UserRole } from '../../entities/user-role.entity';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { DEFAULT_SIGNUP_ROLE } from '../../constants/system-roles.constants';
-import { PermissionResolver } from '../access/permission-resolver.service';
+import { PermissionResolver, ResolvedWorkspace } from '../access/permission-resolver.service';
+import { WorkspaceMembershipService } from '../access/workspace-membership.service';
 import { RoleGrantService } from '../access/role-grant.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 /** User fields returned to the client, with the roles held and what they allow. */
 export type AuthResponseUser = Omit<User, 'password' | 'userRoles'> & {
+  workspaces: ResolvedWorkspace[];
   emailVerified: boolean;
   roles: Array<{ id: string; name: string }>;
   permissions: string[];
@@ -58,6 +60,7 @@ export class AuthService {
     private readonly dataSource: DataSource,
     private readonly resolver: PermissionResolver,
     private readonly roleGrants: RoleGrantService,
+    private readonly workspaceMembership: WorkspaceMembershipService,
   ) {}
 
   /** The token says who the user is and nothing about what they may do (RBAC-2). */
@@ -232,6 +235,7 @@ export class AuthService {
       emailVerified: Boolean(user.emailVerifiedAt),
       roles: access?.roles ?? [],
       permissions: access?.permissions ?? [],
+      workspaces: access?.workspaces ?? [],
     };
   }
 
@@ -382,6 +386,28 @@ export class AuthService {
         );
 
     return this.sendInvitationEmail(invitation);
+  }
+
+  /**
+   * The Lens invitation behind a place in a workspace. An invitation the team
+   * already sent keeps its roles and its inviter: a workspace owner adds a
+   * place to it and changes nothing else.
+   */
+  async inviteToWorkspace(email: string, invitedById: string): Promise<void> {
+    const pending = await this.userInvitationRepository.findOne({
+      where: { email: this.normalizeEmail(email), status: InvitationStatus.PENDING },
+    });
+    if (!pending) {
+      await this.createInvitation(email, invitedById);
+      return;
+    }
+    await this.sendInvitationEmail(
+      await this.userInvitationRepository.save({
+        ...pending,
+        token: pending.token ?? this.createToken(),
+        expiresAt: this.getInvitationExpiryDate(),
+      }),
+    );
   }
 
   async requestInvitation({
@@ -594,6 +620,7 @@ export class AuthService {
       invitation.status = InvitationStatus.COMPLETED;
       invitation.completedAt = new Date();
       await invitationRepository.save(invitation);
+      await this.workspaceMembership.joinInvited(createdUser.id, manager);
       return createdUser;
     });
 
@@ -644,6 +671,9 @@ export class AuthService {
         );
       }
       user.email = normalizedEmail;
+      // The new address is unproved, and a link sent to the old one must not prove it.
+      user.emailVerifiedAt = null;
+      await this.emailVerificationRepository.delete({ userId: user.id });
     }
 
     if (dto.name !== undefined) {
@@ -662,6 +692,13 @@ export class AuthService {
     }
 
     await this.userRepository.save(user);
+    if (emailChanged) {
+      void this.sendEmailVerification(user).catch((error) => {
+        this.logger.warn(
+          `Failed to send the email confirmation link to user ${user.id}: ${this.getErrorMessage(error)}`,
+        );
+      });
+    }
     const refreshedUser = await this.loadUserForAuthById(user.id);
     if (!refreshedUser) {
       throw new NotFoundError('User not found', 'AUTH SERVICE');
@@ -730,7 +767,9 @@ export class AuthService {
         .getRepository(User)
         .update({ id: record.userId, emailVerifiedAt: IsNull() }, { emailVerifiedAt: new Date() });
       await manager.getRepository(EmailVerificationToken).delete({ id: record.id });
+      await this.workspaceMembership.joinInvited(record.userId, manager);
     });
+    this.resolver.invalidateUser(record.userId);
   }
 
   async requestPasswordReset(email: string): Promise<void> {

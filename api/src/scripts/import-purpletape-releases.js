@@ -182,13 +182,21 @@ async function main() {
   try {
     await client.query('BEGIN');
     const owner = await client.query(
-      `SELECT u.id,u.email,u.name,r.name role FROM "user" u LEFT JOIN roles r ON r.id=u.role_id WHERE lower(u.email)=$1 FOR UPDATE OF u`,
+      `SELECT u.id,u.email,u.name,w.id workspace_id FROM "user" u LEFT JOIN workspaces w ON w.personal_user_id=u.id WHERE lower(u.email)=$1 FOR UPDATE OF u`,
       [OWNER_EMAIL],
     );
-    if (owner.rowCount !== 1 || owner.rows[0].role !== 'SUPER_ADMIN') {
-      throw new Error(`Owner ${OWNER_EMAIL} is not a seeded SUPER_ADMIN account (run the seeds first)`);
+    const managesAll = owner.rowCount === 1 && (await client.query(
+      `SELECT 1 FROM user_roles ur JOIN role_permissions rp ON rp.role_id=ur.role_id
+       JOIN permissions p ON p.id=rp.permission_id
+       WHERE ur.user_id=$1 AND p.name='MANAGE_ALL_RELEASES' LIMIT 1`,
+      [owner.rows[0].id],
+    )).rowCount > 0;
+    if (!managesAll) {
+      throw new Error(`Owner ${OWNER_EMAIL} does not manage every release (run the seeds first)`);
     }
     OWNER_ID = owner.rows[0].id;
+    const workspaceId = owner.rows[0].workspace_id;
+    if (!workspaceId) throw new Error(`Owner ${OWNER_EMAIL} has no workspace yet: sign in once, then run this again`);
 
     const existing = await client.query('SELECT upc FROM releases WHERE upc = ANY($1::varchar[])', [releases.map((r) => r.upc)]);
     if (existing.rowCount) throw new Error(`Import stopped: target UPC already exists (${existing.rows.map((r) => r.upc).join(', ')})`);
@@ -204,9 +212,9 @@ async function main() {
       if (found.rowCount) contributorIds[key] = found.rows[0].id;
       else {
         const inserted = await client.query(
-          `INSERT INTO contributors (name,display_name,type,verification_status,status,profile_links,created_by_id,last_updated_by_id,created_at,updated_at)
-           VALUES ($1,$2,$3,'NOT_VERIFIED','ACTIVE',$4::jsonb,$5,$5,$6,$6) RETURNING id`,
-          [person.name, person.displayName, person.type, JSON.stringify(person.profileLinks || []), OWNER_ID, dbTimestamp(earliest)],
+          `INSERT INTO contributors (name,display_name,type,verification_status,status,profile_links,created_by_id,last_updated_by_id,created_at,updated_at,workspace_id)
+           VALUES ($1,$2,$3,'NOT_VERIFIED','ACTIVE',$4::jsonb,$5,$5,$6,$6,$7) RETURNING id`,
+          [person.name, person.displayName, person.type, JSON.stringify(person.profileLinks || []), OWNER_ID, dbTimestamp(earliest), workspaceId],
         );
         contributorIds[key] = inserted.rows[0].id;
       }
@@ -216,9 +224,9 @@ async function main() {
     let labelId = labelFound.rows[0]?.id;
     if (!labelId) {
       const label = await client.query(
-        `INSERT INTO labels (name,country,created_by_id,last_updated_by_id,created_at,updated_at)
-         VALUES ('PURPLETAPE Music','RW',$1,$1,$2,$2) RETURNING id`,
-        [OWNER_ID, dbTimestamp(allAssets.map((a) => a.createdAt).sort()[0])],
+        `INSERT INTO labels (name,country,created_by_id,last_updated_by_id,created_at,updated_at,workspace_id)
+         VALUES ('PURPLETAPE Music','RW',$1,$1,$2,$2,$3) RETURNING id`,
+        [OWNER_ID, dbTimestamp(allAssets.map((a) => a.createdAt).sort()[0]), workspaceId],
       );
       labelId = label.rows[0].id;
     }
@@ -231,10 +239,10 @@ async function main() {
       const releaseCreatedAt = release.tracks.map((track) => track[7].createdAt).sort()[0];
       const insertedRelease = await client.query(
         `INSERT INTO releases
-          (title,upc,production_year,catalog_number,type,primary_language,metadata_language,c_line,p_line,original_release_date,digital_release_date,delivered_date,parental_advisory,status,territories,created_by_id,last_updated_by_id,created_at,updated_at)
-         VALUES ($1,$2,2026,$3,$4,'rw','en',$5::jsonb,$6::jsonb,$7,$7,$7,'NOT_EXPLICIT','DELIVERED',$8::jsonb,$9,$9,$10,$10)
+          (title,upc,production_year,catalog_number,type,primary_language,metadata_language,c_line,p_line,original_release_date,digital_release_date,delivered_date,parental_advisory,status,territories,created_by_id,last_updated_by_id,created_at,updated_at,workspace_id)
+         VALUES ($1,$2,2026,$3,$4,'rw','en',$5::jsonb,$6::jsonb,$7,$7,$7,'NOT_EXPLICIT','DELIVERED',$8::jsonb,$9,$9,$10,$10,$11)
          RETURNING id`,
-        [release.title, release.upc, `LM-${release.upc}`, release.type, JSON.stringify(release.cLine), JSON.stringify(release.pLine), release.releaseDate, JSON.stringify(territories), OWNER_ID, dbTimestamp(releaseCreatedAt)],
+        [release.title, release.upc, `LM-${release.upc}`, release.type, JSON.stringify(release.cLine), JSON.stringify(release.pLine), release.releaseDate, JSON.stringify(territories), OWNER_ID, dbTimestamp(releaseCreatedAt), workspaceId],
       );
       const releaseId = insertedRelease.rows[0].id;
 

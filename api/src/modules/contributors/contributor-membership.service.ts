@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { FindOptionsWhere, Repository } from "typeorm";
+import { Repository } from "typeorm";
 import { ContributorMembership } from "../../entities/contributor-membership.entity";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
@@ -9,6 +9,7 @@ import {
 } from "../../helpers/pagination.helper";
 import { ContributorAccessService } from "./contributor-access.service";
 import { AuthUser } from "../../common/decorators/current-user.decorator";
+import { PERMISSIONS } from "../../constants/permission.constants";
 import { UUID } from "../../types/common.types";
 
 @Injectable()
@@ -32,23 +33,52 @@ export class ContributorMembershipService {
         contributorMembership.parentContributorId as UUID,
       );
     }
+    if (contributorMembership.memberContributorId) {
+      await this.contributorAccess.assertCanSee(
+        actor,
+        contributorMembership.memberContributorId as UUID,
+      );
+    }
     return this.contributorMembershipRepository.save(contributorMembership);
   }
 
   async fetchContributorMemberships(query: {
     size: number;
     page: number;
-    filters?: FindOptionsWhere<ContributorMembership>;
+    filters?: { parentContributorId?: UUID; memberContributorId?: UUID };
+    user: AuthUser;
   }): Promise<Pagination> {
-    const { size, page, filters } = query;
+    const { size, page, filters, user } = query;
     const { take, skip } = getPagination({ size, page });
-    const contributorMemberships =
-      await this.contributorMembershipRepository.findAndCount({
-        where: filters,
-        relations: ["memberContributor", "parentContributor"],
-        take,
-        skip,
+    const memberships = this.contributorMembershipRepository
+      .createQueryBuilder("membership")
+      .leftJoinAndSelect("membership.memberContributor", "member")
+      .leftJoinAndSelect("membership.parentContributor", "parent")
+      .take(take)
+      .skip(skip);
+    if (filters?.parentContributorId) {
+      memberships.andWhere("membership.parentContributorId = :parentId", {
+        parentId: filters.parentContributorId,
       });
+    }
+    if (filters?.memberContributorId) {
+      memberships.andWhere("membership.memberContributorId = :memberId", {
+        memberId: filters.memberContributorId,
+      });
+    }
+    // Who is in a group is the business of the workspaces on either side of it.
+    if (!user.permissions?.includes(PERMISSIONS.READ_ALL_CONTRIBUTORS)) {
+      memberships.andWhere(
+        `(member.workspaceId IN (:...workspaceIds) OR parent.workspaceId IN (:...workspaceIds)
+          OR EXISTS (SELECT 1 FROM "contributor_managers" cm WHERE cm."user_id" = :userId
+            AND cm."contributor_id" IN (member.id, parent.id)))`,
+        {
+          workspaceIds: (user.workspaces ?? []).map((workspace) => workspace.id),
+          userId: user.id,
+        },
+      );
+    }
+    const contributorMemberships = await memberships.getManyAndCount();
     return getPagingData({ data: contributorMemberships, size, page });
   }
 

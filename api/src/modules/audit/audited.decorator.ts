@@ -11,7 +11,8 @@ export type AuditEntity =
   | 'partner'
   | 'invitation'
   | 'contributor'
-  | 'verification';
+  | 'verification'
+  | 'workspace';
 
 export interface AuditedOptions {
   entity: AuditEntity;

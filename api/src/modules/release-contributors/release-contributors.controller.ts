@@ -41,7 +41,10 @@ export class ReleaseContributorsController {
     @Body() dto: CreateBulkReleaseContributorsDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user);
+    const release = await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user);
+    await this.catalogAccess.assertCanCredit(release.workspaceId, [dto.contributorId], user, {
+      releaseId: release.id,
+    });
     const result = await this.releaseContributorsService.createBulk(
       dto,
       user.id,
@@ -59,7 +62,10 @@ export class ReleaseContributorsController {
     @Body() dto: CreateReleaseContributorDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user);
+    const release = await this.catalogAccess.assertCanWriteRelease(dto.releaseId, user);
+    await this.catalogAccess.assertCanCredit(release.workspaceId, [dto.contributorId], user, {
+      releaseId: release.id,
+    });
     const releaseContributor = await this.releaseContributorsService.create(
       dto,
       user.id,

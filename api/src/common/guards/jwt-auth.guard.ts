@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserStatus } from '../../constants/user.constants';
+import { WORKSPACE_HEADER } from '../../constants/workspace.constants';
 import { PermissionResolver } from '../../modules/access/permission-resolver.service';
 
 /**
@@ -42,7 +43,16 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Unauthorized');
     }
 
-    request.user = { id: access.id, email: access.email, permissions: access.permissions };
+    const named = request.headers?.[WORKSPACE_HEADER] as string | undefined;
+    request.user = {
+      id: access.id,
+      email: access.email,
+      permissions: access.permissions,
+      workspaces: access.workspaces.map(({ id, role }) => ({ id, role })),
+      // Only named here. Whether they belong to it is checked where it is used,
+      // so someone removed from a team can still load their session.
+      workspaceId: named || access.workspaces.find((workspace) => workspace.isPersonal)?.id,
+    };
     return true;
   }
 }

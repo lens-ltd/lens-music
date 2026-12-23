@@ -1,3 +1,5 @@
+import { activeWorkspaceId, canInWorkspace } from "../../common/workspace-scope";
+import { PERMISSIONS } from "../../constants/permission.constants";
 import {
   BadRequestException,
   ConflictException,
@@ -56,30 +58,15 @@ export class ContributorService {
     return name || displayName || fallbackName;
   }
 
-  private async assignManagerRow(
-    contributorId: UUID,
-    userId: UUID,
-    assignedById: UUID,
-  ): Promise<ContributorManager> {
-    const existing = await this.managerRepository.findOne({
-      where: { contributorId, userId },
-    });
-    if (existing) {
-      return existing;
-    }
-    return this.managerRepository.save(
-      this.managerRepository.create({
-        contributorId,
-        userId,
-        createdById: assignedById,
-      }),
-    );
-  }
-
   async create(
     dto: CreateContributorDto,
-    createdById: UUID,
+    user: AuthUser,
   ): Promise<Contributor> {
+    const createdById = user.id;
+    const workspaceId = activeWorkspaceId(user, 'EDIT');
+    if (dto.parentContributorId) {
+      await this.contributorAccess.assertCanManage(user, dto.parentContributorId);
+    }
     if (dto.isni?.trim()) {
       if (!isValidIsni(dto.isni)) {
         throw new BadRequestException("ISNI format is invalid");
@@ -106,13 +93,11 @@ export class ContributorService {
       ipn: dto.ipn,
       ipi: dto.ipi,
       isni: dto.isni,
+      workspaceId,
       createdById,
     });
 
     const savedContributor = await this.contributorRepository.save(contributor);
-
-    // Creator becomes a manager of the new contributor.
-    await this.assignManagerRow(savedContributor.id, createdById, createdById);
 
     if (dto.parentContributorId) {
       await this.contributorMembershipRepository.save({
@@ -124,63 +109,81 @@ export class ContributorService {
     return savedContributor;
   }
 
+  /**
+   * The contributors a user may see: their workspace's own and the ones they
+   * are assigned to manage. `includeShared` adds verified contributors of
+   * other workspaces, to credit; those are found by name only, so a search
+   * cannot be used to learn whose phone or email something is.
+   */
   async findAll({
     size,
     page,
-    condition,
+    type,
+    verificationStatuses,
     searchKey,
-    searchName,
+    includeShared,
+    user,
   }: {
     size?: number;
     page?: number;
-    condition?: FindOptionsWhere<Contributor> | FindOptionsWhere<Contributor>[];
+    type?: string;
+    verificationStatuses?: ContributorVerificationStatus[];
     searchKey?: string;
-    searchName?: string;
+    includeShared?: boolean;
+    user: AuthUser;
   }): Promise<Pagination> {
     const { take, skip } = getPagination({ size, page });
+    const readsAll = Boolean(
+      user.permissions?.includes(PERMISSIONS.READ_ALL_CONTRIBUTORS),
+    );
+    const query = this.contributorRepository
+      .createQueryBuilder("contributor")
+      .orderBy("contributor.createdAt", "DESC")
+      .take(take)
+      .skip(skip);
 
-    let where:
-      | FindOptionsWhere<Contributor>
-      | FindOptionsWhere<Contributor>[]
-      | undefined;
-
-    const normalizedSearchKey = searchKey || searchName;
-
-    if (normalizedSearchKey) {
-      const baseCondition =
-        (Array.isArray(condition) ? condition[0] : condition) || {};
-      where = [
-        { ...baseCondition, displayName: ILike(`%${normalizedSearchKey}%`) },
-        { ...baseCondition, name: ILike(`%${normalizedSearchKey}%`) },
-        { ...baseCondition, email: ILike(`%${normalizedSearchKey}%`) },
-        { ...baseCondition, phoneNumber: ILike(`%${normalizedSearchKey}%`) },
-        { ...baseCondition, country: ILike(`%${normalizedSearchKey}%`) },
-      ];
-      // Phones are stored as E.164, so "0788 123 456" and "+250788123456"
-      // should find the same person: compare digits only.
-      const digits = phoneSearchDigits(normalizedSearchKey);
-      if (digits) {
-        where.push({
-          ...baseCondition,
-          phoneNumber: Raw(
-            (column) =>
-              `regexp_replace(${column}, '[^0-9]', '', 'g') LIKE :phoneDigits`,
-            { phoneDigits: `%${digits}%` },
-          ),
-        });
-      }
-    } else {
-      where = Array.isArray(condition)
-        ? (condition as FindOptionsWhere<Contributor>[])
-        : (condition as FindOptionsWhere<Contributor>);
+    if (type) query.andWhere("contributor.type = :type", { type });
+    if (verificationStatuses?.length) {
+      query.andWhere("contributor.verificationStatus IN (:...verificationStatuses)", {
+        verificationStatuses,
+      });
     }
 
-    const data = await this.contributorRepository.findAndCount({
-      where,
-      take,
-      skip,
-      order: { createdAt: "DESC" },
-    });
+    const search = searchKey?.trim();
+    const pattern = `%${search?.replace(/[\\%_]/g, "\\$&")}%`;
+    // Phones are stored as E.164, so "0788 123 456" and "+250788123456"
+    // should find the same person: compare digits only.
+    const digits = search ? phoneSearchDigits(search) : undefined;
+    const byName = search
+      ? "(contributor.name ILIKE :pattern OR contributor.displayName ILIKE :pattern)"
+      : "TRUE";
+    const byAnything = search
+      ? `(contributor.name ILIKE :pattern OR contributor.displayName ILIKE :pattern
+          OR contributor.email ILIKE :pattern OR contributor.phoneNumber ILIKE :pattern
+          OR contributor.country ILIKE :pattern
+          ${digits ? "OR regexp_replace(contributor.phoneNumber, '[^0-9]', '', 'g') LIKE :phoneDigits" : ""})`
+      : "TRUE";
+    query.setParameters({ pattern, phoneDigits: `%${digits}%` });
+
+    if (readsAll) {
+      query.andWhere(byAnything);
+    } else {
+      const own = `(contributor.workspaceId = :workspaceId OR EXISTS (
+        SELECT 1 FROM "contributor_managers" cm
+        WHERE cm."contributor_id" = contributor.id AND cm."user_id" = :userId))`;
+      const shared = includeShared
+        ? ` OR (contributor.verificationStatus = :verified AND ${byName})`
+        : "";
+      query
+        .andWhere(`((${own} AND ${byAnything})${shared})`)
+        .setParameters({
+          workspaceId: activeWorkspaceId(user),
+          userId: user.id,
+          verified: ContributorVerificationStatus.VERIFIED,
+        });
+    }
+
+    const data = await query.getManyAndCount();
     return getPagingData({ data, size, page });
   }
 
@@ -197,6 +200,17 @@ export class ContributorService {
       },
     });
     if (!contributor) {
+      return null;
+    }
+    // A verified contributor of another workspace can be looked up; the
+    // response keeps only its name and type. Any other is not found.
+    if (
+      currentUser &&
+      !currentUser.permissions?.includes(PERMISSIONS.READ_ALL_CONTRIBUTORS) &&
+      !canInWorkspace(currentUser, contributor.workspaceId, "VIEW") &&
+      contributor.verificationStatus !== ContributorVerificationStatus.VERIFIED &&
+      !(await this.contributorAccess.isAssignedManager(currentUser.id, id))
+    ) {
       return null;
     }
 

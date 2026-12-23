@@ -16,6 +16,11 @@ export class ListReleasesQueryDto {
   @IsUUID()
   createdById?: string;
 
+  /** Only releases with this primary artist. */
+  @IsOptional()
+  @IsUUID()
+  artistId?: string;
+
   @IsOptional()
   @Transform(({ value }) => Number(value))
   @IsInt()

@@ -1,12 +1,26 @@
+import { UUID } from "../types/common.types";
+import { Workspace } from "./workspace.entity";
 import {
   Column,
   Entity,
-} from 'typeorm';
+  Index,
+  JoinColumn,
+  ManyToOne,
+} from "typeorm";
 import { countriesList } from '../constants/location.constant';
 import { AbstractEntity } from './abstract.entity';
 
 @Entity('labels')
 export class Label extends AbstractEntity {
+  // WORKSPACE: who owns this record (RBAC-9). `createdById` only says who typed it in.
+  @Index()
+  @Column({ name: "workspace_id", type: "uuid", nullable: false })
+  workspaceId!: UUID;
+
+  @ManyToOne(() => Workspace, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "workspace_id" })
+  workspace?: Workspace;
+
   // NAME
   @Column({ name: 'name', length: 255, type: 'varchar', nullable: false })
   name: string;

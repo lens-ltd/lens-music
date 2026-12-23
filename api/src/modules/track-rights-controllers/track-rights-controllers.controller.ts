@@ -40,7 +40,7 @@ export class TrackRightsControllersController {
     @Body() dto: CreateTrackRightsControllerDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(trackId, user);
+    await this.catalogAccess.assertCanCreditOnTrack(trackId, dto.contributorId, user, dto.labelId);
     const trc = await this.trackRightsControllersService.create(
       trackId as UUID,
       dto,
@@ -76,7 +76,7 @@ export class TrackRightsControllersController {
     @Body() dto: UpdateTrackRightsControllerDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(trackId, user);
+    await this.catalogAccess.assertCanCreditOnTrack(trackId, dto.contributorId, user, dto.labelId);
     const trc = await this.trackRightsControllersService.update(
       trackId as UUID,
       trcId as UUID,

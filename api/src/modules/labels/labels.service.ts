@@ -20,6 +20,7 @@ export class LabelService {
     email,
     description,
     createdById,
+    workspaceId,
     country,
     ddexPartyId,
   }: {
@@ -27,6 +28,7 @@ export class LabelService {
     email?: string;
     description?: string;
     createdById: UUID;
+    workspaceId: UUID;
     country?: string;
     ddexPartyId?: string;
   }): Promise<Label> {
@@ -38,6 +40,7 @@ export class LabelService {
       email,
       description,
       createdById,
+      workspaceId,
       country: country?.toUpperCase(),
       ddexPartyId: ddexPartyId?.trim() || undefined,
     });
@@ -50,13 +53,16 @@ export class LabelService {
     size,
     page,
     searchKey,
+    workspaceId,
   }: {
     size: number;
     page: number;
     searchKey?: string;
+    /** Undefined lists every workspace's labels. */
+    workspaceId?: UUID;
   }): Promise<Pagination> {
     const { take, skip } = getPagination({ size, page });
-    const condition: Record<string, unknown> = {};
+    const condition: Record<string, unknown> = workspaceId ? { workspaceId } : {};
     if (searchKey) {
       condition.name = ILike(`%${searchKey}%`);
     }

@@ -1,7 +1,9 @@
+import { Workspace } from "./workspace.entity";
 import {
   Column,
   DeleteDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -27,6 +29,15 @@ import {
 
 @Entity("releases")
 export class Release extends AbstractEntity {
+  // WORKSPACE: who owns this record (RBAC-9). `createdById` only says who typed it in.
+  @Index()
+  @Column({ name: "workspace_id", type: "uuid", nullable: false })
+  workspaceId!: UUID;
+
+  @ManyToOne(() => Workspace, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "workspace_id" })
+  workspace?: Workspace;
+
   // TITLE
   // TITLE (empty until the artist names a new draft)
   @Column({ name: "title", type: "varchar", length: 500, nullable: false, default: "" })

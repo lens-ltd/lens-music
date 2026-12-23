@@ -1,4 +1,12 @@
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from "typeorm";
+import { Workspace } from "./workspace.entity";
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+} from "typeorm";
 import { Person } from "./person.entity";
 import { ContributorVerificationRequest } from "./contributor-verification-request.entity";
 import {
@@ -13,6 +21,15 @@ import { ContributorManager } from "./contributor-manager.entity";
 
 @Entity("contributors")
 export class Contributor extends Person {
+  // WORKSPACE: who owns this record (RBAC-9). `createdById` only says who typed it in.
+  @Index()
+  @Column({ name: "workspace_id", type: "uuid", nullable: false })
+  workspaceId!: UUID;
+
+  @ManyToOne(() => Workspace, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "workspace_id" })
+  workspace?: Workspace;
+
   // DISPLAY NAME
   @Column({
     name: "display_name",
