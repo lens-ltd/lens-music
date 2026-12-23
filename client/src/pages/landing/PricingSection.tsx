@@ -74,7 +74,7 @@ export default function PricingSection() {
           </div>
 
           <div
-            className="mt-4 flex h-16 overflow-hidden rounded-md bg-(--surface)"
+            className="mt-4 flex h-20 overflow-hidden rounded-md bg-(--surface)"
             role="img"
             aria-label={t('landing.pricing.splitLabel', {
               artist: formatUsd(yours, locale),
