@@ -21,7 +21,7 @@ import { ReleaseContributor } from '../../entities/release-contributor.entity';
 import { ReleaseGenre } from '../../entities/release-genre.entity';
 import { ReleaseLabel } from '../../entities/release-label.entity';
 import { Genre } from '../../entities/genre.entity';
-import { Track, TrackStatus } from '../../entities/track.entity';
+import { Track } from '../../entities/track.entity';
 import { CreateReleaseDto } from './dto/create-release.dto';
 import { measureCover } from '../uploads/cover-image';
 import { UUID } from '../../types/common.types';
@@ -354,10 +354,6 @@ export class ReleaseService {
         new Date(release.originalReleaseDate ?? release.digitalReleaseDate ?? Date.now()),
         manager,
       );
-      await manager
-        .getRepository(Track)
-        .update({ releaseId: id }, { status: TrackStatus.VALIDATED });
-
       const statusBefore = release.status;
       transition(release, ReleaseStatus.REVIEW, user);
       release.submittedById = user.id;
