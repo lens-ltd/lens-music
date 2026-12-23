@@ -541,17 +541,26 @@ export const apiMutationSlice = createApi({
       }),
 
       approveRelease: builder.mutation({
-        query: ({ id }: { id: string }) => ({
+        query: ({ id, checklist }: { id: string; checklist: string[] }) => ({
           url: `/releases/${id}/approve`,
           method: "POST",
+          body: { checklist },
         }),
       }),
 
+      claimReleaseReview: builder.mutation({
+        query: (id: string) => ({ url: `/releases/${id}/review/claim`, method: "POST" }),
+      }),
+
+      releaseReleaseReview: builder.mutation({
+        query: (id: string) => ({ url: `/releases/${id}/review/release`, method: "POST" }),
+      }),
+
       rejectRelease: builder.mutation({
-        query: ({ id, reviewNotes }: { id: string; reviewNotes: string }) => ({
+        query: ({ id, ...body }: { id: string; reasonCode: string; reviewNotes: string }) => ({
           url: `/releases/${id}/reject`,
           method: "POST",
-          body: { reviewNotes },
+          body,
         }),
       }),
 
@@ -1042,6 +1051,8 @@ export const {
   useValidateReleaseMutation,
   useSubmitReleaseMutation,
   useApproveReleaseMutation,
+  useClaimReleaseReviewMutation,
+  useReleaseReleaseReviewMutation,
   useRejectReleaseMutation,
   useCreateTrackContributorMutation,
   useCreateBulkTrackContributorsMutation,

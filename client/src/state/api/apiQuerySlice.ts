@@ -1,3 +1,4 @@
+import { ReleaseHistoryStep, ReleaseReview } from "@/types/models/releaseReview.types";
 import {
   VerificationQueueRow,
   VerificationReasons,
@@ -231,6 +232,15 @@ export const apiQuerySlice = createApi({
       }),
 
       // FETCH RELEASE REVIEW QUEUE
+      /** Who holds a review, its checklist and the reasons to send it back. */
+      getReleaseReview: builder.query<{ data: ReleaseReview }, string>({
+        query: (id) => ({ url: `/releases/${id}/review`, method: "GET" }),
+      }),
+
+      getReleaseHistory: builder.query<{ data: ReleaseHistoryStep[] }, string>({
+        query: (id) => ({ url: `/releases/${id}/history`, method: "GET" }),
+      }),
+
       fetchReleaseReviewQueue: builder.query({
         query: ({
           size,
@@ -531,6 +541,9 @@ export const apiQuerySlice = createApi({
 
 export const {
   useGetMeQuery,
+  useGetReleaseReviewQuery,
+  useGetReleaseHistoryQuery,
+  useGetReleaseReadinessQuery,
   useFetchVerificationQueueQuery,
   useGetVerificationRequestQuery,
   useGetVerificationReasonsQuery,

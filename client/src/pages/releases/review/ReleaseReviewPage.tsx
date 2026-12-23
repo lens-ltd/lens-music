@@ -7,14 +7,10 @@ import { useFetchReleaseReviewQueue } from "@/hooks/releases/release-review.hook
 import { RootState } from "@/state/store";
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
-import ApproveRelease from "./ApproveRelease";
-import RejectRelease from "./RejectRelease";
 
 const ReleaseReviewPage = () => {
   const { t } = useI18n();
-  const { releasesList, approveReleaseModal, rejectReleaseModal } = useSelector(
-    (state: RootState) => state.release,
-  );
+  const { releasesList } = useSelector((state: RootState) => state.release);
 
   const {
     fetchReleaseReviewQueue,
@@ -27,18 +23,9 @@ const ReleaseReviewPage = () => {
     setSize,
   } = useFetchReleaseReviewQueue();
 
-  // Refetch when neither review modal is open (i.e. after an action completes).
   useEffect(() => {
-    if (!approveReleaseModal && !rejectReleaseModal) {
-      fetchReleaseReviewQueue({ size, page });
-    }
-  }, [
-    fetchReleaseReviewQueue,
-    size,
-    page,
-    approveReleaseModal,
-    rejectReleaseModal,
-  ]);
+    fetchReleaseReviewQueue({ size, page });
+  }, [fetchReleaseReviewQueue, size, page]);
 
   const { reviewReleaseColumns } = useReviewReleaseColumns();
 
@@ -64,8 +51,6 @@ const ReleaseReviewPage = () => {
           />
         </section>
       </div>
-      <ApproveRelease />
-      <RejectRelease />
     </UserLayout>
   );
 };

@@ -20,6 +20,7 @@ import PreviewLabelsSection from "./wizard-steps/preview/PreviewLabelsSection";
 import PreviewRelatedReleasesSection from "./wizard-steps/preview/PreviewRelatedReleasesSection";
 import PreviewStoresSection from "./wizard-steps/preview/PreviewStoresSection";
 import PreviewTerritoriesSection from "./wizard-steps/preview/PreviewTerritoriesSection";
+import ReleaseHistorySection from "./ReleaseHistorySection";
 import PreviewTracksSection from "./wizard-steps/preview/PreviewTracksSection";
 import ReleaseDeliveryPanel from "./ReleaseDeliveryPanel";
 
@@ -168,6 +169,11 @@ const ReleaseDetailsPage = () => {
                       <h2 className="type-body text-(--ink)">
                         {t("pages.releaseDetails.feedback")}
                       </h2>
+                      {current.reviewReasonCode && (
+                        <p className="mt-1 type-body text-(--ink)">
+                          {t(`pages.review.reason.${current.reviewReasonCode}`)}
+                        </p>
+                      )}
                       <p className="mt-1 whitespace-pre-line type-body text-(--ink)">
                         {current.reviewNotes}
                       </p>
@@ -203,6 +209,7 @@ const ReleaseDetailsPage = () => {
                 />
                 <PreviewLabelsSection releaseId={current.id} />
                 <PreviewRelatedReleasesSection releaseId={current.id} />
+                <ReleaseHistorySection releaseId={current.id} status={current.status} />
               </>
             )}
           </div>

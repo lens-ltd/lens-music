@@ -1,3 +1,4 @@
+import { ReleaseReviewService } from './release-review.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -13,6 +14,7 @@ export class ReleaseQueryService {
   constructor(
     @InjectRepository(Release)
     private readonly releaseRepository: Repository<Release>,
+    private readonly review: ReleaseReviewService,
   ) {}
 
   async fetchAllReleases({
@@ -118,7 +120,8 @@ export class ReleaseQueryService {
     const { take, skip } = getPagination({ size, page });
     const releases = await this.releaseRepository.findAndCount({
       where: { status: status ?? ReleaseStatus.REVIEW },
-      order: { createdAt: 'ASC' },
+      // Longest in review first.
+      order: { submittedAt: 'ASC', createdAt: 'ASC' },
       take,
       skip,
       relations: {
@@ -127,7 +130,8 @@ export class ReleaseQueryService {
       },
     });
 
-    return getPagingData({ data: releases, size, page });
+    const [rows, count] = releases;
+    return getPagingData({ data: [await this.review.annotateQueue(rows), count], size, page });
   }
 
   /**

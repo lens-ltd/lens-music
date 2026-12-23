@@ -1,3 +1,4 @@
+import { ReleaseReviewService } from './release-review.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ReleasesController } from './releases.controller';
@@ -40,6 +41,7 @@ import { ReleaseSaveService } from './release-save.service';
   providers: [
     ReleaseService,
     ReleaseQueryService,
+    ReleaseReviewService,
     ReleaseDefaultsService,
     ReleaseReadinessService,
     ReleaseSaveService,

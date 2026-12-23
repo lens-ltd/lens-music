@@ -1,3 +1,4 @@
+import { recordStatusChange } from '../releases/release-history';
 import { isValidIsrc } from '../../helpers/tracks.helper';
 import {
   BadRequestException,
@@ -386,6 +387,12 @@ export class DeliveryService {
           status: release.status,
           lastUpdatedById: release.lastUpdatedById,
         });
+        await recordStatusChange(manager, {
+          releaseId: release.id,
+          from: ReleaseStatus.APPROVED,
+          to: ReleaseStatus.DELIVERING,
+          actorId: actor?.id,
+        });
       }
       return all;
     });
@@ -684,10 +691,18 @@ export class DeliveryService {
           'You asked for this takedown, so someone else has to approve it',
         );
       }
+      const from = release.status;
       transition(release, ReleaseStatus.TAKEDOWN_REQUESTED, actor);
       await manager.getRepository(Release).update(release.id, {
         status: release.status,
         lastUpdatedById: actor.id,
+      });
+      await recordStatusChange(manager, {
+        releaseId: release.id,
+        from,
+        to: ReleaseStatus.TAKEDOWN_REQUESTED,
+        actorId: actor.id,
+        note: release.takedownReason,
       });
       await manager.getRepository(Deal).update(
         { releaseId, isActive: true, takedownDate: IsNull() },
@@ -699,7 +714,15 @@ export class DeliveryService {
       // Nothing was ever sent, so there is nothing to take down anywhere.
       const release = await this.releases.findOneOrFail({ where: { id: releaseId } });
       transition(release, ReleaseStatus.TAKENDOWN, actor);
-      await this.releases.update(releaseId, { status: release.status });
+      await this.dataSource.transaction(async (manager) => {
+        await manager.getRepository(Release).update(releaseId, { status: release.status });
+        await recordStatusChange(manager, {
+          releaseId,
+          from: ReleaseStatus.TAKEDOWN_REQUESTED,
+          to: ReleaseStatus.TAKENDOWN,
+          actorId: actor.id,
+        });
+      });
     }
     return deliveries;
   }

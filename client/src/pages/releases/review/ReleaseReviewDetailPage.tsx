@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useParams } from "react-router-dom";
 import Button from "@/components/inputs/Button";
 import { BackButton } from "@/components/layout/PageFooter";
 import SectionCard from "@/components/layout/SectionCard";
-import CoverThumb from "@/components/layout/CoverThumb";
 import StatusBadge from "@/components/feedbacks/StatusBadge";
 import { useI18n } from "@/i18n/i18n";
 import UserLayout from "@/containers/UserLayout";
@@ -31,6 +31,17 @@ import PreviewTerritoryDetailsSection from "../wizard-steps/preview/PreviewTerri
 import PreviewStoresSection from "../wizard-steps/preview/PreviewStoresSection";
 import PreviewDealsSection from "../wizard-steps/preview/PreviewDealsSection";
 import DeliveryBlockersSection from "./DeliveryBlockersSection";
+import ReviewAudioSection from "./ReviewAudioSection";
+import ReviewChecklistSection from "./ReviewChecklistSection";
+import ReviewChecksSection from "./ReviewChecksSection";
+import ReviewCover from "./ReviewCover";
+import ReleaseHistorySection from "../ReleaseHistorySection";
+import { useGetReleaseReviewQuery } from "@/state/api/apiQuerySlice";
+import {
+  useClaimReleaseReviewMutation,
+  useReleaseReleaseReviewMutation,
+} from "@/state/api/apiMutationSlice";
+import { apiErrorMessage } from "@/utils/api-error";
 
 const ReleaseReviewDetailPage = () => {
   const dispatch = useAppDispatch();
@@ -57,6 +68,28 @@ const ReleaseReviewDetailPage = () => {
       fetchReleaseContributors({ releaseId: id });
     }
   }, [id, fetchReleaseContributors]);
+
+  const [checked, setChecked] = useState<string[]>([]);
+  const { data: reviewData, refetch: refetchReview } = useGetReleaseReviewQuery(id as string, {
+    skip: !id,
+    refetchOnMountOrArgChange: true,
+  });
+  const review = reviewData?.data;
+  const [claimReview, { isLoading: isClaiming }] = useClaimReleaseReviewMutation();
+  const [releaseReview, { isLoading: isReleasing }] = useReleaseReleaseReviewMutation();
+  const heldByMe = Boolean(review?.claimedBy && review.claimedBy.id === user?.id);
+  const heldByOther = Boolean(review?.claimedBy && !heldByMe);
+  const checklistDone = Boolean(review) && (review?.checklist ?? []).every((item) => checked.includes(item));
+
+  const runClaim = async (action: typeof claimReview, failed: string) => {
+    if (!id) return;
+    try {
+      await action(id).unwrap();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, t(failed)));
+    }
+    refetchReview();
+  };
 
   // Refetch after either review modal closes so an approve/reject action is reflected.
   useEffect(() => {
@@ -111,6 +144,7 @@ const ReleaseReviewDetailPage = () => {
             {canReject && (
               <Button
                 size="sm"
+                disabled={heldByOther}
                 onClick={(event) => {
                   event.preventDefault();
                   openModal(setRejectReleaseModal);
@@ -123,6 +157,7 @@ const ReleaseReviewDetailPage = () => {
               <Button
                 primary
                 size="sm"
+                disabled={heldByOther || !checklistDone}
                 onClick={(event) => {
                   event.preventDefault();
                   openModal(setApproveReleaseModal);
@@ -152,8 +187,8 @@ const ReleaseReviewDetailPage = () => {
             ) : (
               <>
                 <header className="flex items-center gap-4">
-                  <CoverThumb url={release.coverArtUrl} className="size-20" />
-                  <div className="min-w-0">
+                  <ReviewCover release={release} />
+                  <div className="min-w-0 flex-1">
                     <h1 className="type-page-title text-(--ink) [overflow-wrap:anywhere]">
                       {release.title}
                     </h1>
@@ -162,6 +197,41 @@ const ReleaseReviewDetailPage = () => {
                     </p>
                   </div>
                 </header>
+
+                {canReview && review && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-(--line) bg-(--surface) px-4 py-3">
+                    <p className="min-w-0 flex-1 type-body text-(--ink)">
+                      {heldByMe
+                        ? t('pages.review.claim.mine', { minutes: review.claimMinutes })
+                        : heldByOther
+                          ? t('pages.review.claim.other', { name: review.claimedBy?.name ?? '' })
+                          : t('pages.review.claim.nobody')}
+                    </p>
+                    {heldByMe ? (
+                      <Button
+                        size="sm"
+                        isLoading={isReleasing}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          runClaim(releaseReview, 'pages.review.claim.releaseFailed');
+                        }}
+                      >
+                        {t('pages.review.claim.release')}
+                      </Button>
+                    ) : !heldByOther ? (
+                      <Button
+                        size="sm"
+                        isLoading={isClaiming}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          runClaim(claimReview, 'pages.review.claim.failed');
+                        }}
+                      >
+                        {t('pages.review.claim.take')}
+                      </Button>
+                    ) : null}
+                  </div>
+                )}
 
                 {release.reviewNotes && (
                   <aside className="rounded-md bg-(--warning-soft) px-4 py-3">
@@ -174,13 +244,25 @@ const ReleaseReviewDetailPage = () => {
                         ? ` · ${formatDate(release.reviewedAt, 'D MMM YYYY')}`
                         : ''}
                     </p>
+                    {release.reviewReasonCode && (
+                      <p className="mt-2 type-body text-(--ink)">
+                        {t(`pages.review.reason.${release.reviewReasonCode}`)}
+                      </p>
+                    )}
                     <p className="mt-2 whitespace-pre-line type-body text-(--ink)">
                       {release.reviewNotes}
                     </p>
                   </aside>
                 )}
 
-                {canReview && <DeliveryBlockersSection releaseId={release.id} />}
+                {canReview && (
+                  <>
+                    <DeliveryBlockersSection releaseId={release.id} />
+                    <ReviewChecksSection releaseId={release.id} />
+                  </>
+                )}
+
+                <ReviewAudioSection tracks={release.tracks ?? []} />
 
                 <PreviewTracksSection
                   tracks={release.tracks ?? []}
@@ -204,6 +286,15 @@ const ReleaseReviewDetailPage = () => {
                 <PreviewLabelsSection releaseId={release.id} />
                 <PreviewRelatedReleasesSection releaseId={release.id} />
                 <PreviewTerritoryDetailsSection releaseId={release.id} />
+                {canReview && canApprove && review && (
+                  <ReviewChecklistSection
+                    items={review.checklist}
+                    checked={checked}
+                    onChange={setChecked}
+                    disabled={heldByOther}
+                  />
+                )}
+                <ReleaseHistorySection releaseId={release.id} status={release.status} />
               </>
             )}
           </div>
@@ -236,8 +327,8 @@ const ReleaseReviewDetailPage = () => {
           </aside>
         )}
       </div>
-      <ApproveRelease />
-      <RejectRelease />
+      <ApproveRelease checklist={checked} />
+      <RejectRelease reasons={review?.reasons ?? []} />
     </UserLayout>
   );
 };
