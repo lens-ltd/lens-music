@@ -185,8 +185,9 @@ export class UserService {
     return this.userRepository.save(user);
   }
 
+  /** Stores a password the user chose, which also ends a required change. */
   async updatePassword(id: UUID, password: string): Promise<void> {
-    await this.userRepository.update(id, { password });
+    await this.userRepository.update(id, { password, mustChangePassword: false });
   }
 
   /**

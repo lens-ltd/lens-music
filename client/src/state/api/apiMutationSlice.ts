@@ -111,6 +111,13 @@ export const apiMutationSlice = createApi({
         }),
       }),
 
+      changePassword: builder.mutation<
+        { message: string },
+        { currentPassword: string; newPassword: string }
+      >({
+        query: (body) => ({ url: "/auth/password", method: "POST", body }),
+      }),
+
       updateProfile: builder.mutation({
         query: (body: {
           name: string;
@@ -1061,6 +1068,7 @@ export const {
   useValidateInvitationTokenQuery,
   useCompleteInvitationMutation,
   useUpdateProfileMutation,
+  useChangePasswordMutation,
   useRequestContributorVerificationMutation,
   useClaimVerificationRequestMutation,
   useReleaseVerificationRequestMutation,

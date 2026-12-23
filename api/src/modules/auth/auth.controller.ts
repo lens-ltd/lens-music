@@ -16,7 +16,7 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
-import { Permissions, Public } from '../../common/decorators/permissions.decorator';
+import { BeforePasswordChange, Permissions, Public } from '../../common/decorators/permissions.decorator';
 import { PERMISSIONS } from '../../constants/permission.constants';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreateUserInvitationDto } from './dto/create-user-invitation.dto';
@@ -27,6 +27,7 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ConfirmPasswordResetDto } from './dto/confirm-password-reset.dto';
 import { RequestUserInvitationDto } from './dto/request-user-invitation.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { User } from '../../entities/user.entity';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -174,6 +175,7 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @Public('any signed-in user reads their own session')
+  @BeforePasswordChange()
   async me(@CurrentUser() user: { id: string }) {
     const me = await this.authService.me(user.id);
     const { roles, permissions, workspaces, ...rest } = me;
@@ -181,6 +183,16 @@ export class AuthController {
       message: 'Session fetched successfully.',
       data: { user: rest, roles, permissions, workspaces },
     };
+  }
+
+  @Post('password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @Public('any signed-in user changes their own password')
+  @BeforePasswordChange()
+  async changePassword(@Body() dto: ChangePasswordDto, @CurrentUser() user: { id: string }) {
+    await this.authService.changePassword(user.id, dto);
+    return { message: 'Your password has been changed.' };
   }
 
   @Patch('profile')

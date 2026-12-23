@@ -17,6 +17,8 @@ export interface User extends Person {
   avatarUrl?: string;
   /** False until a user who signed up themselves confirms their address. */
   emailVerified?: boolean;
+  /** True until someone given a password chooses their own. */
+  mustChangePassword?: boolean;
 }
 
 export interface UserRoleSummary {

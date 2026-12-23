@@ -38,6 +38,8 @@ export const envValidationSchema = Joi.object({
   PASSWORD_RESET_EXPIRES_IN_MINUTES: Joi.number().integer().positive().default(60),
 
   ADMIN_EMAIL: Joi.string().email().optional().allow(''),
+  // Read by `npm run seed` only, to create the first admin.
+  ADMIN_INITIAL_PASSWORD: Joi.string().optional().allow(''),
 
   // The Lens DDEX party id. Optional until a DDEX recipient is onboarded
   // (DDEX-8); without it, generating a message fails with a clear error.

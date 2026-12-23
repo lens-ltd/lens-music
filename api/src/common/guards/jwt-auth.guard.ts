@@ -1,12 +1,15 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { UserStatus } from '../../constants/user.constants';
 import { WORKSPACE_HEADER } from '../../constants/workspace.constants';
+import { BEFORE_PASSWORD_CHANGE_KEY } from '../decorators/permissions.decorator';
 import { PermissionResolver } from '../../modules/access/permission-resolver.service';
 
 /**
@@ -20,6 +23,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly resolver: PermissionResolver,
+    private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -41,6 +45,19 @@ export class JwtAuthGuard implements CanActivate {
     const access = userId ? await this.resolver.resolve(userId) : null;
     if (!access || access.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Unauthorized');
+    }
+
+    if (
+      access.mustChangePassword &&
+      !this.reflector.getAllAndOverride<boolean>(BEFORE_PASSWORD_CHANGE_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    ) {
+      throw new ForbiddenException({
+        message: 'Choose a new password first',
+        code: 'password.change_required',
+      });
     }
 
     const named = request.headers?.[WORKSPACE_HEADER] as string | undefined;

@@ -10,9 +10,9 @@ import {
   SYSTEM_ROLES,
 } from '../constants/system-roles.constants';
 import { UserStatus } from '../constants/user.constants';
+import { adminEmail } from '../config/admin.config';
 import logger from '../utils/logger';
 
-const ADMIN_EMAIL = 'info@lens.rw';
 
 /**
  * Creates the system roles and keeps their permissions as the definitions say
@@ -26,9 +26,10 @@ export const seedRoles = async (dataSource: DataSource) => {
   const userRoleRepo = dataSource.getRepository(UserRole);
   const seedLog = logger.child({ seed: 'roles' });
 
-  const adminUser = await userRepo.findOne({ where: { email: ADMIN_EMAIL } });
+  const email = adminEmail();
+  const adminUser = await userRepo.findOne({ where: { email } });
   if (!adminUser) {
-    seedLog.warn({ email: ADMIN_EMAIL }, 'Skipped roles seed (admin user not found)');
+    seedLog.warn({ email }, 'Skipped roles seed (admin user not found)');
     return;
   }
 

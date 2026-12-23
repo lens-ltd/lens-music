@@ -4,6 +4,7 @@ import { PERMISSIONS } from '../../constants/permission.constants';
 export const PERMISSIONS_KEY = 'permissions';
 export const ANY_PERMISSION_KEY = 'anyPermission';
 export const PUBLIC_KEY = 'publicEndpoint';
+export const BEFORE_PASSWORD_CHANGE_KEY = 'beforePasswordChange';
 
 /** The user must hold every one of these. */
 export const Permissions = (...permissions: PERMISSIONS[]) =>
@@ -19,3 +20,6 @@ export const AnyPermission = (...permissions: PERMISSIONS[]) =>
  * walks the route table and fails on one that carries neither.
  */
 export const Public = (reason: string) => SetMetadata(PUBLIC_KEY, reason);
+
+/** Open to a user who still has to replace the password they were given. */
+export const BeforePasswordChange = () => SetMetadata(BEFORE_PASSWORD_CHANGE_KEY, true);

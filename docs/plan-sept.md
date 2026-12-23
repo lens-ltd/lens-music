@@ -54,7 +54,7 @@ Tokens live in `client/src/index.css`.
 6. **Release integrity:** releases aren't locked after submit/approve, `/submit` accepts any status, and a LIVE release can be hard-deleted.
 7. **Platform hygiene:**
    - Database: `synchronize: true` with no migrations; no soft delete.
-   - Security: open CORS, no rate limiting or helmet, and the seed admin password is hardcoded (`Test@123`).
+   - Security: open CORS, no rate limiting or helmet, and the seed admin password is hardcoded.
    - Auth: 1-week JWT with no refresh or revocation; `PATCH /users/:id/role` can grant SUPER_ADMIN.
    - Operations: no env validation, health check, tests, CI or Docker.
 8. **Wizard UX:**
@@ -178,7 +178,7 @@ Findings:
 **SEC-2 · P0 · Remove the hardcoded seed admin**
 - Files: `api/src/seeds/user.seeds.ts:8`
 - Acceptance: the password comes from env, the admin must change it on first login, and the production seed refuses a default.
-- Status: open.
+- Status: done.
 
 **SEC-3 · P0 · Close the role-escalation hole**
 - Files: `api/src/modules/users` (`PATCH /:id/role`)
