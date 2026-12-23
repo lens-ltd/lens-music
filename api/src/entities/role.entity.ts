@@ -13,6 +13,10 @@ export class Role extends AbstractEntity {
     @Column({ name: 'description', nullable: true })
     description: string;
 
+    /** A role Lens ships with: it cannot be renamed or deleted, and the seed owns its permissions. */
+    @Column({ name: 'is_system', type: 'boolean', default: false })
+    isSystem!: boolean;
+
     /**
      * RELATIONS
      */

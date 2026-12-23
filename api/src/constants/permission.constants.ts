@@ -14,10 +14,11 @@ export enum PERMISSIONS {
   REVOKE_INVITATION = 'REVOKE_INVITATION',
 
   // Role permissions
-  CREATE_ROLE = 'CREATE_ROLE',
   READ_ROLE = 'READ_ROLE',
-  UPDATE_ROLE = 'UPDATE_ROLE',
-  DELETE_ROLE = 'DELETE_ROLE',
+  /** Create, edit and delete roles, and choose their permissions. */
+  MANAGE_ROLE = 'MANAGE_ROLE',
+  /** Give roles to users and take them away. */
+  ASSIGN_ROLE = 'ASSIGN_ROLE',
 
   // Release permissions
   CREATE_RELEASE = 'CREATE_RELEASE',
@@ -47,6 +48,8 @@ export enum PERMISSIONS {
   UPDATE_CONTRIBUTOR = 'UPDATE_CONTRIBUTOR',
   DELETE_CONTRIBUTOR = 'DELETE_CONTRIBUTOR',
   VERIFY_CONTRIBUTOR = 'VERIFY_CONTRIBUTOR',
+  /** See contributors beyond one's own. */
+  READ_ALL_CONTRIBUTORS = 'READ_ALL_CONTRIBUTORS',
   /** Admin-only: assign users as managers of a specific contributor. */
   ASSIGN_CONTRIBUTOR_MANAGER = 'ASSIGN_CONTRIBUTOR_MANAGER',
 
@@ -63,8 +66,9 @@ export enum PERMISSIONS {
   DELETE_LYRICS = 'DELETE_LYRICS',
   SYNC_LYRICS = 'SYNC_LYRICS',
 
-  // DDEX permissions
-  GENERATE_DDEX = 'GENERATE_DDEX',
+  // Label permissions
+  READ_LABEL = 'READ_LABEL',
+  MANAGE_LABEL = 'MANAGE_LABEL',
 
   // Delivery permissions
   /** See deliveries, their timeline and the partners. */
@@ -79,4 +83,71 @@ export enum PERMISSIONS {
   REQUEST_TAKEDOWN = 'REQUEST_TAKEDOWN',
   /** Approve or decline a takedown request. */
   APPROVE_TAKEDOWN = 'APPROVE_TAKEDOWN',
+
+  // Reports and money (guard nothing until those features exist)
+  READ_REPORTS = 'READ_REPORTS',
+  IMPORT_REPORTS = 'IMPORT_REPORTS',
+  READ_EARNINGS = 'READ_EARNINGS',
+  MANAGE_PAYOUTS = 'MANAGE_PAYOUTS',
+
+  // Audit
+  READ_AUDIT_LOG = 'READ_AUDIT_LOG',
 }
+
+const P = PERMISSIONS;
+
+/**
+ * Permissions grouped the way the role editor shows them. Every permission
+ * belongs to exactly one area; a test checks that none is left out.
+ */
+export const PERMISSION_AREAS: ReadonlyArray<{ area: string; permissions: readonly PERMISSIONS[] }> = [
+  {
+    area: 'RELEASES',
+    permissions: [
+      P.CREATE_RELEASE, P.READ_RELEASE, P.UPDATE_RELEASE, P.DELETE_RELEASE,
+      P.MANAGE_ALL_RELEASES, P.ASSIGN_RELEASE_STORE, P.REQUEST_TAKEDOWN,
+    ],
+  },
+  { area: 'TRACKS', permissions: [P.CREATE_TRACK, P.READ_TRACK, P.UPDATE_TRACK, P.DELETE_TRACK] },
+  {
+    area: 'LYRICS',
+    permissions: [P.CREATE_LYRICS, P.READ_LYRICS, P.UPDATE_LYRICS, P.DELETE_LYRICS, P.SYNC_LYRICS],
+  },
+  {
+    area: 'CONTRIBUTORS',
+    permissions: [
+      P.CREATE_CONTRIBUTOR, P.READ_CONTRIBUTOR, P.UPDATE_CONTRIBUTOR, P.DELETE_CONTRIBUTOR,
+      P.READ_ALL_CONTRIBUTORS, P.ASSIGN_CONTRIBUTOR_MANAGER, P.VERIFY_CONTRIBUTOR,
+    ],
+  },
+  { area: 'LABELS', permissions: [P.READ_LABEL, P.MANAGE_LABEL] },
+  { area: 'REVIEW', permissions: [P.REVIEW_RELEASE, P.APPROVE_RELEASE, P.REJECT_RELEASE] },
+  {
+    area: 'DELIVERY',
+    permissions: [
+      P.READ_DELIVERY, P.MANAGE_DELIVERY, P.MANAGE_PARTNERS, P.MANAGE_DEALS, P.APPROVE_TAKEDOWN,
+      P.READ_STORE, P.UPDATE_STORE,
+    ],
+  },
+  { area: 'GENRES', permissions: [P.CREATE_GENRE, P.READ_GENRE, P.UPDATE_GENRE, P.DELETE_GENRE] },
+  {
+    area: 'MONEY',
+    permissions: [P.READ_REPORTS, P.IMPORT_REPORTS, P.READ_EARNINGS, P.MANAGE_PAYOUTS],
+  },
+  {
+    area: 'USERS',
+    permissions: [
+      P.CREATE_USER, P.READ_USER, P.UPDATE_USER, P.DELETE_USER, P.UPDATE_OWN_PROFILE,
+      P.CREATE_INVITATION, P.READ_INVITATION, P.APPROVE_INVITATION, P.REVOKE_INVITATION,
+    ],
+  },
+  { area: 'ROLES', permissions: [P.READ_ROLE, P.MANAGE_ROLE, P.ASSIGN_ROLE, P.READ_AUDIT_LOG] },
+];
+
+/** Permissions that existed once and were folded into another. */
+export const RETIRED_PERMISSIONS: Readonly<Record<string, PERMISSIONS>> = {
+  CREATE_ROLE: PERMISSIONS.MANAGE_ROLE,
+  UPDATE_ROLE: PERMISSIONS.MANAGE_ROLE,
+  DELETE_ROLE: PERMISSIONS.MANAGE_ROLE,
+  GENERATE_DDEX: PERMISSIONS.MANAGE_DELIVERY,
+};

@@ -1,123 +1,29 @@
-import { DataSource, In, IsNull } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { Role } from '../entities/role.entity';
 import { RolePermission } from '../entities/role-permission.entity';
 import { Permission } from '../entities/permission.entity';
 import { User } from '../entities/user.entity';
-import { PERMISSIONS } from '../constants/permission.constants';
+import { UserRole } from '../entities/user-role.entity';
+import {
+  DEFAULT_SIGNUP_ROLE,
+  SUPER_ADMIN_ROLE,
+  SYSTEM_ROLES,
+} from '../constants/system-roles.constants';
 import { UserStatus } from '../constants/user.constants';
 import logger from '../utils/logger';
 
 const ADMIN_EMAIL = 'info@lens.rw';
 
-const ROLE_PERMISSION_MAP: Record<string, PERMISSIONS[] | 'ALL'> = {
-  SUPER_ADMIN: 'ALL',
-  ADMIN: [
-    PERMISSIONS.CREATE_USER,
-    PERMISSIONS.READ_USER,
-    PERMISSIONS.UPDATE_USER,
-    PERMISSIONS.DELETE_USER,
-    PERMISSIONS.UPDATE_OWN_PROFILE,
-    PERMISSIONS.CREATE_INVITATION,
-    PERMISSIONS.READ_INVITATION,
-    PERMISSIONS.APPROVE_INVITATION,
-    PERMISSIONS.REVOKE_INVITATION,
-    PERMISSIONS.CREATE_ROLE,
-    PERMISSIONS.READ_ROLE,
-    PERMISSIONS.UPDATE_ROLE,
-    PERMISSIONS.READ_RELEASE,
-    PERMISSIONS.CREATE_RELEASE,
-    PERMISSIONS.UPDATE_RELEASE,
-    PERMISSIONS.DELETE_RELEASE,
-    PERMISSIONS.REVIEW_RELEASE,
-    PERMISSIONS.APPROVE_RELEASE,
-    PERMISSIONS.REJECT_RELEASE,
-    PERMISSIONS.MANAGE_ALL_RELEASES,
-    PERMISSIONS.READ_STORE,
-    PERMISSIONS.UPDATE_STORE,
-    PERMISSIONS.ASSIGN_RELEASE_STORE,
-    PERMISSIONS.READ_GENRE,
-    PERMISSIONS.CREATE_GENRE,
-    PERMISSIONS.UPDATE_GENRE,
-    PERMISSIONS.DELETE_GENRE,
-    PERMISSIONS.READ_CONTRIBUTOR,
-    PERMISSIONS.CREATE_CONTRIBUTOR,
-    PERMISSIONS.UPDATE_CONTRIBUTOR,
-    PERMISSIONS.DELETE_CONTRIBUTOR,
-    PERMISSIONS.VERIFY_CONTRIBUTOR,
-    PERMISSIONS.ASSIGN_CONTRIBUTOR_MANAGER,
-    PERMISSIONS.READ_TRACK,
-    PERMISSIONS.CREATE_TRACK,
-    PERMISSIONS.UPDATE_TRACK,
-    PERMISSIONS.DELETE_TRACK,
-    PERMISSIONS.READ_LYRICS,
-    PERMISSIONS.CREATE_LYRICS,
-    PERMISSIONS.UPDATE_LYRICS,
-    PERMISSIONS.DELETE_LYRICS,
-    PERMISSIONS.SYNC_LYRICS,
-    PERMISSIONS.GENERATE_DDEX,
-    PERMISSIONS.READ_DELIVERY,
-    PERMISSIONS.MANAGE_DELIVERY,
-    PERMISSIONS.MANAGE_PARTNERS,
-    PERMISSIONS.MANAGE_DEALS,
-    PERMISSIONS.REQUEST_TAKEDOWN,
-    PERMISSIONS.APPROVE_TAKEDOWN,
-  ],
-  REVIEWER: [
-    PERMISSIONS.UPDATE_OWN_PROFILE,
-    PERMISSIONS.READ_USER,
-    PERMISSIONS.READ_INVITATION,
-    PERMISSIONS.READ_ROLE,
-    PERMISSIONS.READ_RELEASE,
-    PERMISSIONS.REVIEW_RELEASE,
-    PERMISSIONS.APPROVE_RELEASE,
-    PERMISSIONS.REJECT_RELEASE,
-    PERMISSIONS.READ_STORE,
-    PERMISSIONS.READ_GENRE,
-    PERMISSIONS.READ_CONTRIBUTOR,
-    PERMISSIONS.VERIFY_CONTRIBUTOR,
-    PERMISSIONS.READ_TRACK,
-    PERMISSIONS.READ_LYRICS,
-    PERMISSIONS.GENERATE_DDEX,
-    PERMISSIONS.READ_DELIVERY,
-  ],
-  GENERAL_USER: [
-    PERMISSIONS.UPDATE_OWN_PROFILE,
-    PERMISSIONS.REQUEST_TAKEDOWN,
-    PERMISSIONS.CREATE_RELEASE,
-    PERMISSIONS.READ_RELEASE,
-    PERMISSIONS.UPDATE_RELEASE,
-    PERMISSIONS.DELETE_RELEASE,
-    PERMISSIONS.READ_STORE,
-    PERMISSIONS.ASSIGN_RELEASE_STORE,
-    PERMISSIONS.READ_GENRE,
-    PERMISSIONS.CREATE_CONTRIBUTOR,
-    PERMISSIONS.READ_CONTRIBUTOR,
-    PERMISSIONS.UPDATE_CONTRIBUTOR,
-    PERMISSIONS.DELETE_CONTRIBUTOR,
-    PERMISSIONS.CREATE_TRACK,
-    PERMISSIONS.READ_TRACK,
-    PERMISSIONS.UPDATE_TRACK,
-    PERMISSIONS.DELETE_TRACK,
-    PERMISSIONS.CREATE_LYRICS,
-    PERMISSIONS.READ_LYRICS,
-    PERMISSIONS.UPDATE_LYRICS,
-    PERMISSIONS.DELETE_LYRICS,
-    PERMISSIONS.SYNC_LYRICS,
-  ],
-};
-
-const ROLE_DESCRIPTIONS: Record<string, string> = {
-  SUPER_ADMIN: 'System super administrator role with all permissions',
-  ADMIN: 'Administrator role with catalog, user, invitation, and operational permissions',
-  REVIEWER: 'Reviewer role with read-only catalog access and verification permissions',
-  GENERAL_USER: 'Catalog creator role for releases, contributors, tracks, lyrics, and profile management',
-};
-
+/**
+ * Creates the system roles and keeps their permissions as the definitions say
+ * (RBAC-6). Safe to run any number of times. Custom roles are never touched.
+ */
 export const seedRoles = async (dataSource: DataSource) => {
   const roleRepo = dataSource.getRepository(Role);
   const rolePermissionRepo = dataSource.getRepository(RolePermission);
   const permissionRepo = dataSource.getRepository(Permission);
   const userRepo = dataSource.getRepository(User);
+  const userRoleRepo = dataSource.getRepository(UserRole);
   const seedLog = logger.child({ seed: 'roles' });
 
   const adminUser = await userRepo.findOne({ where: { email: ADMIN_EMAIL } });
@@ -128,34 +34,31 @@ export const seedRoles = async (dataSource: DataSource) => {
 
   const permissions = await permissionRepo.find();
   const permissionByName = new Map(permissions.map((permission) => [permission.name, permission]));
-  let superAdminRole: Role | null = null;
-  let generalUserRole: Role | null = null;
+  const roleByName = new Map<string, Role>();
 
-  for (const [roleName, configuredPermissions] of Object.entries(ROLE_PERMISSION_MAP)) {
-    let role = await roleRepo.findOneBy({ name: roleName });
+  for (const definition of SYSTEM_ROLES) {
+    let role = await roleRepo.findOneBy({ name: definition.name });
     if (!role) {
       role = await roleRepo.save(
         roleRepo.create({
-          name: roleName,
-          description: ROLE_DESCRIPTIONS[roleName],
+          name: definition.name,
+          description: definition.description,
+          isSystem: true,
           createdById: adminUser.id,
         }),
       );
-      seedLog.info({ role: roleName }, 'Added role');
-    } else {
-      seedLog.debug({ role: roleName }, 'Role already exists');
+      seedLog.info({ role: definition.name }, 'Added role');
+    } else if (!role.isSystem || role.description !== definition.description) {
+      role.isSystem = true;
+      role.description = definition.description;
+      role = await roleRepo.save(role);
     }
+    roleByName.set(definition.name, role);
 
-    if (roleName === 'SUPER_ADMIN') {
-      superAdminRole = role;
-    }
-    if (roleName === 'GENERAL_USER') {
-      generalUserRole = role;
-    }
-
-    const expectedPermissionNames = configuredPermissions === 'ALL'
-      ? permissions.map((permission) => permission.name)
-      : configuredPermissions;
+    const expectedPermissionNames =
+      definition.permissions === 'ALL'
+        ? permissions.map((permission) => permission.name)
+        : definition.permissions;
     const expectedPermissionIds = expectedPermissionNames
       .map((permissionName) => permissionByName.get(permissionName)?.id)
       .filter((permissionId): permissionId is string => Boolean(permissionId));
@@ -168,65 +71,54 @@ export const seedRoles = async (dataSource: DataSource) => {
       existingRolePermissions.map((rolePermission) => rolePermission.permissionId),
     );
 
-    let created = 0;
-    let skipped = 0;
-    for (const permissionId of expectedPermissionIds) {
-      if (existingPermissionIdSet.has(permissionId)) {
-        skipped++;
-        continue;
-      }
-
+    const missing = expectedPermissionIds.filter((id) => !existingPermissionIdSet.has(id));
+    if (missing.length) {
       await rolePermissionRepo.save(
-        rolePermissionRepo.create({
-          roleId: role.id,
-          permissionId,
-          createdById: adminUser.id,
-        }),
+        missing.map((permissionId) =>
+          rolePermissionRepo.create({ roleId: role!.id, permissionId, createdById: adminUser.id }),
+        ),
       );
-      created++;
     }
 
     const staleRolePermissionIds = existingRolePermissions
       .filter((rolePermission) => !expectedPermissionIdSet.has(rolePermission.permissionId))
       .map((rolePermission) => rolePermission.id);
-
     if (staleRolePermissionIds.length) {
       await rolePermissionRepo.delete({ id: In(staleRolePermissionIds) });
     }
 
     seedLog.info(
       {
-        role: roleName,
-        permissionsAssigned: created,
-        permissionsAlreadyAssigned: skipped,
+        role: definition.name,
+        permissionsAdded: missing.length,
         stalePermissionsRemoved: staleRolePermissionIds.length,
       },
       'Role permissions seed complete',
     );
   }
 
-  if (!superAdminRole) {
-    seedLog.warn('Skipped assigning admin user role (SUPER_ADMIN role not found)');
-    return;
+  const give = async (userId: string, roleName: string): Promise<boolean> => {
+    const role = roleByName.get(roleName);
+    if (!role) return false;
+    const held = await userRoleRepo.findOne({ where: { userId, roleId: role.id } });
+    if (held) return false;
+    await userRoleRepo.save({ userId, roleId: role.id, assignedById: null });
+    return true;
+  };
+
+  if (await give(adminUser.id, SUPER_ADMIN_ROLE)) {
+    seedLog.info({ userId: adminUser.id, role: SUPER_ADMIN_ROLE }, 'Assigned role to admin user');
   }
 
-  await userRepo.update({ id: adminUser.id }, { roleId: superAdminRole.id });
-  seedLog.info(
-    { userId: adminUser.id, role: superAdminRole.name },
-    'Assigned role to admin user',
+  // An active account with no role can do nothing at all: give it the sign-up default.
+  const roleless: Array<{ id: string }> = await dataSource.query(
+    `SELECT u."id" FROM "user" u
+     WHERE u."status" = $1 AND NOT EXISTS (SELECT 1 FROM "user_roles" ur WHERE ur."user_id" = u."id")`,
+    [UserStatus.ACTIVE],
   );
-
-  if (!generalUserRole) {
-    seedLog.warn('Skipped backfilling roleless users (GENERAL_USER role not found)');
-    return;
-  }
-
-  const backfillResult = await userRepo.update(
-    { roleId: IsNull(), status: UserStatus.ACTIVE },
-    { roleId: generalUserRole.id },
-  );
+  for (const user of roleless) await give(user.id, DEFAULT_SIGNUP_ROLE);
   seedLog.info(
-    { usersUpdated: backfillResult.affected ?? 0, role: generalUserRole.name },
-    'Assigned GENERAL_USER role to active roleless users',
+    { usersUpdated: roleless.length, role: DEFAULT_SIGNUP_ROLE },
+    'Assigned the default role to active users without one',
   );
 };
