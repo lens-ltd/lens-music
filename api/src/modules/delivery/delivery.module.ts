@@ -24,6 +24,10 @@ import { CloudinaryPackageStorage } from './packaging/cloudinary-package-storage
 import { OldPackagesService } from './packaging/old-packages.service';
 import { LocalDiskPackageStorage, PACKAGE_STORAGE } from './packaging/package-storage';
 import { PartnersService } from './partners.service';
+import { PartnerWebhookEvent } from '../../entities/partner-webhook-event.entity';
+import { PartnerSecrets } from './adapters/partner-secrets';
+import { REST_ADAPTERS } from './adapters/rest/rest-adapter.base';
+import { PartnerWebhookService } from './webhooks/partner-webhook.service';
 
 /**
  * Delivery of releases to partners (spec section 3): entities, the queue
@@ -37,6 +41,7 @@ import { PartnersService } from './partners.service';
       DeliveryPartner,
       StoreRoute,
       PartnerEntityMap,
+      PartnerWebhookEvent,
       Release,
       ReleaseStore,
       Store,
@@ -55,6 +60,10 @@ import { PartnersService } from './partners.service';
     DdexPackageBuilder,
     ManualAdapter,
     AdapterRegistry,
+    PartnerSecrets,
+    PartnerWebhookService,
+    // One adapter per partner reached over an API, added when it is signed.
+    { provide: REST_ADAPTERS, useValue: [] },
     {
       provide: PACKAGE_STORAGE,
       inject: [ConfigService],

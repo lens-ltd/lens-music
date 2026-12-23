@@ -15,7 +15,7 @@ What Lens Music knows about people, where it is, who can read it and when it goe
 | Audit log: person, email, IP address, what changed | `audit_logs` | Staff with `READ_AUDIT_LOG` | No limit yet; the owner has to choose one |
 | Invitations: name, email, phone | `user_invitations`, `workspace_invitations` | The inviter's workspace; staff with `READ_INVITATION` | No limit yet; the owner has to choose one |
 | Links sent by email (hashed) | `password_reset_tokens`, `email_verification_tokens` | Nobody | They work for a short time only |
-| Artists and other contributors: name, email, phone, country, gender, date of birth, profile links, IPI, IPN, ISNI | `contributors` | Members of the workspace; staff who review | While the workspace keeps them. A deleted one stays on releases already submitted |
+| Artists and other contributors: name, email, phone, country, gender, date of birth, profile links, IPI, IPN, ISNI | `contributors` | Members of the workspace; managers assigned to that contributor; staff who review | While the workspace keeps them. A deleted one stays on releases already submitted |
 | Verification requests: links, notes, decision | `contributor_verification_requests` | Members of the workspace; verifiers | With the contributor |
 | Who wrote, performed and owns the rights to a song | `track_contributors`, `release_contributors`, `track_rights_controllers` | Members of the workspace; staff. Sent to stores | With the release |
 
