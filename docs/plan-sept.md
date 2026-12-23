@@ -876,6 +876,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | OPS-9 | Build tools are development packages; scripts can run from the build | 1 | done |
 | SEC-23a | NestJS 11 and Express 5 | 1 | done |
 | SEC-23b | bcrypt 6 | 1 | done |
+| SEC-23c | sharp 0.35 | 1 | done |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---
