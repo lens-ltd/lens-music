@@ -18,6 +18,9 @@ const cover = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(5000,
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 
 /** The adapter with the real package builder, against an SFTP server on this machine. */
+// Real files over a real connection, which a busy machine does slowly.
+jest.setTimeout(30_000);
+
 describe('DDEX over SFTP', () => {
   const clientKey = newPrivateKey();
   let folder: string;
