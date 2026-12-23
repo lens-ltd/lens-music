@@ -1,4 +1,4 @@
-import { INestApplication, RequestMethod } from '@nestjs/common';
+import { INestApplication, ParseUUIDPipe, RequestMethod } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { getMetadataStorage } from 'class-validator';
@@ -8,6 +8,7 @@ import {
   PERMISSIONS_KEY,
   PUBLIC_KEY,
 } from '../src/common/decorators/permissions.decorator';
+import { getMetadataArgsStorage } from 'typeorm';
 import { JwtAuthGuard } from '../src/common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../src/common/guards/permissions.guard';
 import { PERMISSION_AREAS, PERMISSIONS } from '../src/constants/permission.constants';
@@ -21,11 +22,27 @@ interface Route {
   guards: unknown[];
   /** The class each `@Body()` parameter is declared with, as it stands at run time. */
   bodies: Array<{ field?: string; type?: new () => object }>;
+  /** Ids in the address, or in a query field of its own, that no pipe checks. */
+  uncheckedIds: string[];
 }
 
+type RouteArgs = Record<string, { index: number; data?: string; pipes: unknown[] }>;
+const argsOf = (metatype: object, methodName: string): RouteArgs =>
+  Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) ?? {};
+
+const uncheckedIdsOf = (metatype: object, methodName: string): string[] =>
+  Object.entries(argsOf(metatype, methodName))
+    .filter(([key, { data, pipes }]) => {
+      const kind = Number(key.split(':')[0]);
+      const isId =
+        (kind === RouteParamtypes.PARAM && /^id$|Id$/.test(data ?? 'id')) ||
+        (kind === RouteParamtypes.QUERY && /Id$/.test(data ?? ''));
+      return isId && !pipes.some((pipe) => pipe === ParseUUIDPipe || pipe instanceof ParseUUIDPipe);
+    })
+    .map(([, { data }]) => data ?? 'every parameter');
+
 const bodiesOf = (metatype: object, prototype: object, methodName: string): Route['bodies'] => {
-  const args: Record<string, { index: number; data?: string }> =
-    Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) ?? {};
+  const args = argsOf(metatype, methodName);
   const types = Reflect.getMetadata('design:paramtypes', prototype, methodName) ?? [];
   return Object.entries(args)
     .filter(([key]) => Number(key.split(':')[0]) === RouteParamtypes.BODY)
@@ -66,6 +83,7 @@ describe('Route guards (e2e)', () => {
             ],
             publicReason: reflector.getAllAndOverride<string>(PUBLIC_KEY, targets),
             bodies: bodiesOf(metatype, prototype, methodName),
+            uncheckedIds: uncheckedIdsOf(metatype, methodName),
             guards: [...classGuards, ...(Reflect.getMetadata(GUARDS_METADATA, handler) ?? [])],
           },
         ];
@@ -121,6 +139,41 @@ describe('Route guards (e2e)', () => {
       )
       .map((route) => route.name);
     expect(unchecked).toEqual([]);
+  });
+
+  it('checks the form of every id in an address', () => {
+    const unchecked = routes.flatMap(({ name, uncheckedIds }) => uncheckedIds.map((id) => `${name} ${id}`));
+    expect(unchecked).toEqual([]);
+  });
+
+  it('limits every text, list and number a request can hold', () => {
+    const storage = getMetadataStorage();
+    // Every class with rules, also those used inside another, except the entities.
+    const entities = new Set(getMetadataArgsStorage().columns.map(({ target }) => target));
+    const { validationMetadatas } = storage as unknown as { validationMetadatas: Map<new () => object, unknown> };
+    const classes = [...validationMetadatas.keys()].filter((type) => !entities.has(type));
+    expect(classes.length).toBeGreaterThan(50);
+
+    const unlimited = classes.flatMap((type) => {
+      const fields = storage.groupByPropertyName(storage.getTargetValidationMetadatas(type, '', false, false));
+      return Object.entries(fields).flatMap(([field, rules]) => {
+        // `size` gets its limit with the shared list query (SEC-7).
+        if (field === 'size') return [];
+        const names = rules.map((rule) => `${rule.name ?? rule.type}${rule.each ? '[]' : ''}`);
+        const has = (...options: string[]) => options.some((option) => names.includes(option));
+        const isList = has('isArray') || names.some((name) => name.endsWith('[]'));
+        const isLimited = [
+          'maxLength', 'isLength', 'matches', 'smallObject', 'max', 'isIn', 'isEnum', 'isUuid', 'isEmail',
+          'isDateString', 'isDate', 'isBoolean', 'nestedValidation',
+        ].some((name) => has(isList ? `${name}[]` : name));
+        return [
+          ...(isLimited || has('arrayContains') ? [] : [`${type.name}.${field}: ${names.join(' ')}`]),
+          ...(isList && !has('arrayMaxSize', 'arrayContains') ? [`${type.name}.${field}: length of the list`] : []),
+          ...(has('isInt', 'isNumber') && !has('min') ? [`${type.name}.${field}: lowest number`] : []),
+        ];
+      });
+    });
+    expect(unlimited).toEqual([]);
   });
 
   it('puts every permission in exactly one area of the role editor', () => {

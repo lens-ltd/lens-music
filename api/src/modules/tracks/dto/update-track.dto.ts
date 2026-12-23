@@ -4,8 +4,11 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
 } from "class-validator";
+import { DAY_MS, DecimalText, MAX_YEAR } from "../../../common/validation/fields";
 import { ReleaseParentalAdvisory } from "../../../constants/release.constants";
 import { SoundRecordingType } from "../../../constants/ddex.constants";
 
@@ -32,18 +35,25 @@ export class UpdateTrackDto {
 
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(999)
   discNumber?: number;
 
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(9999)
   trackNumber?: number;
 
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(DAY_MS)
   durationMs?: number;
 
   @IsOptional()
   @IsString()
+  @DecimalText(4, 2)
   bpm?: string;
 
   @IsOptional()
@@ -62,10 +72,14 @@ export class UpdateTrackDto {
 
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(DAY_MS)
   previewStartMs?: number;
 
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(DAY_MS)
   previewDurationMs?: number;
 
   @IsOptional()
@@ -87,6 +101,8 @@ export class UpdateTrackDto {
 
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(MAX_YEAR)
   cLineYear?: number;
 
   @IsOptional()
@@ -96,6 +112,8 @@ export class UpdateTrackDto {
 
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(MAX_YEAR)
   pLineYear?: number;
 
   @IsOptional()

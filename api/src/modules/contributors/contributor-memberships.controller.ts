@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "../../common/guards/permissions.guard";
@@ -57,8 +58,8 @@ export class ContributorMembershipsController {
     @CurrentUser() user: AuthUser,
     @Query("size") size = "10",
     @Query("page") page = "0",
-    @Query("parentContributorId") parentContributorId?: UUID,
-    @Query("memberContributorId") memberContributorId?: UUID,
+    @Query("parentContributorId", new ParseUUIDPipe({ optional: true })) parentContributorId?: UUID,
+    @Query("memberContributorId", new ParseUUIDPipe({ optional: true })) memberContributorId?: UUID,
   ) {
     const data =
       await this.contributorMembershipService.fetchContributorMemberships({
@@ -80,7 +81,7 @@ export class ContributorMembershipsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Permissions(PERMISSIONS.UPDATE_CONTRIBUTOR)
   async remove(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.contributorMembershipService.deleteContributorMembership(

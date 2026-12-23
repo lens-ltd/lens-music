@@ -1,10 +1,10 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { MAX_PASSWORD_LENGTH } from '../../../common/validation/fields';
 import { PersonName } from '../../../helpers/person-name.helper';
 import { PhoneNumberField } from '../../../helpers/phone.helper';
 
 export class RegisterDto {
-  @IsString()
-  @IsNotEmpty()
+  @IsEmail()
   email: string;
 
   @PersonName()
@@ -12,6 +12,7 @@ export class RegisterDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(MAX_PASSWORD_LENGTH)
   password: string;
 
   @PhoneNumberField()

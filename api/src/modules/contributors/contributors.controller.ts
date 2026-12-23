@@ -11,6 +11,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "../../common/guards/permissions.guard";
@@ -78,7 +79,7 @@ export class ContributorsController {
 
   @Get(":id/managers")
   @Permissions(PERMISSIONS.ASSIGN_CONTRIBUTOR_MANAGER)
-  async listManagers(@Param("id") id: string) {
+  async listManagers(@Param("id", ParseUUIDPipe) id: string) {
     const managers = await this.contributorService.listManagers(id);
     return {
       message: "Contributor managers fetched successfully",
@@ -90,7 +91,7 @@ export class ContributorsController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions(PERMISSIONS.ASSIGN_CONTRIBUTOR_MANAGER)
   async assignManager(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: AssignContributorManagerDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -109,8 +110,8 @@ export class ContributorsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Permissions(PERMISSIONS.ASSIGN_CONTRIBUTOR_MANAGER)
   async unassignManager(
-    @Param("id") id: string,
-    @Param("userId") userId: string,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("userId", ParseUUIDPipe) userId: string,
   ) {
     await this.contributorService.unassignManager(id, userId);
   }
@@ -118,7 +119,7 @@ export class ContributorsController {
   @Get(":id")
   @Permissions(PERMISSIONS.READ_CONTRIBUTOR)
   async findOne(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     const contributor = await this.contributorService.findOne(id, user);
@@ -132,7 +133,7 @@ export class ContributorsController {
   @Permissions(PERMISSIONS.UPDATE_CONTRIBUTOR)
   @Audited("contributor")
   async update(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateContributorDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -149,7 +150,7 @@ export class ContributorsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Permissions(PERMISSIONS.DELETE_CONTRIBUTOR)
   async remove(
-    @Param("id") id: UUID,
+    @Param("id", ParseUUIDPipe) id: UUID,
     @CurrentUser() user: AuthUser,
   ) {
     await this.contributorService.remove(id, user);

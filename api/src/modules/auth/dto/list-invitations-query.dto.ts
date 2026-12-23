@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { InvitationStatus } from '../../../constants/invitation.constants';
 
 export class ListInvitationsQueryDto {
@@ -11,6 +11,7 @@ export class ListInvitationsQueryDto {
   })
   @IsInt()
   @Min(0)
+  @Max(100_000)
   page = 0;
 
   @IsOptional()

@@ -1,4 +1,5 @@
 import { genderOptions } from "@/constants/input.constants";
+import { completeWebAddress } from "@/utils/webAddress.helper";
 import {
     Contributor,
     ContributorProfileLinkType,
@@ -82,7 +83,7 @@ export const buildContributorPayload = (
     const profileLinks = allProfileFields
         .map((field) => {
             const rawValue = formValues[field.name];
-            const url = normalizeValue(rawValue);
+            const url = normalizeValue(rawValue && completeWebAddress(rawValue));
 
             if (!url) {
                 return undefined;

@@ -867,6 +867,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | ACCT-3 | Change password and see signed-in devices in the app; emails about account security | 1 | done |
 | SEC-12 | Two-step sign-in with an authenticator app; needed for privileged permissions after 14 days | 1 | done; needs `MFA_ENCRYPTION_KEY` |
 | SEC-22 | One test that tries every endpoint with an id as each kind of caller; results in `docs/security/access-matrix.md` | 1 | done, needs a senior review |
+| SEC-4 | Every id, text, list and number in a request has a rule; links are web addresses; unknown fields are logged, and refused with `REFUSE_UNKNOWN_FIELDS=true` | 1 | done; turn the setting on once the log is quiet |
 | UI-26 | One contact address, `music@lens.rw`, on legal pages and in email | 1 | done |
 
 ---

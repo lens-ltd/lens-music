@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
@@ -30,7 +31,7 @@ export class ReleaseNavigationFlowsController {
   @Get()
   @Permissions(PERMISSIONS.READ_RELEASE)
   async fetchAllReleaseNavigationFlows(
-    @Query('releaseId') releaseId: string,
+    @Query('releaseId', new ParseUUIDPipe({ optional: true })) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
     if (!releaseId) {
@@ -66,7 +67,7 @@ export class ReleaseNavigationFlowsController {
   @Patch(':id/complete')
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async completeNavigationFlow(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CompleteReleaseNavigationFlowDto,
     @CurrentUser() user: AuthUser,
   ) {

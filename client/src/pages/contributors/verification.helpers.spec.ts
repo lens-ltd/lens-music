@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleanLinks, heldByMe, heldByOther, isHttpUrl } from './verification.helpers';
+import { isHttpUrl } from '@/utils/webAddress.helper';
+import { cleanLinks, heldByMe, heldByOther } from './verification.helpers';
 
 describe('verification helpers', () => {
   it('drops blank and repeated links', () => {

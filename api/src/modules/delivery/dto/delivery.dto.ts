@@ -6,7 +6,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
   Matches,
   Max,
@@ -14,6 +13,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { HttpUrl } from '../../../common/validation/fields';
 import {
   DeliveryPartnerKind,
   DeliveryStatus,
@@ -42,6 +42,7 @@ export class ListDeliveriesQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(100_000)
   page?: number;
 
   @IsOptional()
@@ -72,7 +73,7 @@ export class RecordDeliveryStatusDto {
   storeId?: string;
 
   @IsOptional()
-  @IsUrl({ protocols: ['https', 'http'], require_protocol: true })
+  @HttpUrl()
   @MaxLength(1024)
   storeUrl?: string;
 
@@ -101,6 +102,7 @@ export class UpdatePartnerDto {
   @Matches(/^(PADPIDA[a-zA-Z0-9]+)?$/, {
     message: 'recipientDpid must be a DDEX party id (PADPIDA…)',
   })
+  @MaxLength(50)
   recipientDpid?: string;
 
   @IsOptional()
@@ -131,6 +133,7 @@ export class CreatePartnerDto {
   @Matches(/^(PADPIDA[a-zA-Z0-9]+)?$/, {
     message: 'recipientDpid must be a DDEX party id (PADPIDA…)',
   })
+  @MaxLength(50)
   recipientDpid?: string;
 }
 

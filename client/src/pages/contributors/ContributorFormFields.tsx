@@ -12,6 +12,7 @@ import {
 } from "@/types/models/contributor.types";
 import { phoneRules } from "@/utils/phone.helper";
 import { capitalizeString } from "@/utils/strings.helper";
+import { completeWebAddress, isProfileLink } from "@/utils/webAddress.helper";
 import { useMemo } from "react";
 import { Control, Controller, FieldErrors } from "react-hook-form";
 import {
@@ -61,6 +62,11 @@ const ContributorFormFields = ({
     value,
     label: t(`pages.contributors.type.${value.toLowerCase()}`),
   }));
+
+  const profileLinkRule = (value?: string) =>
+    !value?.trim() ||
+    isProfileLink(completeWebAddress(value)) ||
+    t("pages.contributors.form.linkInvalid");
 
   return (
     <>
@@ -251,6 +257,7 @@ const ContributorFormFields = ({
               key={field.name}
               name={field.name}
               control={control}
+              rules={{ validate: profileLinkRule }}
               render={({ field: controllerField }) => (
                 <Input
                   label={
@@ -260,6 +267,7 @@ const ContributorFormFields = ({
                   }
                   placeholder={field.placeholder}
                   {...controllerField}
+                  errorMessage={errors?.[field.name]?.message}
                 />
               )}
             />
@@ -278,11 +286,13 @@ const ContributorFormFields = ({
               key={field.name}
               name={field.name}
               control={control}
+              rules={{ validate: profileLinkRule }}
               render={({ field: controllerField }) => (
                 <Input
                   label={field.label}
                   placeholder={t("pages.contributors.form.storePlaceholder")}
                   {...controllerField}
+                  errorMessage={errors?.[field.name]?.message}
                 />
               )}
             />

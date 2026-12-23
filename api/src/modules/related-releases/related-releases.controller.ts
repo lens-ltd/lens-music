@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   CurrentUser,
@@ -36,7 +37,7 @@ export class RelatedReleasesController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async create(
-    @Param('releaseId') releaseId: string,
+    @Param('releaseId', ParseUUIDPipe) releaseId: string,
     @Body() dto: CreateRelatedReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -52,7 +53,7 @@ export class RelatedReleasesController {
   @Get()
   @Permissions(PERMISSIONS.READ_RELEASE)
   async findByReleaseId(
-    @Param('releaseId') releaseId: string,
+    @Param('releaseId', ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(releaseId, user);
@@ -66,8 +67,8 @@ export class RelatedReleasesController {
   @Patch(':id')
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async update(
-    @Param('releaseId') releaseId: string,
-    @Param('id') id: string,
+    @Param('releaseId', ParseUUIDPipe) releaseId: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateRelatedReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -85,8 +86,8 @@ export class RelatedReleasesController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async delete(
-    @Param('releaseId') releaseId: string,
-    @Param('id') id: string,
+    @Param('releaseId', ParseUUIDPipe) releaseId: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteRelease(releaseId, user);

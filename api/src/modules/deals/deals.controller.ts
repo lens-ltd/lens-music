@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   CurrentUser,
@@ -36,7 +37,7 @@ export class DealsController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions(PERMISSIONS.MANAGE_DEALS)
   async create(
-    @Param("releaseId") releaseId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
     @Body() dto: CreateDealDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -55,7 +56,7 @@ export class DealsController {
   @Get()
   @Permissions(PERMISSIONS.READ_RELEASE)
   async findByReleaseId(
-    @Param("releaseId") releaseId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(releaseId, user);
@@ -69,8 +70,8 @@ export class DealsController {
   @Patch(":dealId")
   @Permissions(PERMISSIONS.MANAGE_DEALS)
   async update(
-    @Param("releaseId") releaseId: string,
-    @Param("dealId") dealId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
+    @Param("dealId", ParseUUIDPipe) dealId: string,
     @Body() dto: UpdateDealDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -90,8 +91,8 @@ export class DealsController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.MANAGE_DEALS)
   async delete(
-    @Param("releaseId") releaseId: string,
-    @Param("dealId") dealId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
+    @Param("dealId", ParseUUIDPipe) dealId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteRelease(releaseId, user);

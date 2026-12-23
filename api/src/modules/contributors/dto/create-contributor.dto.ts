@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsDateString,
   IsEmail,
@@ -8,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { ContributorType } from '../../../constants/contributor.constants';
@@ -20,6 +22,7 @@ import { PhoneNumberField } from '../../../helpers/phone.helper';
 export class CreateContributorDto {
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   name?: string;
 
   @IsOptional()
@@ -31,6 +34,7 @@ export class CreateContributorDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   country?: string;
 
   @IsOptional()
@@ -43,12 +47,14 @@ export class CreateContributorDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(255)
   displayName!: string;
 
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ContributorProfileLinkItemDto)
+  @ArrayMaxSize(30)
   profileLinks?: ContributorProfileLinkItemDto[];
 
   @IsOptional()
@@ -61,14 +67,17 @@ export class CreateContributorDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   ipn?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   ipi?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(25)
   isni?: string;
 
   @IsOptional()

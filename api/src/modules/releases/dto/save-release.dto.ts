@@ -9,10 +9,13 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { MAX_YEAR } from '../../../common/validation/fields';
 import {
   ReleaseParentalAdvisory,
   ReleaseTerritoryMode,
@@ -22,6 +25,8 @@ import {
 class RightsLineDto {
   @Type(() => Number)
   @IsInt()
+  @Min(1)
+  @Max(MAX_YEAR)
   year!: number;
 
   @IsString()
@@ -78,12 +83,15 @@ export class SaveReleaseDto {
   grid?: string | null;
 
   @IsOptional() @ValidateIf(nullable) @IsString()
+  @MaxLength(5000)
   description?: string | null;
 
   @IsOptional() @IsArray() @IsString({ each: true }) @ArrayMaxSize(100)
+  @MaxLength(100, { each: true })
   keywords?: string[];
 
   @IsOptional() @ValidateIf(nullable) @IsString()
+  @MaxLength(5000)
   marketingComment?: string | null;
 
   /** Contributor ids of the main artists, in display order. */
@@ -100,6 +108,7 @@ export class SaveReleaseDto {
   territoryMode?: ReleaseTerritoryMode;
 
   @IsOptional() @IsArray() @IsString({ each: true }) @ArrayMaxSize(260)
+  @MaxLength(20, { each: true })
   territories?: string[];
 
   /** True sends the release to every store, including ones added later. */

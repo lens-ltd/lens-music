@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   CurrentUser,
@@ -79,7 +80,7 @@ export class ReleaseContributorsController {
   @Patch(":id")
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async update(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateReleaseContributorDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -97,7 +98,7 @@ export class ReleaseContributorsController {
   @Get()
   @Permissions(PERMISSIONS.READ_RELEASE)
   async findByReleaseId(
-    @Query("releaseId") releaseId: string,
+    @Query("releaseId", new ParseUUIDPipe({ optional: true })) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(releaseId, user);
@@ -113,7 +114,7 @@ export class ReleaseContributorsController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async delete(
-    @Param("id") id: string,
+    @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteReleaseContributor(id, user);

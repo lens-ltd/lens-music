@@ -1,10 +1,11 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { RequestTimeoutInterceptor } from './common/interceptors/request-timeout.interceptor';
+import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 import { corsOrigins, trustedProxyHops } from './config/http.config';
 import { WORKSPACE_HEADER } from './constants/workspace.constants';
 import logger from './utils/logger';
@@ -59,13 +60,7 @@ export const configureApp = (app: INestApplication): INestApplication => {
   });
   app.use(requestTiming);
   express.useBodyParser('json', { limit: MAX_JSON_BODY });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidUnknownValues: false,
-    })
-  );
+  app.useGlobalPipes(new RequestValidationPipe());
   app.useGlobalInterceptors(new RequestTimeoutInterceptor(app.get(Reflector)));
   app.useGlobalFilters(new HttpExceptionFilter());
   return app;

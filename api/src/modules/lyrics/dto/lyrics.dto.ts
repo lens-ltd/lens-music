@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -21,6 +22,7 @@ export class LyricsLineDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
+  @Max(24 * 60 * 60)
   time?: number;
 
   /** Empty between verses. */

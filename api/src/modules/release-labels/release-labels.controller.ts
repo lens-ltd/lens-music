@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   UseGuards,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   CurrentUser,
@@ -36,7 +37,7 @@ export class ReleaseLabelsController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async create(
-    @Param("releaseId") releaseId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
     @Body() dto: CreateReleaseLabelDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -56,7 +57,7 @@ export class ReleaseLabelsController {
   @Get()
   @Permissions(PERMISSIONS.READ_RELEASE)
   async findByReleaseId(
-    @Param("releaseId") releaseId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(releaseId, user);
@@ -72,8 +73,8 @@ export class ReleaseLabelsController {
   @Patch(":releaseLabelId")
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async update(
-    @Param("releaseId") releaseId: string,
-    @Param("releaseLabelId") releaseLabelId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
+    @Param("releaseLabelId", ParseUUIDPipe) releaseLabelId: string,
     @Body() dto: UpdateReleaseLabelDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -93,8 +94,8 @@ export class ReleaseLabelsController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.UPDATE_RELEASE)
   async delete(
-    @Param("releaseId") releaseId: string,
-    @Param("releaseLabelId") releaseLabelId: string,
+    @Param("releaseId", ParseUUIDPipe) releaseId: string,
+    @Param("releaseLabelId", ParseUUIDPipe) releaseLabelId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteRelease(releaseId, user);

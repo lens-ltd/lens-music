@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
@@ -50,7 +51,7 @@ export class StoresController {
 
   @Get('stores/:id')
   @Permissions(PERMISSIONS.READ_STORE)
-  async getStore(@Param('id') id: string) {
+  async getStore(@Param('id', ParseUUIDPipe) id: string) {
     const store = await this.storesService.getStoreById(id);
     return { message: 'Store retrieved successfully', data: store };
   }
@@ -58,7 +59,7 @@ export class StoresController {
   @Patch('stores/:id')
   @Permissions(PERMISSIONS.UPDATE_STORE)
   async updateStore(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateStoreDto,
   ) {
     const store = await this.storesService.updateStore(id, dto);
@@ -69,7 +70,7 @@ export class StoresController {
   @Permissions(PERMISSIONS.ASSIGN_RELEASE_STORE)
   @HttpCode(HttpStatus.CREATED)
   async assignReleaseStores(
-    @Param('id') releaseId: string,
+    @Param('id', ParseUUIDPipe) releaseId: string,
     @Body() dto: AssignReleaseStoresDto,
     @CurrentUser() user: AuthUser,
   ) {
@@ -89,7 +90,7 @@ export class StoresController {
   @Get('releases/:id/stores')
   @Permissions(PERMISSIONS.READ_RELEASE)
   async findReleaseStores(
-    @Param('id') releaseId: string,
+    @Param('id', ParseUUIDPipe) releaseId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanReadRelease(releaseId, user);
@@ -104,8 +105,8 @@ export class StoresController {
   @HttpCode(HttpStatus.OK)
   @Permissions(PERMISSIONS.ASSIGN_RELEASE_STORE)
   async deleteReleaseStore(
-    @Param('id') releaseId: string,
-    @Param('releaseStoreId') releaseStoreId: string,
+    @Param('id', ParseUUIDPipe) releaseId: string,
+    @Param('releaseStoreId', ParseUUIDPipe) releaseStoreId: string,
     @CurrentUser() user: AuthUser,
   ) {
     await this.catalogAccess.assertCanWriteRelease(releaseId, user);
