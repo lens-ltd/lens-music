@@ -19,20 +19,31 @@ E2E_DB_HOST=localhost E2E_DB_USER=$USER npm run test:e2e
 
 Outgoing email is stubbed in e2e runs (`test/utils/create-test-app.ts`).
 
+## On a server
+
+The build needs the development packages; the running API does not. With `NODE_ENV=production`, `npm ci` leaves them out, so ask for them in the build step:
+
+```bash
+npm ci --include=dev && npm run build && npm prune --omit=dev
+npm start
+```
+
+A server has no `ts-node`, so run the scripts from the build: `migration:run:dist`, `migration:show:dist`, `seed:dist`, `audio:make-private:dist` and `phones:backfill:dist`.
+
 ## Database logins
 
 The running API needs to read and write rows, not to change tables. `scripts/db-roles.sql` sets up two logins for that:
 
 | Login | Used by | Can |
 |---|---|---|
-| `lens_migrator` | the deploy step `npm run migration:run` | own and change every table |
+| `lens_migrator` | the deploy step `npm run migration:run:dist` | own and change every table |
 | `lens_app` | the running API | read and write rows; only add to and read the audit log; run its job queue |
 
 To switch a database over:
 
 1. Back it up, then run the script as the login that owns the tables now: `psql "<address>" -v ON_ERROR_STOP=1 -1 -f api/scripts/db-roles.sql`.
 2. Give both logins a password with `\password lens_migrator` and `\password lens_app`.
-3. Add a deploy step that runs `npm run migration:run` with `DB_USER=lens_migrator`, before the new API starts.
+3. Add a deploy step that runs `npm run migration:run:dist` with `DB_USER=lens_migrator`, before the new API starts.
 4. Set `DB_USER=lens_app`, its password and `DB_MIGRATE_ON_BOOT=false` on the API. It then refuses to start when a migration is missing.
 
 On an empty database, run the script before the first migration and again after it. The e2e suite runs with these same rights.
