@@ -2,7 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { UserStatus } from '../../constants/user.constants';
+import { WorkspaceRole, WorkspaceType } from '../../constants/workspace.constants';
 import { UUID } from '../../types/common.types';
+
+export interface ResolvedWorkspace {
+  id: UUID;
+  name: string;
+  type: WorkspaceType;
+  role: WorkspaceRole;
+  /** The one workspace every user has and cannot leave. */
+  isPersonal: boolean;
+}
 
 export interface ResolvedAccess {
   id: UUID;
@@ -11,6 +21,8 @@ export interface ResolvedAccess {
   roles: Array<{ id: UUID; name: string }>;
   /** The distinct permissions of every role the user holds. */
   permissions: string[];
+  /** The user's own workspace first, then the others by name. */
+  workspaces: ResolvedWorkspace[];
 }
 
 /** How long a user's resolved access is reused before it is read again. */
@@ -32,9 +44,34 @@ export class PermissionResolver {
   async resolve(userId: UUID): Promise<ResolvedAccess | null> {
     const cached = this.cache.get(userId);
     if (cached && Date.now() - cached.at < ACCESS_CACHE_MS) return cached.access;
-    const access = await this.read(userId, this.dataSource.manager);
+    let access = await this.read(userId, this.dataSource.manager);
+    if (access && !access.workspaces.some((workspace) => workspace.isPersonal)) {
+      await this.createPersonalWorkspace(userId);
+      access = await this.read(userId, this.dataSource.manager);
+    }
     this.cache.set(userId, { at: Date.now(), access });
     return access;
+  }
+
+  /**
+   * Every account has a workspace of its own. It is made the first time the
+   * account is used, so no way of creating a user has to remember to.
+   */
+  private async createPersonalWorkspace(userId: UUID): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager.query(
+        `INSERT INTO "workspaces" ("name", "type", "personal_user_id", "created_by_id")
+         SELECT u."name", $2::"workspaces_type_enum", u."id", u."id" FROM "user" u WHERE u."id" = $1
+         ON CONFLICT ("personal_user_id") DO NOTHING`,
+        [userId, WorkspaceType.ARTIST],
+      );
+      await manager.query(
+        `INSERT INTO "workspace_members" ("workspace_id", "user_id", "role")
+         SELECT w."id", $1, 'OWNER' FROM "workspaces" w WHERE w."personal_user_id" = $1
+         ON CONFLICT ("workspace_id", "user_id") DO NOTHING`,
+        [userId],
+      );
+    });
   }
 
   async forUser(userId: UUID): Promise<string[]> {
@@ -48,9 +85,10 @@ export class PermissionResolver {
       [userId],
     );
     if (!user) return null;
-    const [roles, permissions]: [
+    const [roles, permissions, workspaces]: [
       Array<{ id: UUID; name: string }>,
       Array<{ name: string }>,
+      ResolvedWorkspace[],
     ] = await Promise.all([
       manager.query(
         `SELECT r."id", r."name" FROM "user_roles" ur
@@ -65,11 +103,18 @@ export class PermissionResolver {
          WHERE ur."user_id" = $1 ORDER BY p."name"`,
         [userId],
       ),
+      manager.query(
+        `SELECT w."id", w."name", w."type", m."role",
+           COALESCE(w."personal_user_id" = m."user_id", false) AS "isPersonal"
+         FROM "workspace_members" m JOIN "workspaces" w ON w."id" = m."workspace_id"
+         WHERE m."user_id" = $1 ORDER BY "isPersonal" DESC, lower(w."name")`,
+        [userId],
+      ),
     ]);
-    return { ...user, roles, permissions: permissions.map((row) => row.name) };
+    return { ...user, roles, permissions: permissions.map((row) => row.name), workspaces };
   }
 
-  /** Call after a user's roles or status change. */
+  /** Call after a user's roles, status or workspaces change. */
   invalidateUser(userId: UUID): void {
     this.cache.delete(userId);
   }

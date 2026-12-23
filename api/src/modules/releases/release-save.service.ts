@@ -21,6 +21,8 @@ import {
   isValidIso3166Alpha2,
   isValidIso639Language,
 } from '../../helpers/releases.helper';
+import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { CatalogAccessService } from '../catalog-access/catalog-access.service';
 import { UUID } from '../../types/common.types';
 import { IdentifiersService } from '../identifiers/identifiers.service';
 import { SaveReleaseDto } from './dto/save-release.dto';
@@ -40,12 +42,15 @@ const text = (value: string | null | undefined): string | undefined =>
  */
 @Injectable()
 export class ReleaseSaveService {
+  constructor(private readonly catalogAccess: CatalogAccessService) {}
+
   async save(
     release: Release,
     dto: SaveReleaseDto,
-    userId: UUID,
+    user: AuthUser,
     manager: EntityManager,
   ): Promise<void> {
+    const userId = user.id;
     this.applyOverview(release, dto);
     this.applyScope(release, dto);
 
@@ -57,6 +62,10 @@ export class ReleaseSaveService {
     await manager.getRepository(Release).save(release);
 
     if (has(dto, 'mainArtistIds')) {
+      await this.catalogAccess.assertCanCredit(release.workspaceId, dto.mainArtistIds ?? [], user, {
+        releaseId: release.id,
+        manager,
+      });
       await this.replaceMainArtists(release.id, dto.mainArtistIds ?? [], userId, manager);
     }
     if (has(dto, 'primaryGenreId') || dto.primaryGenreId === null) {
@@ -69,6 +78,12 @@ export class ReleaseSaveService {
       await this.replaceStores(release.id, dto.storeIds ?? [], userId, manager);
     }
     if (has(dto, 'primaryLabelId') || dto.primaryLabelId === null) {
+      if (dto.primaryLabelId) {
+        await this.catalogAccess.assertCanUseLabel(release.workspaceId, dto.primaryLabelId, user, {
+          releaseId: release.id,
+          manager,
+        });
+      }
       await this.setPrimaryLabel(release.id, dto.primaryLabelId, userId, manager);
     }
   }

@@ -9,6 +9,7 @@ import { Release } from '../../entities/release.entity';
 import { ReleaseStore } from '../../entities/release-store.entity';
 import { Track } from '../../entities/track.entity';
 import { User } from '../../entities/user.entity';
+import { HAS_PRIMARY_ARTIST } from '../releases/primary-artist-filter';
 import { UUID } from '../../types/common.types';
 import {
   DashboardActionItemDto,
@@ -35,6 +36,12 @@ type RecentReleaseRow = {
   updatedAt: Date | string;
 };
 
+/** Neither set means the whole platform. */
+export interface DashboardScope {
+  workspaceId?: UUID;
+  artistId?: UUID;
+}
+
 @Injectable()
 export class DashboardService {
   constructor(
@@ -49,15 +56,15 @@ export class DashboardService {
   ) {}
 
   /**
-   * The signed-in user's own catalogue, or the whole platform for someone who
-   * manages every release. The platform view also carries the review queue.
+   * One workspace's catalogue, or the whole platform for someone who manages
+   * every release. The platform view also carries the review queue.
    */
   async getSummary(
-    userId: UUID,
-    options: { platform?: boolean } = {},
+    scope: DashboardScope,
   ): Promise<DashboardSummaryDto> {
-    const platform = Boolean(options.platform);
-    const { ownerClause, ownerParams } = this.ownerScope(userId, platform);
+    // The queues are about the whole platform, so they go when one artist is picked.
+    const platform = !scope.workspaceId && !scope.artistId;
+    const { ownerClause, ownerParams } = this.ownerScope(scope);
     const today = new Date();
     const upcomingEnd = new Date(today);
     upcomingEnd.setUTCDate(upcomingEnd.getUTCDate() + 30);
@@ -120,7 +127,7 @@ export class DashboardService {
         .where(ownerClause, ownerParams)
         .groupBy('releaseStore.deliveryStatus')
         .getRawMany<CountRow<ReleaseDeliveryStatus>>(),
-      this.getRecentReleases(userId, platform),
+      this.getRecentReleases(scope),
       this.releaseRepository
         .createQueryBuilder('release')
         .select('release.id', 'releaseId')
@@ -234,10 +241,15 @@ export class DashboardService {
     };
   }
 
-  private ownerScope(userId: UUID, platform: boolean) {
-    return platform
-      ? { ownerClause: 'TRUE', ownerParams: {} }
-      : { ownerClause: 'release.createdById = :userId', ownerParams: { userId } };
+  private ownerScope({ workspaceId, artistId }: DashboardScope) {
+    const clauses = [
+      ...(workspaceId ? ['release.workspaceId = :workspaceId'] : []),
+      ...(artistId ? [HAS_PRIMARY_ARTIST] : []),
+    ];
+    return {
+      ownerClause: clauses.join(' AND ') || 'TRUE',
+      ownerParams: { workspaceId, artistId },
+    };
   }
 
   private async getDeliveryQueue(): Promise<DashboardDeliveryQueueDto> {
@@ -315,11 +327,8 @@ export class DashboardService {
     };
   }
 
-  private getRecentReleases(
-    userId: UUID,
-    platform: boolean,
-  ): Promise<RecentReleaseRow[]> {
-    const { ownerClause, ownerParams } = this.ownerScope(userId, platform);
+  private getRecentReleases(scope: DashboardScope): Promise<RecentReleaseRow[]> {
+    const { ownerClause, ownerParams } = this.ownerScope(scope);
     return this.releaseRepository
       .createQueryBuilder('release')
       .leftJoin('release.tracks', 'track')

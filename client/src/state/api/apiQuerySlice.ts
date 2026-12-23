@@ -6,12 +6,19 @@ import {
   VerificationRequestDetail,
   VerificationRequestStatus,
 } from "@/types/models/verification.types";
-import store from "store";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { prepareRequestHeaders } from "./requestHeaders";
 import { API_URL } from "@/constants/environments.constants";
 import { UUID } from "@/types/common.types";
 import { DashboardSummaryResponse } from "@/types/models/dashboard.types";
 import type { User, UserRoleSummary } from "@/types/models/user.types";
+import type {
+  RosterArtist,
+  WorkspaceDetail,
+  WorkspaceInvitation,
+  WorkspaceMember,
+  WorkspaceSummary,
+} from "@/types/models/workspace.types";
 import type { PermissionArea } from "@/types/models/role.types";
 import type {
   DeliveryDetailResponse,
@@ -28,19 +35,20 @@ export const apiQuerySlice = createApi({
   reducerPath: "apiQuery",
   baseQuery: fetchBaseQuery({
     baseUrl: API_URL,
-    prepareHeaders: (headers) => {
-      const token = store.get("token");
-      if (token) {
-        headers.set("authorization", `Bearer ${token}`);
-      }
-      return headers;
-    },
+    prepareHeaders: prepareRequestHeaders,
   }),
   endpoints: (builder) => {
     return {
       /** Who is signed in, their roles and what those allow right now. */
       getMe: builder.query<
-        { data: { user: User; roles: UserRoleSummary[]; permissions: string[] } },
+        {
+          data: {
+            user: User;
+            roles: UserRoleSummary[];
+            permissions: string[];
+            workspaces: WorkspaceSummary[];
+          };
+        },
         void
       >({
         query: () => ({ url: "/auth/me", method: "GET" }),
@@ -72,11 +80,27 @@ export const apiQuerySlice = createApi({
         query: () => ({ url: "/permissions", method: "GET" }),
       }),
 
-      getDashboardSummary: builder.query<DashboardSummaryResponse, void>({
-        query: () => ({
+      getDashboardSummary: builder.query<DashboardSummaryResponse, { artistId?: string }>({
+        query: ({ artistId }) => ({
           url: "/dashboard/summary",
           method: "GET",
+          params: artistId ? { artistId } : {},
         }),
+      }),
+
+      getWorkspace: builder.query<{ data: WorkspaceDetail }, { id: string }>({
+        query: ({ id }) => ({ url: `/workspaces/${id}`, method: "GET" }),
+      }),
+
+      fetchWorkspaceMembers: builder.query<
+        { data: { members: WorkspaceMember[]; invitations: WorkspaceInvitation[] } },
+        { id: string }
+      >({
+        query: ({ id }) => ({ url: `/workspaces/${id}/members`, method: "GET" }),
+      }),
+
+      fetchWorkspaceRoster: builder.query<{ data: RosterArtist[] }, { id: string }>({
+        query: ({ id }) => ({ url: `/workspaces/${id}/roster`, method: "GET" }),
       }),
 
       // LIST LABELS
@@ -215,6 +239,7 @@ export const apiQuerySlice = createApi({
           digitalReleaseDateFrom,
           digitalReleaseDateTo,
           searchKey,
+          artistId,
         }) => {
           return {
             url: "/releases",
@@ -226,6 +251,7 @@ export const apiQuerySlice = createApi({
               digitalReleaseDateFrom,
               digitalReleaseDateTo,
               searchKey,
+              ...(artistId && { artistId }),
             },
           };
         },
@@ -291,6 +317,7 @@ export const apiQuerySlice = createApi({
           searchKey,
           searchName,
           verificationStatus,
+          includeShared,
         }: {
           page: number;
           size: number;
@@ -298,6 +325,8 @@ export const apiQuerySlice = createApi({
           searchKey?: string;
           searchName?: string;
           verificationStatus?: string;
+          /** Also verified contributors of other workspaces, found by name. */
+          includeShared?: boolean;
         }) => {
           return {
             url: "/contributors",
@@ -309,6 +338,7 @@ export const apiQuerySlice = createApi({
               ...(searchKey && { searchKey }),
               ...(searchName && { searchName }),
               ...(verificationStatus && { verificationStatus }),
+              ...(includeShared && { includeShared }),
             },
           };
         },
@@ -550,6 +580,9 @@ export const {
   useFetchContributorVerificationRequestsQuery,
   useFetchPermissionAreasQuery,
   useGetDashboardSummaryQuery,
+  useGetWorkspaceQuery,
+  useFetchWorkspaceMembersQuery,
+  useFetchWorkspaceRosterQuery,
   useLazyFetchInvitationsQuery,
   useLazyFetchUsersQuery,
   useLazyFetchUserByIdQuery,

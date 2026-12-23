@@ -40,8 +40,18 @@ export class ReleaseReviewService {
   async review(id: UUID) {
     const claim = (await this.claims([id])).get(id);
     if (!claim) throw new NotFoundException('Release not found');
+    // A verified artist can be named by any workspace, so the reviewer has to
+    // know when the release does not come from the artist's own.
+    const artistsFromElsewhere: Array<{ id: UUID; name: string }> = await this.dataSource.query(
+      `SELECT DISTINCT c."id", COALESCE(c."display_name", c."name") AS "name"
+       FROM "release_contributors" rc JOIN "contributors" c ON c."id" = rc."contributor_id"
+       JOIN "releases" r ON r."id" = rc."release_id"
+       WHERE r."id" = $1 AND rc."role" = 'PRIMARY_ARTIST' AND c."workspace_id" <> r."workspace_id"`,
+      [id],
+    );
     return {
       ...claim,
+      artistsFromElsewhere,
       claimMinutes: REVIEW_CLAIM_MINUTES,
       checklist: REVIEW_CHECKLIST,
       reasons: REVIEW_REASON_CODES,

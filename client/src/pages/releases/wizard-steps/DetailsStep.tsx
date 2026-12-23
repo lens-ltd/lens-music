@@ -33,6 +33,7 @@ import { pickedDate } from '../wizard/ReleaseSetupRail';
 import { useWizard } from '../wizard/wizard.context';
 import { formatDuration, primaryAudioOf } from '../wizard/wizard.helpers';
 import WizardStepFooter from '../wizard/WizardStepFooter';
+import { useWorkspace } from '@/hooks/workspaces/useWorkspace';
 import PeoplePicker, { Person } from './components/PeoplePicker';
 
 const WRITING_ROLES: string[] = [
@@ -245,6 +246,7 @@ const TrackRow = ({
 const DetailsStep = () => {
   const { t } = useI18n();
   const { release, form, save, readiness, issues, refresh } = useWizard();
+  const activeWorkspaceId = useWorkspace().active?.id;
   const [people, setPeople] = useState<Person[]>([]);
   const [genres, setGenres] = useState<Genre[]>([]);
   const [fetchContributors] = useLazyFetchContributorsQuery();
@@ -270,7 +272,8 @@ const DetailsStep = () => {
       .unwrap()
       .then((response) => setGenres(response?.data ?? []))
       .catch(() => undefined);
-  }, [fetchContributors, fetchGenres]);
+    // Opening a release can switch to its workspace, whose people these are.
+  }, [activeWorkspaceId, fetchContributors, fetchGenres]);
 
   const tracks = release.tracks ?? [];
   const known = useMemo(() => {

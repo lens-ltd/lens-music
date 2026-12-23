@@ -56,14 +56,11 @@ export class LyricsController {
     if (trackId) {
       await this.catalogAccess.assertCanReadTrack(trackId, user);
     }
-    const canReadAcrossAccounts =
-      this.catalogAccess.canManageAllReleases(user) ||
-      this.catalogAccess.canReviewReleases(user);
+    // One track's lyrics follow that track's workspace, checked above.
+    const workspaceId = trackId ? undefined : this.catalogAccess.listScope(user);
     const condition = {
       ...(trackId ? { trackId } : {}),
-      ...(!canReadAcrossAccounts
-        ? { track: { release: { createdById: user.id } } }
-        : {}),
+      ...(workspaceId ? { track: { release: { workspaceId } } } : {}),
     };
     const lyrics = await this.lyricsService.fetchLyrics(
       condition,

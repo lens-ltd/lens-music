@@ -1,3 +1,5 @@
+import RosterPage from "./pages/workspaces/RosterPage";
+import WorkspacePage from "./pages/workspaces/WorkspacePage";
 import { Routes, Route } from "react-router-dom";
 import { ReactElement, Suspense, lazy } from "react";
 import { RouteErrorBoundary } from "./components/feedbacks/ErrorBoundary";
@@ -89,6 +91,14 @@ const routeSeo = {
     title: "Dashboard Overview",
     description:
       "Track catalog health, release workflow progress, and store delivery status from your Lens Music dashboard.",
+  },
+  workspace: {
+    title: "Workspace",
+    description: "Settings of your Lens Music workspace and the people who work in it.",
+  },
+  roster: {
+    title: "Artists",
+    description: "The artists of your label, their verification and their releases.",
   },
   labels: {
     title: "Labels",
@@ -328,6 +338,13 @@ const Router = () => {
           />
 
           {/* LABEL ROUTES */}
+          <Route path="/workspace">
+            <Route path="" element={withSeo(<WorkspacePage />, routeSeo.workspace)} />
+            <Route
+              path="artists"
+              element={gated(<RosterPage />, routeSeo.roster, PERMISSIONS.READ_CONTRIBUTOR)}
+            />
+          </Route>
           <Route path="/labels">
             <Route path="" element={gated(<ListLabels />, routeSeo.labels, PERMISSIONS.READ_LABEL)} />
           </Route>

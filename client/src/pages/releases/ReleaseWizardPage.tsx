@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { useFollowWorkspace } from '@/hooks/workspaces/useWorkspace';
 import UserLayout from '@/containers/UserLayout';
 import { useI18n } from '@/i18n/i18n';
 import { useLazyGetReleaseQuery } from '@/state/api/apiQuerySlice';
@@ -48,6 +49,7 @@ const ReleaseWizardPage = () => {
   }, []);
 
   const current = release?.id === id ? release : undefined;
+  useFollowWorkspace(current?.workspaceId);
 
   if (!current) {
     return (

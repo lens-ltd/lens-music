@@ -6,6 +6,7 @@ import SectionCard from "@/components/layout/SectionCard";
 import CoverThumb from "@/components/layout/CoverThumb";
 import { LuMessageSquareText } from "react-icons/lu";
 import { buttonVariants } from "@/components/ui/button";
+import { useFollowWorkspace } from '@/hooks/workspaces/useWorkspace';
 import UserLayout from "@/containers/UserLayout";
 import { useFetchReleaseContributors } from "@/hooks/releases/release-contributor.hooks";
 import { useGetRelease } from "@/hooks/releases/release.hooks";
@@ -49,6 +50,7 @@ const ReleaseDetailsPage = () => {
 
   // The store may still hold another release until this one arrives.
   const current = release?.id === id ? release : undefined;
+  useFollowWorkspace(current?.workspaceId);
   const isNotFound = !id || (!isFetching && !current);
   const editable = isReleaseEditable(current?.status);
   const releaseContributors: ReleaseContributor[] =

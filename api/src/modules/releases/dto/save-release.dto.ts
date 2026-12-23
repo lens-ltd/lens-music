@@ -117,6 +117,10 @@ export class SaveReleaseDto {
 
 /** `POST /releases` may send nothing: the draft is made with defaults. */
 export class CreateDraftReleaseDto {
+  /** Who the release is for. Without it, the workspace's last main artist is used. */
+  @IsOptional() @IsUUID()
+  mainArtistId?: string;
+
   @IsOptional() @IsString() @MaxLength(500)
   title?: string;
 

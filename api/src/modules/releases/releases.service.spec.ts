@@ -1,3 +1,4 @@
+import { WorkspaceRole } from '../../constants/workspace.constants';
 import {
   BadRequestException,
   ConflictException,
@@ -22,7 +23,10 @@ import { UUID } from '../../types/common.types';
 
 const RELEASE_ID = '00000000-0000-0000-0000-000000000001' as UUID;
 const STORE_ID = '00000000-0000-0000-0000-0000000000a1' as UUID;
-const USER: AuthUser = { id: '00000000-0000-0000-0000-0000000000u1' as UUID, email: 'artist@lens.test' };
+const USER: AuthUser = { id: '00000000-0000-0000-0000-0000000000u1' as UUID, email: 'artist@lens.test',
+  workspaceId: 'workspace-1' as UUID,
+  workspaces: [{ id: 'workspace-1' as UUID, role: WorkspaceRole.OWNER }],
+};
 
 const futureDate = (days: number): string => {
   const d = new Date();
@@ -235,7 +239,7 @@ describe('ReleaseService checks', () => {
       .fn()
       .mockImplementation((value: Release) => value);
 
-    const created = await service.createRelease({}, USER.id);
+    const created = await service.createRelease({}, USER);
 
     expect(created).toEqual(
       expect.objectContaining({ title: '', type: ReleaseType.SINGLE, createdById: USER.id }),

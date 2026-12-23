@@ -214,7 +214,7 @@ Findings:
 
 **SEC-8 · P1 · Privacy of the contributor directory**
 - Acceptance: `GET /contributors` hides email and phone from anyone who isn't the owner, a manager or an admin, and lists are scoped to the user's workspace (ACCT-1).
-- Deps: ACCT-1. Status: open.
+- Deps: ACCT-1. Status: done (#25). Outside the workspace a contributor shows by name only; every member of the workspace, viewers included, sees the contact details.
 
 **SEC-9 · P1 · Private master files**
 - Acceptance: audio uses Cloudinary `authenticated` delivery (or S3 with signed GET URLs), so unreleased masters aren't publicly readable.
@@ -675,7 +675,7 @@ Findings (M1a PR 2, 2026-09-23; paths under `client/src/`):
 
 **ACCT-1 · P0 · Workspaces**
 - Acceptance: a `Workspace` (type: artist or label) owns its releases, contributors, labels and ledger account. Users are members with a workspace role. The data is backfilled from `createdById`, and every catalog query is scoped by workspace.
-- Status: open.
+- Status: done (#25), except the ledger account, which comes with the MONEY tasks.
 
 **ACCT-2 · P0 · Settings page**
 - Files: `client/src/containers/Navbar.tsx:134` links to `/settings`, which is a 404 today
@@ -692,7 +692,7 @@ Findings (M1a PR 2, 2026-09-23; paths under `client/src/`):
 
 **ACCT-5 · P1 · Label roster**
 - Acceptance: a label workspace invites and manages several artists, and can switch the "acting as" artist.
-- Deps: ACCT-1. Status: open.
+- Deps: ACCT-1. Status: done (#25).
 
 **ACCT-6 · P1 · Account deletion and data export (privacy).** Status: open.
 
@@ -845,7 +845,7 @@ Added from `docs/plan-dec-delivery-ui.md`, which holds the full description and 
 | RPT-1 to RPT-5 | Reporting in | 6 | open |
 | RBAC-1 to RBAC-8 | Many roles per user, permission resolver, granting rules, role editor, new permissions and system roles, client gating, user and role screens (with ADMIN-4, ADMIN-5) | 7 | done (#22). `READ_ALL_CONTRIBUTORS` is enforced with workspaces (RBAC-9) |
 | RBAC-10 | Audit log (ADMIN-2) | 7 | done (#23) |
-| RBAC-9 | Workspaces, teams and the label roster (ACCT-1, ACCT-5) | 7 | open; fourth PR of phase 7 |
+| RBAC-9 | Workspaces, teams and the label roster (ACCT-1, ACCT-5) | 7 | done (#25) |
 | VER-1 to VER-4, VER-6 | Verification requests with evidence, approval gate, email verification (SEC-11, email part) | 7 | done (#23); evidence is links and a note, no documents yet. VER-5 was done in phase 2 (#20) |
 | VER-7 | Review workspace (ADMIN-3, LIFE-7) | 7 | done (#24) |
 

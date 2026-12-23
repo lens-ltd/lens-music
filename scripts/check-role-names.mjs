@@ -16,6 +16,8 @@ const ALLOWED = [
   /\.(spec|test)\.tsx?$/,
   /^client\/src\/i18n\/messages\.ts$/,
   /^api\/src\/constants\/delivery\.constants\.ts$/, // event sources, not roles
+  /^api\/src\/constants\/workspace\.constants\.ts$/, // workspace types, not roles
+  /^client\/src\/types\/models\/workspace\.types\.ts$/,
 ];
 const ROLE_NAMES = [
   'SUPER_ADMIN', 'GENERAL_USER', 'USER_ADMIN', 'ROLE_ADMIN',

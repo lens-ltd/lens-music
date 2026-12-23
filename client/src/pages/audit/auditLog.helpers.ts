@@ -10,6 +10,7 @@ export const AUDIT_ENTITY_TYPES = [
   'invitation',
   'contributor',
   'verification',
+  'workspace',
 ] as const;
 
 /** `setUserRoles` becomes "Set user roles". Words in capitals are kept as written. */

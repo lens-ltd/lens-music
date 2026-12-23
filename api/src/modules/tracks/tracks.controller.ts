@@ -169,14 +169,12 @@ export class TracksController {
     if (releaseId) {
       await this.catalogAccess.assertCanReadRelease(releaseId, user);
     }
-    const canReadAcrossAccounts =
-      (this.catalogAccess.canManageAllReleases(user) ||
-        this.catalogAccess.canReviewReleases(user));
     const tracks = await this.trackQueryService.fetchAllTracks({
       size: Number(size),
       page: Number(page),
       releaseId: releaseId as UUID,
-      ownerId: canReadAcrossAccounts ? undefined : user.id,
+      // One release's tracks follow that release's workspace, checked above.
+      workspaceId: releaseId ? undefined : this.catalogAccess.listScope(user),
     });
     return { message: "Tracks fetched successfully", data: tracks };
   }

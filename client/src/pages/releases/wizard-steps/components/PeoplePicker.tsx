@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { LuX } from 'react-icons/lu';
 import Combobox from '@/components/inputs/Combobox';
 import Modal from '@/components/modals/Modal';
@@ -6,18 +6,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/i18n/i18n';
 import { useCreateContributorMutation } from '@/state/api/apiMutationSlice';
+import { useLazyFetchContributorsQuery } from '@/state/api/apiQuerySlice';
+import type { Contributor } from '@/types/models/contributor.types';
 import { getApiErrorMessage } from '@/utils/errors.helper';
 
 export interface Person {
   id: string;
   name: string;
+  /** Belongs to another workspace. */
+  isForeign?: boolean;
 }
 
 const NEW_PERSON = '__new__';
+const MIN_SEARCH_CHARS = 2;
+const SEARCH_DELAY_MS = 250;
 
 /**
  * Picks people from the account's contributors: the chosen ones as chips,
- * a search to add another, and “New person” for someone not listed yet.
+ * a search to add another, and “New person” for someone not listed yet. The
+ * search also finds verified people of other workspaces, by name.
  */
 const PeoplePicker = ({
   people,
@@ -33,7 +40,7 @@ const PeoplePicker = ({
   selected: Person[];
   onAdd: (person: Person) => void;
   onRemove: (person: Person) => void;
-  /** A contributor made here; the caller adds it to its list. */
+  /** Someone made or found here; the caller adds them to its list. */
   onCreated: (person: Person) => void;
   ariaLabel: string;
   placeholder: string;
@@ -45,11 +52,52 @@ const PeoplePicker = ({
   const [error, setError] = useState<string | null>(null);
   const [createContributor, { isLoading }] = useCreateContributorMutation();
 
+  const [search, setSearch] = useState('');
+  const [found, setFound] = useState<Person[]>([]);
+  const [fetchContributors] = useLazyFetchContributorsQuery();
+
+  const query = search.trim().toLowerCase();
+  useEffect(() => {
+    if (query.length < MIN_SEARCH_CHARS) {
+      setFound([]);
+      return;
+    }
+    let isCurrent = true;
+    const timer = window.setTimeout(() => {
+      void fetchContributors({ page: 0, size: 20, searchKey: query, includeShared: true })
+        .unwrap()
+        .then((response) => {
+          if (!isCurrent) return;
+          setFound(
+            (response?.data?.rows ?? []).map((row: Contributor) => ({
+              id: row.id,
+              name: row.displayName || row.name || '',
+              isForeign: row.isForeign,
+            })),
+          );
+        })
+        .catch(() => undefined);
+    }, SEARCH_DELAY_MS);
+    return () => {
+      isCurrent = false;
+      window.clearTimeout(timer);
+    };
+  }, [fetchContributors, query]);
+
   const chosen = new Set(selected.map((person) => person.id));
+  const listed = new Set(people.map((person) => person.id));
+  const candidates = [
+    ...people.filter((person) => person.name.toLowerCase().includes(query)),
+    ...found.filter((person) => !listed.has(person.id)),
+  ];
   const options = [
-    ...people
+    ...candidates
       .filter((person) => !chosen.has(person.id))
-      .map((person) => ({ label: person.name, value: person.id })),
+      .map((person) => ({
+        label: person.name,
+        value: person.id,
+        hint: person.isForeign ? t('wizard.people.elsewhere') : undefined,
+      })),
     { label: t('wizard.people.new'), value: NEW_PERSON },
   ];
 
@@ -105,14 +153,17 @@ const PeoplePicker = ({
         options={options}
         value=""
         disabled={disabled}
+        onSearchChange={setSearch}
         onChange={(value) => {
           if (!value) return;
           if (value === NEW_PERSON) {
             setCreating(true);
             return;
           }
-          const person = people.find((item) => item.id === value);
-          if (person) onAdd(person);
+          const person = candidates.find((item) => item.id === value);
+          if (!person) return;
+          if (!listed.has(person.id)) onCreated(person);
+          onAdd(person);
         }}
       />
       <Modal isOpen={creating} onClose={() => setCreating(false)} heading={t('wizard.people.newTitle')}>

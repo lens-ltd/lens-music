@@ -45,6 +45,10 @@ export const frenchSeo: Record<string, string> = {
     'Demandez accès à Lens Music afin qu’un administrateur examine votre demande et vous envoie une invitation.',
   'Track catalog health, release workflow progress, and store delivery status from your Lens Music dashboard.':
     'Suivez votre catalogue, la préparation des sorties et leur livraison aux plateformes depuis votre tableau de bord.',
+  'Settings of your Lens Music workspace and the people who work in it.':
+    'Les paramètres de votre espace de travail Lens Music et les personnes qui y travaillent.',
+  'The artists of your label, their verification and their releases.':
+    'Les artistes de votre label, leur vérification et leurs sorties.',
   'View and manage record label details connected to your Lens Music distribution workflow.':
     'Consultez et gérez les labels associés à votre flux de distribution Lens Music.',
   'Configure store delivery metadata and DDEX destination settings for Lens Music distribution.':

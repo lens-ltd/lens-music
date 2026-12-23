@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { usePermissions } from '@/hooks/auth/usePermissions';
 import { clearSession } from '@/state/features/authSlice';
 import { setSidebarOpen } from '@/state/features/sidebarSlice';
 import { useAppDispatch, useAppSelector } from '@/state/hooks';
@@ -127,7 +128,7 @@ const Navbar = ({
   const [openMenu, setOpenMenu] = useState<'create' | 'account' | null>(null);
   const closeMenus = useRef(() => setOpenMenu(null)).current;
   const menusRef = useDismiss(closeMenus);
-  const createEntries = getQuickCreateForUser(user?.permissions);
+  const createEntries = getQuickCreateForUser(usePermissions());
 
   return (
     <header

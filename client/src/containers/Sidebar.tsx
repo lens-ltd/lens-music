@@ -7,6 +7,10 @@ import {
   getSidebarGroupsForUser,
 } from '@/constants/sidebar.constants';
 import { cn } from '@/lib/utils';
+import { usePermissions } from '@/hooks/auth/usePermissions';
+import { useWorkspace } from '@/hooks/workspaces/useWorkspace';
+import ActingAsSelect from './ActingAsSelect';
+import WorkspaceSwitcher from './WorkspaceSwitcher';
 import LensLogo from '/logo-mark.png';
 
 import { LuChevronsLeft, LuChevronsRight, LuSearch } from 'react-icons/lu';
@@ -28,10 +32,11 @@ const Sidebar = ({ onOpenSearch }: SidebarProps) => {
   const { t } = useI18n();
   const dispatch = useAppDispatch();
   const sidebarOpen = useAppSelector((state) => state.sidebar.isOpen);
-  const permissions = useAppSelector((state) => state.auth.user?.permissions);
+  const permissions = usePermissions();
+  const { isLabel } = useWorkspace();
   const groups = useMemo(
-    () => getSidebarGroupsForUser(permissions),
-    [permissions],
+    () => getSidebarGroupsForUser(permissions, { isLabel }),
+    [permissions, isLabel],
   );
   const activePath = findActiveSidebarPath(groups, pathname);
 
@@ -94,7 +99,9 @@ const Sidebar = ({ onOpenSearch }: SidebarProps) => {
           </Link>
         </header>
 
-        <div className={cn('pb-2', sidebarOpen ? 'px-3' : 'px-3')}>
+        <div className="flex flex-col gap-2 px-3 pb-2">
+          <WorkspaceSwitcher expanded={sidebarOpen} />
+          {sidebarOpen && <ActingAsSelect />}
           <button
             type="button"
             onClick={onOpenSearch}

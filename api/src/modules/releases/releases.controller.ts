@@ -58,7 +58,7 @@ export class ReleasesController {
     @Body() dto: CreateDraftReleaseDto,
     @CurrentUser() user: AuthUser,
   ) {
-    const release = await this.releaseService.createRelease(dto, user.id);
+    const release = await this.releaseService.createRelease(dto, user);
     return { message: "Release created successfully", data: release };
   }
   @Patch(":id/overview")
@@ -249,11 +249,10 @@ export class ReleasesController {
     @CurrentUser() user: AuthUser,
     @Query() query: ListReleasesQueryDto,
   ) {
-    const canReadAcrossAccounts =
-      this.catalogAccess.canManageAllReleases(user) ||
-      this.catalogAccess.canReviewReleases(user);
     const releases = await this.releaseQueryService.fetchAllReleases({
-      createdById: canReadAcrossAccounts ? query.createdById : user.id,
+      workspaceId: this.catalogAccess.listScope(user),
+      createdById: query.createdById,
+      artistId: query.artistId,
       size: query.size,
       page: query.page,
       status: query.status,

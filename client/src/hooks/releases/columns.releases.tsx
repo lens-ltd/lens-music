@@ -34,7 +34,7 @@ export const useReleaseColumns = () => {
                 to={`/releases/${row.original.id}`}
                 className="block truncate text-(--ink) underline-offset-4 hover:underline"
               >
-                {row.original.title}
+                {row.original.title || t('wizard.untitled')}
               </Link>
               {row.original.version && (
                 <span className="block truncate type-meta">

@@ -40,7 +40,8 @@ export class ReleaseLabelsController {
     @Body() dto: CreateReleaseLabelDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteRelease(releaseId, user);
+    const release = await this.catalogAccess.assertCanWriteRelease(releaseId, user);
+    await this.catalogAccess.assertCanUseLabel(release.workspaceId, dto.labelId, user);
     const releaseLabel = await this.releaseLabelsService.create(
       releaseId as UUID,
       dto,

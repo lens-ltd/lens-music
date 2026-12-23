@@ -41,7 +41,7 @@ export class TrackContributorsController {
     @Body() dto: CreateBulkTrackContributorsDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(dto.trackId, user);
+    await this.catalogAccess.assertCanCreditOnTrack(dto.trackId, dto.contributorId, user);
     const result = await this.trackContributorsService.createBulk(dto, user.id);
     return {
       message: "Track contributor roles added successfully",
@@ -56,7 +56,7 @@ export class TrackContributorsController {
     @Body() dto: CreateTrackContributorDto,
     @CurrentUser() user: AuthUser,
   ) {
-    await this.catalogAccess.assertCanWriteTrack(dto.trackId, user);
+    await this.catalogAccess.assertCanCreditOnTrack(dto.trackId, dto.contributorId, user);
     const trackContributor = await this.trackContributorsService.create(
       dto,
       user.id,

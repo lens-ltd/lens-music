@@ -1,3 +1,4 @@
+import { WorkspacesModule } from './modules/workspaces/workspaces.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -64,6 +65,7 @@ import { resolveDbSsl } from './helpers/database.helper';
     CatalogAccessModule,
     UsersModule,
     LabelsModule,
+    WorkspacesModule,
     ReleasesModule,
     LyricsModule,
     RolesModule,

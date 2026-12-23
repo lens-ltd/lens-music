@@ -25,8 +25,6 @@ import { CreateContributorDto } from "./dto/create-contributor.dto";
 import { UpdateContributorDto } from "./dto/update-contributor.dto";
 import { AssignContributorManagerDto } from "./dto/assign-contributor-manager.dto";
 import { UUID } from "../../types/common.types";
-import { Contributor } from "../../entities/contributor.entity";
-import { FindOptionsWhere, In } from "typeorm";
 import { ContributorVerificationStatus } from "../../constants/contributor.constants";
 
 @Controller("contributors")
@@ -41,50 +39,38 @@ export class ContributorsController {
     @Body() dto: CreateContributorDto,
     @CurrentUser() user: AuthUser,
   ) {
-    const contributor = await this.contributorService.create(dto, user.id);
+    const contributor = await this.contributorService.create(dto, user);
     return { message: "Contributor created successfully", data: contributor };
   }
 
   @Get()
   @Permissions(PERMISSIONS.READ_CONTRIBUTOR)
   async findAll(
+    @CurrentUser() user: AuthUser,
     @Query("size") size = "10",
     @Query("page") page = "0",
-    @Query("parentContributorId") parentContributorId?: UUID,
     @Query("type") type?: string,
     @Query("searchKey") searchKey?: string,
     @Query("searchName") searchName?: string,
     @Query("verificationStatus") verificationStatus?: string,
+    @Query("includeShared") includeShared?: string,
   ) {
-    const condition: FindOptionsWhere<Contributor> = {};
-    if (parentContributorId) {
-      (condition as Record<string, unknown>).parentContributorId =
-        parentContributorId;
-    }
-    if (type) {
-      condition.type = type as Contributor["type"];
-    }
-    if (verificationStatus) {
-      const statuses = verificationStatus
-        .split(",")
-        .map((value) => value.trim())
-        .filter((value): value is ContributorVerificationStatus =>
-          Object.values(ContributorVerificationStatus).includes(
-            value as ContributorVerificationStatus,
-          ),
-        );
-      if (statuses.length === 1) {
-        condition.verificationStatus = statuses[0];
-      } else if (statuses.length > 1) {
-        condition.verificationStatus = In(statuses);
-      }
-    }
+    const verificationStatuses = (verificationStatus ?? "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter((value): value is ContributorVerificationStatus =>
+        Object.values(ContributorVerificationStatus).includes(
+          value as ContributorVerificationStatus,
+        ),
+      );
     const data = await this.contributorService.findAll({
       size: Number(size),
       page: Number(page),
-      condition: Object.keys(condition).length > 0 ? condition : undefined,
-      searchKey,
-      searchName,
+      type,
+      verificationStatuses,
+      searchKey: searchKey || searchName,
+      includeShared: includeShared === "true",
+      user,
     });
     return { message: "Contributors fetched successfully", data };
   }

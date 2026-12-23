@@ -13,6 +13,8 @@ import Select from '@/components/inputs/Select';
 import { ReleaseStatus } from '@/types/models/release.types';
 import Button from '@/components/inputs/Button';
 import { useFetchReleases } from '@/hooks/releases/release.hooks';
+import ActingAsNotice from '@/components/layout/ActingAsNotice';
+import { useWorkspace } from '@/hooks/workspaces/useWorkspace';
 import DeleteRelease from './DeleteRelease';
 
 import { LuPlus } from 'react-icons/lu';
@@ -22,6 +24,7 @@ const ReleasesPage = () => {
   const { t } = useI18n();
   const can = useCan();
   const navigate = useNavigate();
+  const { actingAs } = useWorkspace();
   // STATE VARIABLES
   const [searchParams, setSearchParams] = useSearchParams();
   const { releasesList, deleteReleaseModal } = useSelector(
@@ -37,8 +40,9 @@ const ReleasesPage = () => {
         searchParams.get('digitalReleaseDateFrom') || undefined,
       digitalReleaseDateTo:
         searchParams.get('digitalReleaseDateTo') || undefined,
+      artistId: actingAs?.id,
     }),
-    [searchParams],
+    [searchParams, actingAs?.id],
   );
   const hasFilters = Boolean(
     filters.status ||
@@ -82,16 +86,19 @@ const ReleasesPage = () => {
           ) : undefined
         }
       />
+      <ActingAsNotice />
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-full max-w-[220px]" role="group" aria-label={t('table.status')}>
             <Select
-              placeholder={t('pages.releases.allStatuses')}
-              value={filters.status}
-              options={Object.values(ReleaseStatus).map((status) => ({
-                value: status,
-                label: t(`status.${status.toLowerCase()}`),
-              }))}
+              value={filters.status ?? ''}
+              options={[
+                { value: '', label: t('pages.releases.allStatuses') },
+                ...Object.values(ReleaseStatus).map((status) => ({
+                  value: status,
+                  label: t(`status.${status.toLowerCase()}`),
+                })),
+              ]}
               onChange={(value) => {
                 const next = new URLSearchParams(searchParams);
                 if (value) next.set('status', String(value));
@@ -123,7 +130,7 @@ const ReleasesPage = () => {
             setSize={setSize}
             isLoading={isFetching}
             rowClickHandler={(release) => navigate(`/releases/${release.id}`)}
-            noDataMessage={t(hasFilters ? 'pages.releases.emptyFiltered' : 'pages.releases.empty')}
+            noDataMessage={t(hasFilters || actingAs ? 'pages.releases.emptyFiltered' : 'pages.releases.empty')}
           />
         </section>
       </div>

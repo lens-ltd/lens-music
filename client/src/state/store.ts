@@ -11,6 +11,7 @@ import lyricSlice from './features/lyricSlice';
 import contributorSlice from './features/contributorSlice';
 import contributorMembershipSlice from './features/contributorMembershipSlice';
 import userInvitationSlice from './features/userInvitationSlice';
+import workspaceSlice from './features/workspaceSlice';
 import roleSlice from './features/roleSlice';
 
 export const store = configureStore({
@@ -28,6 +29,7 @@ export const store = configureStore({
     contributorMembership: contributorMembershipSlice,
     userInvitation: userInvitationSlice,
     role: roleSlice,
+    workspace: workspaceSlice,
   },
   middleware: (getDefaultMiddleware) => {
     return getDefaultMiddleware().concat(

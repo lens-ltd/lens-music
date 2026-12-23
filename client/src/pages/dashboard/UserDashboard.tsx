@@ -20,6 +20,8 @@ import { useCan } from '@/hooks/auth/useCan';
 import { useAppSelector } from '@/state/hooks';
 import { useI18n } from '@/i18n/i18n';
 import { useGetDashboardSummaryQuery } from '@/state/api/apiQuerySlice';
+import ActingAsNotice from '@/components/layout/ActingAsNotice';
+import { useWorkspace } from '@/hooks/workspaces/useWorkspace';
 import { useStartRelease } from '@/hooks/releases/useStartRelease';
 import {
   DashboardActionItem,
@@ -43,9 +45,10 @@ const UserDashboard = () => {
   // The summary is about releases; someone whose roles are elsewhere (a
   // verifier, a user admin) gets a plain welcome and their menu.
   const hasCatalogue = can(PERMISSIONS.READ_RELEASE);
+  const { actingAs } = useWorkspace();
   const userName = useAppSelector((state) => state.auth.user?.name);
   const { data, isLoading, isFetching, isError, refetch } =
-    useGetDashboardSummaryQuery(undefined, {
+    useGetDashboardSummaryQuery({ artistId: actingAs?.id }, {
       refetchOnMountOrArgChange: true,
       skip: !hasCatalogue,
     });
@@ -90,7 +93,7 @@ const UserDashboard = () => {
   const isPlatform = summary.scope === 'platform';
 
   // Someone with nothing yet sees the way in, not a page of zeros.
-  if (!isPlatform && summary.totals.releases === 0) {
+  if (!isPlatform && !actingAs && summary.totals.releases === 0) {
     return (
       <UserLayout>
         <FirstRun onCreateRelease={createRelease} canCreate={canCreate} />
@@ -119,6 +122,7 @@ const UserDashboard = () => {
           ) : undefined
         }
       />
+      <ActingAsNotice />
 
       <StatTileRow label={t('dashboard.totals')}>
         <StatTile
@@ -368,7 +372,7 @@ const RecentReleases = ({ releases }: { releases: DashboardRelease[] }) => {
                       className="flex min-w-40 items-center gap-3 text-(--ink) underline-offset-4 hover:underline"
                     >
                       <CoverThumb url={release.coverArtUrl} />
-                      <span className="truncate">{release.title}</span>
+                      <span className="truncate">{release.title || t('wizard.untitled')}</span>
                     </Link>
                   </TableCell>
                   <TableCell>

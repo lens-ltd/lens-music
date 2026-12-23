@@ -54,6 +54,7 @@ export class ContributorMembershipsController {
   @Get()
   @Permissions(PERMISSIONS.READ_CONTRIBUTOR)
   async findAll(
+    @CurrentUser() user: AuthUser,
     @Query("size") size = "10",
     @Query("page") page = "0",
     @Query("parentContributorId") parentContributorId?: UUID,
@@ -67,6 +68,7 @@ export class ContributorMembershipsController {
           parentContributorId || memberContributorId
             ? { parentContributorId, memberContributorId }
             : undefined,
+        user,
       });
     return {
       message: "Contributor memberships fetched successfully",
